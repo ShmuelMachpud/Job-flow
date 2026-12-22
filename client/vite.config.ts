@@ -8,6 +8,8 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     server: {
+      // Google's sign-in button needs this when the page is on http://localhost
+      headers: { 'Referrer-Policy': 'no-referrer-when-downgrade' },
       // The browser calls /api on the client's own origin, so the server needs no CORS setup.
       proxy: {
         '/api': env.API_PROXY_TARGET || 'http://localhost:3000',

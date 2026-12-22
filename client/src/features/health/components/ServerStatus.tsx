@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Alert, { type AlertColor } from '@mui/material/Alert'
-import { fetchHealth, type HealthStatus } from './api/health.ts'
+import { fetchHealth } from '../api/health.api.ts'
+import type { HealthStatus } from '../types/health.types.ts'
 
 const messages: Record<HealthStatus, { severity: AlertColor; text: string }> = {
   ok: { severity: 'success', text: 'השרת ומסד הנתונים מחוברים' },

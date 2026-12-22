@@ -1,4 +1,4 @@
-export type HealthStatus = 'ok' | 'database-down' | 'unreachable'
+import type { HealthStatus } from '../types/health.types.ts'
 
 export async function fetchHealth(signal?: AbortSignal): Promise<HealthStatus> {
   try {
