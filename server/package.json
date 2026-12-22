@@ -10,11 +10,14 @@
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "tsx src/shared/db/migrate.ts"
   },
   "dependencies": {
+    "cookie": "^2.0.2",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "google-auth-library": "^11.4.1",
     "pg": "^8.23.1"
   },
   "devDependencies": {

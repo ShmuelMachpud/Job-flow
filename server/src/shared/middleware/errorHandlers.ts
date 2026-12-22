@@ -1,4 +1,5 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
+import { HttpError } from "../errors/httpError.js";
 
 export const notFound: RequestHandler = (_req, res) => {
   res.status(404).json({ error: "Not found" });
@@ -7,6 +8,11 @@ export const notFound: RequestHandler = (_req, res) => {
 export const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
   if (res.headersSent) {
     next(err);
+    return;
+  }
+
+  if (err instanceof HttpError) {
+    res.status(err.status).json({ error: err.message });
     return;
   }
 

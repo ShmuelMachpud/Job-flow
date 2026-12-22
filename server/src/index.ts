@@ -1,6 +1,6 @@
 import { app } from "./app.js";
-import { config } from "./config.js";
-import { pool } from "./db.js";
+import { config } from "./shared/config/config.js";
+import { pool } from "./shared/db/db.js";
 
 const server = app.listen(config.port, (err) => {
   if (err) {

@@ -6,7 +6,8 @@ Express + TypeScript + PostgreSQL API. Requires Node.js 22+ and a running Postgr
 cd server
 npm install
 createdb job_flow          # or: psql -U postgres -c "CREATE DATABASE job_flow"
-cp .env.example .env       # then set your own DATABASE_URL
+cp .env.example .env       # then set your own DATABASE_URL and GOOGLE_CLIENT_ID
+npm run db:migrate         # creates the tables
 npm run dev
 ```
 
@@ -18,3 +19,28 @@ Check it: `GET http://localhost:3000/api/health` returns `{"status":"ok","databa
 | `npm run build` | Compile to `dist/` |
 | `npm start` | Run the compiled build |
 | `npm run typecheck` | Type check only |
+| `npm run db:migrate` | Run the new SQL files in `migrations/` |
+
+## Structure
+
+Each feature has its own folder in `src/features/`, with a folder per layer: `router`, `controller`, `service`,
+`dal` (plain SQL), `types`, and `utils` or `helpers` when needed. Code used by several features is in `src/shared/`.
+Files are camelCase and folders are kebab-case.
+
+To change the database, add a new numbered file to `migrations/`. Do not edit one that has already run.
+
+## Signing in with Google
+
+1. In [Google Cloud](https://console.cloud.google.com/auth/clients), create an OAuth client of type **Web application**.
+2. Under **Authorized JavaScript origins**, add `http://localhost` and `http://localhost:5173`.
+3. Put the client ID in `GOOGLE_CLIENT_ID` in `server/.env`, and in `VITE_GOOGLE_CLIENT_ID` in `client/.env`.
+   The client secret is not needed.
+
+| Endpoint | What it does |
+| --- | --- |
+| `POST /api/auth/google` | Takes `{ "credential": "<Google ID token>" }`, creates or updates the user, and sets the session cookie |
+| `POST /api/auth/logout` | Ends the session |
+| `GET /api/users/me` | The signed-in user, or 401 |
+
+Sessions last 30 days. Any Google account can sign in. Put `requireAuth` before a route that needs a signed-in user.
+Set `NODE_ENV=production` in production, so that the cookie is sent only over HTTPS.
