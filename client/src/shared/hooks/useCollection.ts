@@ -1,0 +1,71 @@
+import { useEffect, useState } from 'react'
+
+export interface CollectionApi<T, Input> {
+  fetchAll: (signal?: AbortSignal) => Promise<T[]>
+  create: (input: Input) => Promise<T>
+  update: (id: number, input: Input) => Promise<T>
+  remove: (id: number) => Promise<void>
+  compare: (a: T, b: T) => number
+}
+
+export type CollectionState<T> =
+  | { status: 'loading' }
+  | { status: 'error'; error: unknown }
+  | { status: 'ready'; items: T[] }
+
+async function load<T, Input>(
+  api: CollectionApi<T, Input>,
+  signal?: AbortSignal,
+): Promise<CollectionState<T>> {
+  try {
+    return { status: 'ready', items: (await api.fetchAll(signal)).toSorted(api.compare) }
+  } catch (error) {
+    return { status: 'error', error }
+  }
+}
+
+// Loads a list from the server and keeps it up to date as items change.
+// The api must be the same object on every render, because a new one loads the list again.
+export function useCollection<T extends { id: number }, Input>(api: CollectionApi<T, Input>) {
+  const [state, setState] = useState<CollectionState<T>>({ status: 'loading' })
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void load(api, controller.signal).then((next) => {
+      if (!controller.signal.aborted) setState(next)
+    })
+    return () => controller.abort()
+  }, [api])
+
+  const change = (update: (items: T[]) => T[]) => {
+    setState((current) =>
+      current.status === 'ready'
+        ? { status: 'ready', items: update(current.items).toSorted(api.compare) }
+        : current,
+    )
+  }
+
+  const retry = async () => {
+    setState({ status: 'loading' })
+    setState(await load(api))
+  }
+
+  const add = async (input: Input): Promise<T> => {
+    const created = await api.create(input)
+    change((items) => [...items, created])
+    return created
+  }
+
+  const edit = async (id: number, input: Input): Promise<T> => {
+    const updated = await api.update(id, input)
+    change((items) => items.map((item) => (item.id === id ? updated : item)))
+    return updated
+  }
+
+  const remove = async (id: number): Promise<void> => {
+    await api.remove(id)
+    change((items) => items.filter((item) => item.id !== id))
+  }
+
+  return { state, retry, add, edit, remove }
+}
