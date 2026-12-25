@@ -5,14 +5,17 @@ import {
   readOptionalText,
   toInputFields,
 } from "../../../shared/utils/inputFields.js";
-import { EVENT_TYPES, type TimelineEventInput } from "../types/timeline.types.js";
+import type { EventType, TimelineEventInput } from "../types/timeline.types.js";
 
 const MAX_NOTE_LENGTH = 2000;
 
-export function parseTimelineEventInput(body: unknown): TimelineEventInput {
+export function parseTimelineEventInput(
+  body: unknown,
+  allowedTypes: readonly EventType[],
+): TimelineEventInput {
   const fields = toInputFields(body);
   const input = {
-    type: readChoice(fields, "type", EVENT_TYPES),
+    type: readChoice(fields, "type", allowedTypes),
     date: readDate(fields, "date"),
     note: readOptionalText(fields, "note", MAX_NOTE_LENGTH),
   };

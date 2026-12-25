@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
+import Link from '@mui/material/Link'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemText from '@mui/material/ListItemText'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import { Link as RouterLink } from 'react-router'
 import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { formatDate } from '../../../shared/utils/date.ts'
-import { useContactTimeline } from '../hooks/useContactTimeline.ts'
-import type { TimelineEvent } from '../types/timeline.types.ts'
+import { useTimeline } from '../hooks/useTimeline.ts'
+import type { TimelineEvent, TimelineOwner } from '../types/timeline.types.ts'
 import { EVENT_TYPE_LABELS } from '../utils/eventLabels.ts'
 import { getErrorText } from '../utils/timelineErrors.ts'
 import { EventFormDialog } from './EventFormDialog.tsx'
@@ -21,8 +23,17 @@ type OpenDialog =
   | { type: 'edit'; event: TimelineEvent }
   | { type: 'delete'; event: TimelineEvent }
 
-export function ContactTimeline({ contactId }: { contactId: number }) {
-  const { state, retry, add, edit, remove } = useContactTimeline(contactId)
+interface TimelineProps {
+  owner: TimelineOwner
+  title: string
+  addLabel: string
+  emptyText: string
+  // Runs after an event is added, edited or deleted
+  onChange?: () => void
+}
+
+export function Timeline({ owner, title, addLabel, emptyText, onChange }: TimelineProps) {
+  const { state, retry, add, edit, remove } = useTimeline(owner)
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const closeDialog = () => setDialog(null)
 
@@ -30,11 +41,11 @@ export function ContactTimeline({ contactId }: { contactId: number }) {
     <Stack component="section" spacing={2}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <Typography variant="h6" component="h2">
-          היסטוריה
+          {title}
         </Typography>
         {state.status === 'ready' && (
           <Button variant="contained" onClick={() => setDialog({ type: 'add' })}>
-            הוספה
+            {addLabel}
           </Button>
         )}
       </Stack>
@@ -52,7 +63,7 @@ export function ContactTimeline({ contactId }: { contactId: number }) {
 
       {state.status === 'ready' && state.items.length === 0 && (
         <Typography sx={{ color: 'text.secondary' }}>
-          עוד אין כאן כלום. אפשר לרשום הודעה, שיחה או קורות חיים שנשלחו.
+          {emptyText}
         </Typography>
       )}
 
@@ -74,6 +85,17 @@ export function ContactTimeline({ contactId }: { contactId: number }) {
                         >
                           {formatDate(event.date)}
                         </Typography>
+                        {owner.type === 'contact' && event.jobId !== null && (
+                          <Typography
+                            component="span"
+                            variant="body2"
+                            sx={{ marginInlineStart: 1 }}
+                          >
+                            <Link component={RouterLink} to={`/jobs/${event.jobId}`}>
+                              <bdi>{event.jobRole}</bdi>
+                            </Link>
+                          </Typography>
+                        )}
                       </>
                     }
                     secondary={event.note}
@@ -103,12 +125,24 @@ export function ContactTimeline({ contactId }: { contactId: number }) {
       )}
 
       {dialog?.type === 'add' && (
-        <EventFormDialog event={null} onSave={add} onClose={closeDialog} />
+        <EventFormDialog
+          ownerType={owner.type}
+          event={null}
+          onSave={async (input) => {
+            await add(input)
+            onChange?.()
+          }}
+          onClose={closeDialog}
+        />
       )}
       {dialog?.type === 'edit' && (
         <EventFormDialog
+          ownerType={dialog.event.jobId === null ? 'contact' : 'job'}
           event={dialog.event}
-          onSave={(input) => edit(dialog.event.id, input)}
+          onSave={async (input) => {
+            await edit(dialog.event.id, input)
+            onChange?.()
+          }}
           onClose={closeDialog}
         />
       )}
@@ -116,7 +150,10 @@ export function ContactTimeline({ contactId }: { contactId: number }) {
         <DeleteDialog
           title="מחיקת רישום"
           getErrorText={getErrorText}
-          onDelete={() => remove(dialog.event.id)}
+          onDelete={async () => {
+            await remove(dialog.event.id)
+            onChange?.()
+          }}
           onClose={closeDialog}
         >
           למחוק את הרישום "{EVENT_TYPE_LABELS[dialog.event.type]}" מתאריך{' '}

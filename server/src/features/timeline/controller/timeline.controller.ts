@@ -3,10 +3,13 @@ import { parseId } from "../../../shared/utils/parseId.js";
 import { getAuthenticatedUser } from "../../auth/middleware/requireAuth.js";
 import {
   addContactEvent,
+  addJobEvent,
   editEvent,
   listContactEvents,
+  listJobEvents,
   removeEvent,
 } from "../service/timeline.service.js";
+import { CONTACT_EVENT_TYPES, JOB_EVENT_TYPES } from "../types/timeline.types.js";
 import { parseTimelineEventInput } from "../utils/timelineEventInput.js";
 
 export const getContactEvents: RequestHandler = async (req, res) => {
@@ -17,15 +20,27 @@ export const getContactEvents: RequestHandler = async (req, res) => {
 
 export const createContactEvent: RequestHandler = async (req, res) => {
   const contactId = parseId(req.params.contactId);
-  const input = parseTimelineEventInput(req.body);
+  const input = parseTimelineEventInput(req.body, CONTACT_EVENT_TYPES);
   const event = await addContactEvent(getAuthenticatedUser(res).id, contactId, input);
+  res.status(201).json({ event });
+};
+
+export const getJobEvents: RequestHandler = async (req, res) => {
+  const jobId = parseId(req.params.jobId);
+  const events = await listJobEvents(getAuthenticatedUser(res).id, jobId);
+  res.json({ events });
+};
+
+export const createJobEvent: RequestHandler = async (req, res) => {
+  const jobId = parseId(req.params.jobId);
+  const input = parseTimelineEventInput(req.body, JOB_EVENT_TYPES);
+  const event = await addJobEvent(getAuthenticatedUser(res).id, jobId, input);
   res.status(201).json({ event });
 };
 
 export const updateEvent: RequestHandler = async (req, res) => {
   const id = parseId(req.params.id);
-  const input = parseTimelineEventInput(req.body);
-  const event = await editEvent(getAuthenticatedUser(res).id, id, input);
+  const event = await editEvent(getAuthenticatedUser(res).id, id, req.body);
   res.json({ event });
 };
 

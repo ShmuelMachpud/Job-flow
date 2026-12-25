@@ -1,0 +1,42 @@
+import type { JobStage, TimelineEventInput } from '../../timeline/types/timeline.types.ts'
+
+export type WorkMode = 'office' | 'hybrid' | 'remote'
+export type EmploymentScope = 'full_time' | 'part_time'
+
+export interface JobInput {
+  role: string
+  companyId: number | null
+  // The real workplace, when the hiring company is an agency or an outsourcer
+  clientName: string | null
+  contactId: number | null
+  platformId: number | null
+  url: string | null
+  applyUrl: string | null
+  // The page or group that published the job
+  publishedBy: string | null
+  // Dates are YYYY-MM-DD
+  publishedDate: string | null
+  location: string | null
+  workMode: WorkMode | null
+  employmentScope: EmploymentScope | null
+  experienceLevel: string | null
+  requirements: string | null
+  postText: string | null
+  notes: string | null
+  followUpDate: string | null
+}
+
+export interface NewJobInput extends JobInput {
+  // For a job that the user has already applied to
+  firstEvent: TimelineEventInput | null
+}
+
+export interface Job extends JobInput {
+  id: number
+  companyName: string | null
+  contactName: string | null
+  platformName: string | null
+  // The last stage in the job's timeline, or null when the user has not applied yet
+  stage: JobStage | null
+  stageDate: string | null
+}

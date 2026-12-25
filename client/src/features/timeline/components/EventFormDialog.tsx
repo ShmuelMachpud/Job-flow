@@ -1,26 +1,35 @@
 import { useState } from 'react'
 import TextField from '@mui/material/TextField'
 import { FormDialog } from '../../../shared/components/FormDialog.tsx'
-import { SelectField } from '../../../shared/components/SelectField.tsx'
 import { getToday } from '../../../shared/utils/date.ts'
-import type { EventType, TimelineEvent, TimelineEventInput } from '../types/timeline.types.ts'
-import { EVENT_TYPE_LABELS } from '../utils/eventLabels.ts'
+import type {
+  EventType,
+  TimelineEvent,
+  TimelineEventInput,
+  TimelineOwner,
+} from '../types/timeline.types.ts'
 import { getErrorText } from '../utils/timelineErrors.ts'
+import { EventTypeField } from './EventTypeField.tsx'
 
 interface EventFormDialogProps {
+  ownerType: TimelineOwner['type']
   // The event to edit, or null to add a new one
   event: TimelineEvent | null
-  onSave: (input: TimelineEventInput) => Promise<unknown>
+  onSave: (input: TimelineEventInput) => Promise<void>
   onClose: () => void
 }
 
-export function EventFormDialog({ event, onSave, onClose }: EventFormDialogProps) {
-  const [type, setType] = useState<EventType>(event?.type ?? 'message_sent')
+export function EventFormDialog({ ownerType, event, onSave, onClose }: EventFormDialogProps) {
+  // A job's event can move its stage, so the user has to choose the type
+  const [type, setType] = useState<EventType | ''>(
+    event?.type ?? (ownerType === 'job' ? '' : 'message_sent'),
+  )
   const [date, setDate] = useState(event?.date ?? getToday())
   const [note, setNote] = useState(event?.note ?? '')
   const noteRequired = type === 'note'
 
   const handleSubmit = async () => {
+    if (type === '') return false
     await onSave({ type, date, note: note.trim() || null })
     return true
   }
@@ -28,12 +37,12 @@ export function EventFormDialog({ event, onSave, onClose }: EventFormDialogProps
   return (
     <FormDialog
       title={event ? 'עריכת רישום' : 'רישום חדש'}
-      canSave={date !== '' && (!noteRequired || note.trim() !== '')}
+      canSave={type !== '' && date !== '' && (!noteRequired || note.trim() !== '')}
       getErrorText={getErrorText}
       onSubmit={handleSubmit}
       onClose={onClose}
     >
-      <SelectField label="מה קרה" value={type} labels={EVENT_TYPE_LABELS} onChange={setType} />
+      <EventTypeField ownerType={ownerType} value={type} onChange={setType} />
       <TextField
         label="תאריך"
         type="date"

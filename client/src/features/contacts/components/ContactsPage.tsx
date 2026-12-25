@@ -8,13 +8,13 @@ import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { Link } from 'react-router'
+import { FollowUpChip } from '../../../shared/components/FollowUpChip.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { PageHeader } from '../../../shared/components/PageHeader.tsx'
 import { useContacts } from '../hooks/useContacts.ts'
 import { getErrorText } from '../utils/contactErrors.ts'
 import { ContactFormDialog } from './ContactFormDialog.tsx'
 import { ContactSummary } from './ContactSummary.tsx'
-import { FollowUpChip } from './FollowUpChip.tsx'
 
 export function ContactsPage() {
   const { state, retry, add } = useContacts()

@@ -2,6 +2,7 @@ import { isUniqueViolation } from "../../../shared/db/dbErrors.js";
 import { HttpError } from "../../../shared/errors/httpError.js";
 import {
   deletePlatform,
+  findPlatform,
   findPlatforms,
   insertPlatform,
   updatePlatform,
@@ -19,6 +20,10 @@ export async function addDefaultPlatforms(userId: number): Promise<void> {
 
 export function listPlatforms(userId: number): Promise<Platform[]> {
   return findPlatforms(userId);
+}
+
+export async function isOwnPlatform(userId: number, id: number): Promise<boolean> {
+  return (await findPlatform(userId, id)) !== null;
 }
 
 export async function addPlatform(userId: number, input: PlatformInput): Promise<Platform> {

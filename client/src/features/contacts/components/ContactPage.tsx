@@ -5,15 +5,15 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { Link, useNavigate, useParams } from 'react-router'
 import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
+import { FollowUpChip } from '../../../shared/components/FollowUpChip.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
-import { ContactTimeline } from '../../timeline/components/ContactTimeline.tsx'
+import { Timeline } from '../../timeline/components/Timeline.tsx'
 import { deleteContact } from '../api/contacts.api.ts'
 import { useContact } from '../hooks/useContact.ts'
 import { getErrorText } from '../utils/contactErrors.ts'
 import { ContactDetails } from './ContactDetails.tsx'
 import { ContactFormDialog } from './ContactFormDialog.tsx'
 import { ContactSummary } from './ContactSummary.tsx'
-import { FollowUpChip } from './FollowUpChip.tsx'
 
 export function ContactPage() {
   const { id = '' } = useParams()
@@ -68,7 +68,12 @@ export function ContactPage() {
           </Stack>
 
           <ContactDetails contact={state.contact} />
-          <ContactTimeline contactId={state.contact.id} />
+          <Timeline
+            owner={{ type: 'contact', id: state.contact.id }}
+            title="היסטוריה"
+            addLabel="הוספה"
+            emptyText="עוד אין כאן כלום. אפשר לרשום הודעה, שיחה או קורות חיים שנשלחו."
+          />
 
           {dialog === 'edit' && (
             <ContactFormDialog
@@ -87,7 +92,8 @@ export function ContactPage() {
               }}
               onClose={closeDialog}
             >
-              למחוק את <bdi>{state.contact.name}</bdi> ואת כל ההיסטוריה?
+              למחוק את <bdi>{state.contact.name}</bdi> ואת ההיסטוריה שלו? המשרות
+              המקושרות יישארו, בלי איש קשר.
             </DeleteDialog>
           )}
         </>

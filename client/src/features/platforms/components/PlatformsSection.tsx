@@ -116,7 +116,7 @@ export function PlatformsSection() {
           onDelete={() => remove(dialog.platform.id)}
           onClose={closeDialog}
         >
-          למחוק את <bdi>{dialog.platform.name}</bdi>?
+          למחוק את <bdi>{dialog.platform.name}</bdi>? המשרות שנמצאו בה יישארו, בלי פלטפורמה.
         </DeleteDialog>
       )}
     </Stack>

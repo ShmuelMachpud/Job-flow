@@ -96,7 +96,7 @@ export function CompaniesPage() {
           onDelete={() => remove(dialog.company.id)}
           onClose={closeDialog}
         >
-          למחוק את <bdi>{dialog.company.name}</bdi>? אנשי הקשר שלה יישארו, בלי חברה.
+          למחוק את <bdi>{dialog.company.name}</bdi>? אנשי הקשר והמשרות שלה יישארו, בלי חברה.
         </DeleteDialog>
       )}
     </Stack>

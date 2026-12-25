@@ -20,6 +20,10 @@ export async function getContact(userId: number, id: number): Promise<Contact> {
   return contact;
 }
 
+export async function isOwnContact(userId: number, id: number): Promise<boolean> {
+  return (await findContact(userId, id)) !== null;
+}
+
 export async function addContact(userId: number, input: ContactInput): Promise<Contact> {
   await checkCompany(userId, input.companyId);
   return getContact(userId, await insertContact(userId, input));

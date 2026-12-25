@@ -1,4 +1,18 @@
-export type EventType = 'message_sent' | 'cv_sent' | 'replied' | 'call' | 'note'
+export type ContactEventType = 'message_sent' | 'cv_sent' | 'replied' | 'call' | 'note'
+
+// The events that set a job's stage
+export type JobStage =
+  | 'message_sent'
+  | 'cv_sent'
+  | 'recruiter_call'
+  | 'interview'
+  | 'home_assignment'
+  | 'offer'
+  | 'rejected'
+  | 'no_response'
+  | 'not_relevant'
+
+export type EventType = JobStage | ContactEventType | 'follow_up_sent'
 
 export interface TimelineEventInput {
   type: EventType
@@ -7,7 +21,16 @@ export interface TimelineEventInput {
   note: string | null
 }
 
+// Belongs to a contact or to a job, never to both
 export interface TimelineEvent extends TimelineEventInput {
   id: number
-  contactId: number
+  contactId: number | null
+  jobId: number | null
+  jobRole: string | null
+}
+
+// Whose timeline to show
+export interface TimelineOwner {
+  type: 'contact' | 'job'
+  id: number
 }
