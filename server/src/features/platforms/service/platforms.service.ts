@@ -1,0 +1,60 @@
+import { isUniqueViolation } from "../../../shared/db/dbErrors.js";
+import { HttpError } from "../../../shared/errors/httpError.js";
+import {
+  deletePlatform,
+  findPlatforms,
+  insertPlatform,
+  updatePlatform,
+} from "../dal/platforms.dal.js";
+import type { Platform, PlatformInput } from "../types/platforms.types.js";
+
+const DEFAULT_PLATFORMS: PlatformInput[] = [
+  { name: "LinkedIn", url: "https://www.linkedin.com" },
+];
+
+// For a new user. They can edit or delete these like any other platform.
+export async function addDefaultPlatforms(userId: number): Promise<void> {
+  for (const platform of DEFAULT_PLATFORMS) await insertPlatform(userId, platform);
+}
+
+export function listPlatforms(userId: number): Promise<Platform[]> {
+  return findPlatforms(userId);
+}
+
+export async function addPlatform(userId: number, input: PlatformInput): Promise<Platform> {
+  try {
+    return await insertPlatform(userId, input);
+  } catch (err) {
+    throw toNameTakenError(err);
+  }
+}
+
+export async function editPlatform(
+  userId: number,
+  id: number,
+  input: PlatformInput,
+): Promise<Platform> {
+  let platform: Platform | null;
+  try {
+    platform = await updatePlatform(userId, id, input);
+  } catch (err) {
+    throw toNameTakenError(err);
+  }
+  if (!platform) throw platformNotFound();
+  return platform;
+}
+
+export async function removePlatform(userId: number, id: number): Promise<void> {
+  if (!(await deletePlatform(userId, id))) throw platformNotFound();
+}
+
+// The same answer for a missing platform and for another user's platform.
+function platformNotFound(): HttpError {
+  return new HttpError(404, "Platform not found");
+}
+
+function toNameTakenError(err: unknown): unknown {
+  return isUniqueViolation(err)
+    ? new HttpError(409, "A platform with this name already exists")
+    : err;
+}

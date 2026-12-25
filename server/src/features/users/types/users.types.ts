@@ -5,6 +5,11 @@ export interface User {
   pictureUrl: string | null;
 }
 
+export interface SavedUser {
+  user: User;
+  isNew: boolean;
+}
+
 export interface GoogleProfile {
   googleSub: string;
   email: string;
