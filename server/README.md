@@ -20,6 +20,7 @@ Check it: `GET http://localhost:3000/api/health` returns `{"status":"ok","databa
 | `npm start` | Run the compiled build |
 | `npm run typecheck` | Type check only |
 | `npm run db:migrate` | Run the new SQL files in `migrations/` |
+| `npm run db:migrate:prod` | The same, from the compiled build |
 
 ## Structure
 
@@ -83,3 +84,18 @@ To change it, add an event. An event with a future date, such as a planned inter
 
 The allowed values are in each feature's `types` folder. A new value also needs a migration, because the database
 checks them too.
+
+## Deploying to Render
+
+[`render.yaml`](../render.yaml) defines one web service that runs this server and serves the built client, so the page
+and `/api` share one address and no CORS setup is needed. The database is any PostgreSQL that Render can reach.
+
+1. In Render, choose **New > Blueprint**, pick this repository, and fill in the two values it asks for:
+   `DATABASE_URL` (the database's connection string) and `GOOGLE_CLIENT_ID` (the same value as in `server/.env`).
+2. In [Google Cloud](https://console.cloud.google.com/auth/clients), add the service's address, such as
+   `https://job-flow.onrender.com`, to the client's **Authorized JavaScript origins**.
+3. Check that `/api/health` on that address returns `{"status":"ok","database":"up"}`.
+
+Every push to `main` deploys again. New migrations run before the server starts, and if one fails the new version does
+not go live. After changing `GOOGLE_CLIENT_ID`, rebuild, because the client's build contains it.
+On the free plan the server sleeps after 15 minutes without traffic, and the next visit takes about a minute.
