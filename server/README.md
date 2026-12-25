@@ -44,3 +44,15 @@ To change the database, add a new numbered file to `migrations/`. Do not edit on
 
 Sessions last 30 days. Any Google account can sign in. Put `requireAuth` before a route that needs a signed-in user.
 Set `NODE_ENV=production` in production, so that the cookie is sent only over HTTPS.
+
+## Platforms
+
+The places where a user finds jobs and recruiters. Each user sees and changes only their own, and names are unique
+per user. A new user starts with LinkedIn, and can edit or delete it. All of these need a signed-in user.
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/platforms` | The user's platforms, sorted by name |
+| `POST /api/platforms` | Adds a platform from `{ "name": "...", "url": "https://..." }`. `url` is optional |
+| `PUT /api/platforms/:id` | Replaces the name and the link |
+| `DELETE /api/platforms/:id` | Deletes the platform |

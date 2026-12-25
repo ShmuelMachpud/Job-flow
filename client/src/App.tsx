@@ -4,13 +4,14 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Container from '@mui/material/Container'
-import Stack from '@mui/material/Stack'
 import Toolbar from '@mui/material/Toolbar'
 import Typography from '@mui/material/Typography'
+import { Link, Navigate, Route, Routes } from 'react-router'
 import { LoginPage } from './features/auth/components/LoginPage.tsx'
 import { UserMenu } from './features/auth/components/UserMenu.tsx'
 import { useAuth } from './features/auth/hooks/useAuth.ts'
-import { ServerStatus } from './features/health/components/ServerStatus.tsx'
+import { HomePage } from './features/home/components/HomePage.tsx'
+import { SettingsPage } from './features/settings/components/SettingsPage.tsx'
 
 export default function App() {
   const { state, retry, signIn, signOut } = useAuth()
@@ -46,24 +47,28 @@ export default function App() {
     <>
       <AppBar position="static">
         <Toolbar>
-          <Typography variant="h6" component="span" sx={{ flexGrow: 1 }}>
-            Job-flow
-          </Typography>
+          <Box sx={{ flexGrow: 1 }}>
+            <Typography
+              variant="h6"
+              component={Link}
+              to="/"
+              sx={{ color: 'inherit', textDecoration: 'none' }}
+            >
+              Job-flow
+            </Typography>
+          </Box>
+          <Button color="inherit" component={Link} to="/settings" sx={{ mr: 1 }}>
+            הגדרות
+          </Button>
           <UserMenu user={state.user} onSignOut={signOut} />
         </Toolbar>
       </AppBar>
       <Container component="main" maxWidth="md" sx={{ py: 4 }}>
-        <Stack spacing={3}>
-          <div>
-            <Typography variant="h4" component="h1" gutterBottom>
-              ניהול חיפוש עבודה
-            </Typography>
-            <Typography sx={{ color: 'text.secondary' }}>
-              מעקב אחרי משרות, שליחת קורות חיים וקשרים עם מגייסים וחברות
-            </Typography>
-          </div>
-          <ServerStatus />
-        </Stack>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </Container>
     </>
   )
