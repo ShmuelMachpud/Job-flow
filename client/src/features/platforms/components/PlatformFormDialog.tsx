@@ -8,12 +8,19 @@ import { getErrorText } from '../utils/platformErrors.ts'
 interface PlatformFormDialogProps {
   // The platform to edit, or null to add a new one
   platform: Platform | null
+  // The name to start a new platform with
+  initialName?: string
   onSave: (input: PlatformInput) => Promise<unknown>
   onClose: () => void
 }
 
-export function PlatformFormDialog({ platform, onSave, onClose }: PlatformFormDialogProps) {
-  const [name, setName] = useState(platform?.name ?? '')
+export function PlatformFormDialog({
+  platform,
+  initialName = '',
+  onSave,
+  onClose,
+}: PlatformFormDialogProps) {
+  const [name, setName] = useState(platform?.name ?? initialName)
   const [url, setUrl] = useState(platform?.url ?? '')
   const [urlInvalid, setUrlInvalid] = useState(false)
 

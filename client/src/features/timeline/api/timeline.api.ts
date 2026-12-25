@@ -1,23 +1,33 @@
 import { requestDelete, requestJson } from '../../../shared/api/request.ts'
-import type { TimelineEvent, TimelineEventInput } from '../types/timeline.types.ts'
+import type {
+  TimelineEvent,
+  TimelineEventInput,
+  TimelineOwner,
+} from '../types/timeline.types.ts'
 
 const BASE_URL = '/api/timeline'
 
-export async function fetchContactEvents(
-  contactId: number,
+function getOwnerUrl({ type, id }: TimelineOwner): string {
+  return `${BASE_URL}/${type === 'job' ? 'jobs' : 'contacts'}/${id}`
+}
+
+export async function fetchEvents(
+  owner: TimelineOwner,
   signal?: AbortSignal,
 ): Promise<TimelineEvent[]> {
-  const url = `${BASE_URL}/contacts/${contactId}`
-  const body = await requestJson<{ events: TimelineEvent[] }>('GET', url, { signal })
+  const body = await requestJson<{ events: TimelineEvent[] }>('GET', getOwnerUrl(owner), {
+    signal,
+  })
   return body.events
 }
 
-export async function createContactEvent(
-  contactId: number,
+export async function createEvent(
+  owner: TimelineOwner,
   input: TimelineEventInput,
 ): Promise<TimelineEvent> {
-  const url = `${BASE_URL}/contacts/${contactId}`
-  const body = await requestJson<{ event: TimelineEvent }>('POST', url, { body: input })
+  const body = await requestJson<{ event: TimelineEvent }>('POST', getOwnerUrl(owner), {
+    body: input,
+  })
   return body.event
 }
 

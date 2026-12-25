@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import TextField from '@mui/material/TextField'
 import { FormDialog } from '../../../shared/components/FormDialog.tsx'
+import { PickerField, type PickedItem } from '../../../shared/components/PickerField.tsx'
 import { SelectField } from '../../../shared/components/SelectField.tsx'
 import { normalizeUrl } from '../../../shared/utils/url.ts'
 import { CompanyFormDialog } from '../../companies/components/CompanyFormDialog.tsx'
@@ -9,27 +10,33 @@ import type { CompanyInput } from '../../companies/types/companies.types.ts'
 import type { Contact, ContactInput, ContactType, LinkedinStatus } from '../types/contacts.types.ts'
 import { getErrorText } from '../utils/contactErrors.ts'
 import { CONTACT_TYPE_LABELS, LINKEDIN_STATUS_LABELS } from '../utils/contactLabels.ts'
-import { CompanyField, type SelectedCompany } from './CompanyField.tsx'
 
 const TYPE_OPTIONS: Record<ContactType | '', string> = { '': 'לא נבחר', ...CONTACT_TYPE_LABELS }
 
 interface ContactFormDialogProps {
   // The contact to edit, or null to add a new one
   contact: Contact | null
+  // The name to start a new contact with
+  initialName?: string
   onSave: (input: ContactInput) => Promise<unknown>
   onClose: () => void
 }
 
-function getCompany(contact: Contact | null): SelectedCompany | null {
+function getCompany(contact: Contact | null): PickedItem | null {
   if (contact?.companyId == null) return null
   return { id: contact.companyId, name: contact.companyName ?? '' }
 }
 
-export function ContactFormDialog({ contact, onSave, onClose }: ContactFormDialogProps) {
+export function ContactFormDialog({
+  contact,
+  initialName = '',
+  onSave,
+  onClose,
+}: ContactFormDialogProps) {
   const companies = useCompanies()
   const [newCompanyName, setNewCompanyName] = useState<string | null>(null)
 
-  const [name, setName] = useState(contact?.name ?? '')
+  const [name, setName] = useState(contact?.name ?? initialName)
   const [company, setCompany] = useState(() => getCompany(contact))
   const [jobTitle, setJobTitle] = useState(contact?.jobTitle ?? '')
   const [type, setType] = useState<ContactType | ''>(contact?.type ?? '')
@@ -88,11 +95,14 @@ export function ContactFormDialog({ contact, onSave, onClose }: ContactFormDialo
           autoFocus
           slotProps={{ htmlInput: { maxLength: 100 } }}
         />
-        <CompanyField
+        <PickerField
+          label="חברה"
           value={company}
-          companies={companies.state}
+          items={companies.state}
+          addLabel="הוספת חברה"
+          loadErrorText="לא הצלחנו לטעון את החברות"
           onChange={setCompany}
-          onAddCompany={setNewCompanyName}
+          onAdd={setNewCompanyName}
         />
         <TextField
           label="תפקיד"

@@ -64,10 +64,22 @@ Dates are `YYYY-MM-DD`.
 
 | Endpoint | What it does |
 | --- | --- |
-| `GET`, `POST /api/companies` and `PUT`, `DELETE /api/companies/:id` | Companies: `name` (unique per user) and `type` (`employer`, `agency` or `outsourcing`). Deleting a company keeps its contacts |
-| `GET`, `POST /api/contacts` and `GET`, `PUT`, `DELETE /api/contacts/:id` | Contacts. Only `name` is required. Optional: `companyId`, `jobTitle`, `type`, `phone`, `email`, `linkedinUrl`, `linkedinStatus`, `followUpDate`. Deleting a contact deletes its history |
-| `GET`, `POST /api/timeline/contacts/:contactId` | A contact's history, newest first: `type`, `date` and an optional `note` |
+| `GET`, `POST /api/companies` and `PUT`, `DELETE /api/companies/:id` | Companies: `name` (unique per user) and `type` (`employer`, `agency` or `outsourcing`). Deleting a company keeps its contacts and jobs |
+| `GET`, `POST /api/contacts` and `GET`, `PUT`, `DELETE /api/contacts/:id` | Contacts. Only `name` is required. Optional: `companyId`, `jobTitle`, `type`, `phone`, `email`, `linkedinUrl`, `linkedinStatus`, `followUpDate`. Deleting a contact deletes its own history, and keeps its jobs |
+| `GET`, `POST /api/timeline/contacts/:contactId` | A contact's history, newest first: `type`, `date` and an optional `note`. The list also holds the events of the contact's jobs |
 | `PUT`, `DELETE /api/timeline/:id` | Edits or deletes one event |
+
+## Jobs
+
+Each user sees and changes only their own. All of these need a signed-in user.
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET`, `POST /api/jobs` and `GET`, `PUT`, `DELETE /api/jobs/:id` | Jobs. Only `role` is required. Optional: `companyId`, `clientName`, `contactId`, `platformId`, `url`, `applyUrl`, `publishedBy`, `publishedDate`, `location`, `workMode`, `employmentScope`, `experienceLevel`, `requirements`, `postText`, `notes`, `followUpDate`. `PUT` replaces all of them. `POST` also takes a `firstEvent` for the job's timeline. Deleting a job deletes its timeline |
+| `GET`, `POST /api/timeline/jobs/:jobId` | A job's timeline, newest first: `type`, `date` and an optional `note` |
+
+A job's `stage` is read-only: it is the type of the last stage event in its timeline, or `null` before the first one.
+To change it, add an event. An event with a future date, such as a planned interview, counts from the day it was added.
 
 The allowed values are in each feature's `types` folder. A new value also needs a migration, because the database
 checks them too.

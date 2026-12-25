@@ -14,6 +14,8 @@ import { CompaniesPage } from './features/companies/components/CompaniesPage.tsx
 import { ContactPage } from './features/contacts/components/ContactPage.tsx'
 import { ContactsPage } from './features/contacts/components/ContactsPage.tsx'
 import { HomePage } from './features/home/components/HomePage.tsx'
+import { JobPage } from './features/jobs/components/JobPage.tsx'
+import { JobsPage } from './features/jobs/components/JobsPage.tsx'
 import { SettingsPage } from './features/settings/components/SettingsPage.tsx'
 
 export default function App() {
@@ -60,6 +62,9 @@ export default function App() {
               Job-flow
             </Typography>
           </Box>
+          <Button color="inherit" component={Link} to="/jobs">
+            משרות
+          </Button>
           <Button color="inherit" component={Link} to="/contacts">
             אנשי קשר
           </Button>
@@ -75,6 +80,8 @@ export default function App() {
       <Container component="main" maxWidth="md" sx={{ py: 4 }}>
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/jobs" element={<JobsPage />} />
+          <Route path="/jobs/:id" element={<JobPage />} />
           <Route path="/contacts" element={<ContactsPage />} />
           <Route path="/contacts/:id" element={<ContactPage />} />
           <Route path="/companies" element={<CompaniesPage />} />

@@ -11,6 +11,14 @@ export async function findPlatforms(userId: number): Promise<Platform[]> {
   return rows;
 }
 
+export async function findPlatform(userId: number, id: number): Promise<Platform | null> {
+  const { rows } = await pool.query<Platform>(
+    "SELECT id, name, url FROM platforms WHERE user_id = $1 AND id = $2",
+    [userId, id],
+  );
+  return rows[0] ?? null;
+}
+
 export async function insertPlatform(userId: number, input: PlatformInput): Promise<Platform> {
   const { rows } = await pool.query<Platform>(
     "INSERT INTO platforms (user_id, name, url) VALUES ($1, $2, $3) RETURNING id, name, url",

@@ -1,0 +1,46 @@
+import {
+  readOptionalChoice,
+  readOptionalDate,
+  readOptionalId,
+  readOptionalText,
+  readOptionalUrl,
+  readText,
+  toInputFields,
+} from "../../../shared/utils/inputFields.js";
+import { JOB_EVENT_TYPES, type TimelineEventInput } from "../../timeline/types/timeline.types.js";
+import { parseTimelineEventInput } from "../../timeline/utils/timelineEventInput.js";
+import { EMPLOYMENT_SCOPES, WORK_MODES, type JobInput } from "../types/jobs.types.js";
+
+const MAX_TEXT_LENGTH = 200;
+const MAX_LONG_TEXT_LENGTH = 5000;
+const MAX_POST_LENGTH = 10_000;
+
+export function parseJobInput(body: unknown): JobInput {
+  const fields = toInputFields(body);
+  return {
+    role: readText(fields, "role", MAX_TEXT_LENGTH),
+    companyId: readOptionalId(fields, "companyId"),
+    clientName: readOptionalText(fields, "clientName", MAX_TEXT_LENGTH),
+    contactId: readOptionalId(fields, "contactId"),
+    platformId: readOptionalId(fields, "platformId"),
+    url: readOptionalUrl(fields, "url"),
+    applyUrl: readOptionalUrl(fields, "applyUrl"),
+    publishedBy: readOptionalText(fields, "publishedBy", MAX_TEXT_LENGTH),
+    publishedDate: readOptionalDate(fields, "publishedDate"),
+    location: readOptionalText(fields, "location", MAX_TEXT_LENGTH),
+    workMode: readOptionalChoice(fields, "workMode", WORK_MODES),
+    employmentScope: readOptionalChoice(fields, "employmentScope", EMPLOYMENT_SCOPES),
+    experienceLevel: readOptionalText(fields, "experienceLevel", MAX_TEXT_LENGTH),
+    requirements: readOptionalText(fields, "requirements", MAX_LONG_TEXT_LENGTH),
+    postText: readOptionalText(fields, "postText", MAX_POST_LENGTH),
+    notes: readOptionalText(fields, "notes", MAX_LONG_TEXT_LENGTH),
+    followUpDate: readOptionalDate(fields, "followUpDate"),
+  };
+}
+
+// A new job can come with its first event, for a job that the user has already applied to.
+export function parseFirstEvent(body: unknown): TimelineEventInput | null {
+  const { firstEvent } = toInputFields(body);
+  if (firstEvent === undefined || firstEvent === null) return null;
+  return parseTimelineEventInput(firstEvent, JOB_EVENT_TYPES);
+}

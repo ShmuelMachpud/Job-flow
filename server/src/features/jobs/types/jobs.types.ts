@@ -1,0 +1,40 @@
+import type { JobStage } from "../../timeline/types/timeline.types.js";
+
+export const WORK_MODES = ["office", "hybrid", "remote"] as const;
+export type WorkMode = (typeof WORK_MODES)[number];
+
+export const EMPLOYMENT_SCOPES = ["full_time", "part_time"] as const;
+export type EmploymentScope = (typeof EMPLOYMENT_SCOPES)[number];
+
+export interface JobInput {
+  role: string;
+  companyId: number | null;
+  // The real workplace, when the hiring company is an agency or an outsourcer.
+  clientName: string | null;
+  contactId: number | null;
+  platformId: number | null;
+  url: string | null;
+  applyUrl: string | null;
+  // The page or group that published the job.
+  publishedBy: string | null;
+  // Dates are YYYY-MM-DD.
+  publishedDate: string | null;
+  location: string | null;
+  workMode: WorkMode | null;
+  employmentScope: EmploymentScope | null;
+  experienceLevel: string | null;
+  requirements: string | null;
+  postText: string | null;
+  notes: string | null;
+  followUpDate: string | null;
+}
+
+export interface Job extends JobInput {
+  id: number;
+  companyName: string | null;
+  contactName: string | null;
+  platformName: string | null;
+  // The last stage in the job's timeline, or null when the user has not applied yet.
+  stage: JobStage | null;
+  stageDate: string | null;
+}
