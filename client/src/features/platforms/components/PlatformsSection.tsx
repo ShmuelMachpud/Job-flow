@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Link from '@mui/material/Link'
@@ -9,10 +8,11 @@ import ListItemText from '@mui/material/ListItemText'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
+import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { usePlatforms } from '../hooks/usePlatforms.ts'
 import type { Platform } from '../types/platforms.types.ts'
 import { getErrorText } from '../utils/platformErrors.ts'
-import { DeletePlatformDialog } from './DeletePlatformDialog.tsx'
 import { PlatformFormDialog } from './PlatformFormDialog.tsx'
 
 type OpenDialog =
@@ -52,27 +52,21 @@ export function PlatformsSection() {
       )}
 
       {state.status === 'error' && (
-        <Alert
-          severity="error"
-          action={
-            <Button color="inherit" size="small" onClick={() => void retry()}>
-              ניסיון נוסף
-            </Button>
-          }
-        >
-          {getErrorText(state.error, 'לא הצלחנו לטעון את הפלטפורמות.')}
-        </Alert>
+        <LoadError
+          text={getErrorText(state.error, 'לא הצלחנו לטעון את הפלטפורמות.')}
+          onRetry={retry}
+        />
       )}
 
-      {state.status === 'ready' && state.platforms.length === 0 && (
+      {state.status === 'ready' && state.items.length === 0 && (
         <Typography sx={{ color: 'text.secondary' }}>עוד לא הוספת פלטפורמות.</Typography>
       )}
 
-      {state.status === 'ready' && state.platforms.length > 0 && (
+      {state.status === 'ready' && state.items.length > 0 && (
         <Paper variant="outlined">
           <List disablePadding>
-            {state.platforms.map((platform, index) => (
-              <ListItem key={platform.id} divider={index < state.platforms.length - 1}>
+            {state.items.map((platform, index) => (
+              <ListItem key={platform.id} divider={index < state.items.length - 1}>
                 <ListItemText
                   primary={<bdi>{platform.name}</bdi>}
                   secondary={
@@ -116,11 +110,14 @@ export function PlatformsSection() {
         />
       )}
       {dialog?.type === 'delete' && (
-        <DeletePlatformDialog
-          platform={dialog.platform}
+        <DeleteDialog
+          title="מחיקת פלטפורמה"
+          getErrorText={getErrorText}
           onDelete={() => remove(dialog.platform.id)}
           onClose={closeDialog}
-        />
+        >
+          למחוק את <bdi>{dialog.platform.name}</bdi>?
+        </DeleteDialog>
       )}
     </Stack>
   )

@@ -1,7 +1,10 @@
 import express from "express";
 import { authRouter } from "./features/auth/router/auth.routes.js";
+import { companiesRouter } from "./features/companies/router/companies.routes.js";
+import { contactsRouter } from "./features/contacts/router/contacts.routes.js";
 import { healthRouter } from "./features/health/router/health.routes.js";
 import { platformsRouter } from "./features/platforms/router/platforms.routes.js";
+import { timelineRouter } from "./features/timeline/router/timeline.routes.js";
 import { usersRouter } from "./features/users/router/users.routes.js";
 import { errorHandler, notFound } from "./shared/middleware/errorHandlers.js";
 
@@ -13,6 +16,9 @@ app.use("/api/health", healthRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/users", usersRouter);
 app.use("/api/platforms", platformsRouter);
+app.use("/api/companies", companiesRouter);
+app.use("/api/contacts", contactsRouter);
+app.use("/api/timeline", timelineRouter);
 
 app.use(notFound);
 app.use(errorHandler);

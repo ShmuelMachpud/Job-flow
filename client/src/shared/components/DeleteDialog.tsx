@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Dialog from '@mui/material/Dialog'
@@ -6,16 +6,23 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogContentText from '@mui/material/DialogContentText'
 import DialogTitle from '@mui/material/DialogTitle'
-import type { Platform } from '../types/platforms.types.ts'
-import { getErrorText } from '../utils/platformErrors.ts'
 
-interface DeletePlatformDialogProps {
-  platform: Platform
+interface DeleteDialogProps {
+  title: string
+  // What will be deleted
+  children: ReactNode
+  getErrorText: (err: unknown, fallback: string) => string
   onDelete: () => Promise<void>
   onClose: () => void
 }
 
-export function DeletePlatformDialog({ platform, onDelete, onClose }: DeletePlatformDialogProps) {
+export function DeleteDialog({
+  title,
+  children,
+  getErrorText,
+  onDelete,
+  onClose,
+}: DeleteDialogProps) {
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -34,11 +41,9 @@ export function DeletePlatformDialog({ platform, onDelete, onClose }: DeletePlat
 
   return (
     <Dialog open onClose={deleting ? undefined : onClose} fullWidth maxWidth="xs">
-      <DialogTitle>מחיקת פלטפורמה</DialogTitle>
+      <DialogTitle>{title}</DialogTitle>
       <DialogContent>
-        <DialogContentText>
-          למחוק את <bdi>{platform.name}</bdi>? אי אפשר לבטל את המחיקה.
-        </DialogContentText>
+        <DialogContentText>{children} אי אפשר לבטל את המחיקה.</DialogContentText>
         {error && (
           <Alert severity="error" sx={{ mt: 2 }}>
             {error}

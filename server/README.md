@@ -56,3 +56,18 @@ per user. A new user starts with LinkedIn, and can edit or delete it. All of the
 | `POST /api/platforms` | Adds a platform from `{ "name": "...", "url": "https://..." }`. `url` is optional |
 | `PUT /api/platforms/:id` | Replaces the name and the link |
 | `DELETE /api/platforms/:id` | Deletes the platform |
+
+## Companies, contacts and history
+
+Each user sees and changes only their own. All of these need a signed-in user. `PUT` replaces all the fields.
+Dates are `YYYY-MM-DD`.
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET`, `POST /api/companies` and `PUT`, `DELETE /api/companies/:id` | Companies: `name` (unique per user) and `type` (`employer`, `agency` or `outsourcing`). Deleting a company keeps its contacts |
+| `GET`, `POST /api/contacts` and `GET`, `PUT`, `DELETE /api/contacts/:id` | Contacts. Only `name` is required. Optional: `companyId`, `jobTitle`, `type`, `phone`, `email`, `linkedinUrl`, `linkedinStatus`, `followUpDate`. Deleting a contact deletes its history |
+| `GET`, `POST /api/timeline/contacts/:contactId` | A contact's history, newest first: `type`, `date` and an optional `note` |
+| `PUT`, `DELETE /api/timeline/:id` | Edits or deletes one event |
+
+The allowed values are in each feature's `types` folder. A new value also needs a migration, because the database
+checks them too.

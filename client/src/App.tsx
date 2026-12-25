@@ -10,6 +10,9 @@ import { Link, Navigate, Route, Routes } from 'react-router'
 import { LoginPage } from './features/auth/components/LoginPage.tsx'
 import { UserMenu } from './features/auth/components/UserMenu.tsx'
 import { useAuth } from './features/auth/hooks/useAuth.ts'
+import { CompaniesPage } from './features/companies/components/CompaniesPage.tsx'
+import { ContactPage } from './features/contacts/components/ContactPage.tsx'
+import { ContactsPage } from './features/contacts/components/ContactsPage.tsx'
 import { HomePage } from './features/home/components/HomePage.tsx'
 import { SettingsPage } from './features/settings/components/SettingsPage.tsx'
 
@@ -46,7 +49,7 @@ export default function App() {
   return (
     <>
       <AppBar position="static">
-        <Toolbar>
+        <Toolbar sx={{ flexWrap: 'wrap' }}>
           <Box sx={{ flexGrow: 1 }}>
             <Typography
               variant="h6"
@@ -57,6 +60,12 @@ export default function App() {
               Job-flow
             </Typography>
           </Box>
+          <Button color="inherit" component={Link} to="/contacts">
+            אנשי קשר
+          </Button>
+          <Button color="inherit" component={Link} to="/companies">
+            חברות
+          </Button>
           <Button color="inherit" component={Link} to="/settings" sx={{ mr: 1 }}>
             הגדרות
           </Button>
@@ -66,6 +75,9 @@ export default function App() {
       <Container component="main" maxWidth="md" sx={{ py: 4 }}>
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/contacts" element={<ContactsPage />} />
+          <Route path="/contacts/:id" element={<ContactPage />} />
+          <Route path="/companies" element={<CompaniesPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
