@@ -1,0 +1,28 @@
+# Render Blueprint: one web service that runs the API and serves the built client.
+# See "Deploying to Render" in server/README.md.
+services:
+  - type: web
+    name: job-flow
+    runtime: node
+    plan: free
+    region: frankfurt
+    # Render sets NODE_ENV=production, which would skip the dev dependencies that the builds need.
+    buildCommand: >-
+      npm ci --include=dev --prefix server &&
+      npm run build --prefix server &&
+      npm ci --include=dev --prefix client &&
+      VITE_GOOGLE_CLIENT_ID="$GOOGLE_CLIENT_ID" npm run build --prefix client
+    # The free plan has no pre-deploy command, so new migrations run before the server starts.
+    startCommand: npm run db:migrate:prod --prefix server && exec node server/dist/index.js
+    # Not /api/health: a database outage should not make Render restart the server.
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Render asks for these two when the Blueprint is created.
+      - key: DATABASE_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false

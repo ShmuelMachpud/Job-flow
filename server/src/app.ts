@@ -7,6 +7,8 @@ import { jobsRouter } from "./features/jobs/router/jobs.routes.js";
 import { platformsRouter } from "./features/platforms/router/platforms.routes.js";
 import { timelineRouter } from "./features/timeline/router/timeline.routes.js";
 import { usersRouter } from "./features/users/router/users.routes.js";
+import { config } from "./shared/config/config.js";
+import { clientApp } from "./shared/middleware/clientApp.js";
 import { errorHandler, notFound } from "./shared/middleware/errorHandlers.js";
 
 export const app = express();
@@ -21,6 +23,9 @@ app.use("/api/companies", companiesRouter);
 app.use("/api/contacts", contactsRouter);
 app.use("/api/jobs", jobsRouter);
 app.use("/api/timeline", timelineRouter);
+
+// In development, Vite serves the client.
+if (config.isProduction) app.use(clientApp);
 
 app.use(notFound);
 app.use(errorHandler);
