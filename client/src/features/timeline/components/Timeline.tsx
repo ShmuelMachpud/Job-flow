@@ -1,22 +1,22 @@
 import { useState } from 'react'
-import Button from '@mui/material/Button'
+import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
 import Link from '@mui/material/Link'
-import List from '@mui/material/List'
-import ListItem from '@mui/material/ListItem'
-import ListItemText from '@mui/material/ListItemText'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { Link as RouterLink } from 'react-router'
+import { AddButton } from '../../../shared/components/AddButton.tsx'
 import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
+import { RowActions } from '../../../shared/components/RowActions.tsx'
 import { formatDate } from '../../../shared/utils/date.ts'
 import { useTimeline } from '../hooks/useTimeline.ts'
 import type { TimelineEvent, TimelineOwner } from '../types/timeline.types.ts'
 import { EVENT_TYPE_LABELS } from '../utils/eventLabels.ts'
 import { getErrorText } from '../utils/timelineErrors.ts'
 import { EventFormDialog } from './EventFormDialog.tsx'
+import { EventMarker } from './EventMarker.tsx'
 
 type OpenDialog =
   | { type: 'add' }
@@ -40,13 +40,11 @@ export function Timeline({ owner, title, addLabel, emptyText, onChange }: Timeli
   return (
     <Stack component="section" spacing={2}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <Typography variant="h6" component="h2">
+        <Typography variant="h2">
           {title}
         </Typography>
         {state.status === 'ready' && (
-          <Button variant="contained" onClick={() => setDialog({ type: 'add' })}>
-            {addLabel}
-          </Button>
+          <AddButton label={addLabel} onClick={() => setDialog({ type: 'add' })} />
         )}
       </Stack>
 
@@ -68,59 +66,54 @@ export function Timeline({ owner, title, addLabel, emptyText, onChange }: Timeli
       )}
 
       {state.status === 'ready' && state.items.length > 0 && (
-        <Paper variant="outlined">
-          <List disablePadding>
-            {state.items.map((event, index) => {
-              const label = `${EVENT_TYPE_LABELS[event.type]}, ${formatDate(event.date)}`
-              return (
-                <ListItem key={event.id} divider={index < state.items.length - 1}>
-                  <ListItemText
-                    primary={
-                      <>
-                        {EVENT_TYPE_LABELS[event.type]}
-                        <Typography
-                          component="span"
-                          variant="body2"
-                          sx={{ color: 'text.secondary', marginInlineStart: 1 }}
-                        >
-                          {formatDate(event.date)}
-                        </Typography>
-                        {owner.type === 'contact' && event.jobId !== null && (
-                          <Typography
-                            component="span"
-                            variant="body2"
-                            sx={{ marginInlineStart: 1 }}
-                          >
-                            <Link component={RouterLink} to={`/jobs/${event.jobId}`}>
-                              <bdi>{event.jobRole}</bdi>
-                            </Link>
-                          </Typography>
-                        )}
-                      </>
-                    }
-                    secondary={event.note}
-                    slotProps={{ secondary: { dir: 'auto', sx: { whiteSpace: 'pre-line' } } }}
-                    sx={{ minWidth: 0, overflowWrap: 'anywhere' }}
+        <Paper variant="outlined" component="ol" sx={{ m: 0, p: 2.5, listStyle: 'none' }}>
+          {state.items.map((event, index) => {
+            const label = `${EVENT_TYPE_LABELS[event.type]}, ${formatDate(event.date)}`
+            const isLast = index === state.items.length - 1
+            return (
+              <Box component="li" key={event.id} sx={{ display: 'flex', gap: 2 }}>
+                <EventMarker type={event.type} withLine={!isLast} />
+                <Box
+                  sx={{
+                    flexGrow: 1,
+                    minWidth: 0,
+                    pt: 0.75,
+                    pb: isLast ? 0 : 3,
+                    overflowWrap: 'anywhere',
+                  }}
+                >
+                  <Stack
+                    direction="row"
+                    sx={{ flexWrap: 'wrap', alignItems: 'baseline', columnGap: 1 }}
+                  >
+                    <Typography component="span" sx={{ fontWeight: 600 }}>
+                      {EVENT_TYPE_LABELS[event.type]}
+                    </Typography>
+                    <Typography component="span" variant="body2" sx={{ color: 'text.secondary' }}>
+                      {formatDate(event.date)}
+                    </Typography>
+                    {owner.type === 'contact' && event.jobId !== null && (
+                      <Link component={RouterLink} to={`/jobs/${event.jobId}`} variant="body2">
+                        <bdi>{event.jobRole}</bdi>
+                      </Link>
+                    )}
+                  </Stack>
+                  {event.note && (
+                    <Typography dir="auto" sx={{ color: 'text.secondary', whiteSpace: 'pre-line' }}>
+                      {event.note}
+                    </Typography>
+                  )}
+                </Box>
+                <Box sx={{ alignSelf: 'flex-start' }}>
+                  <RowActions
+                    name={label}
+                    onEdit={() => setDialog({ type: 'edit', event })}
+                    onDelete={() => setDialog({ type: 'delete', event })}
                   />
-                  <Button
-                    size="small"
-                    aria-label={`עריכת ${label}`}
-                    onClick={() => setDialog({ type: 'edit', event })}
-                  >
-                    עריכה
-                  </Button>
-                  <Button
-                    size="small"
-                    color="error"
-                    aria-label={`מחיקת ${label}`}
-                    onClick={() => setDialog({ type: 'delete', event })}
-                  >
-                    מחיקה
-                  </Button>
-                </ListItem>
-              )
-            })}
-          </List>
+                </Box>
+              </Box>
+            )
+          })}
         </Paper>
       )}
 

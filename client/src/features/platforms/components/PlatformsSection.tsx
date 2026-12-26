@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Link from '@mui/material/Link'
 import List from '@mui/material/List'
@@ -8,8 +7,11 @@ import ListItemText from '@mui/material/ListItemText'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
+import { AddButton } from '../../../shared/components/AddButton.tsx'
 import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
+import { Monogram } from '../../../shared/components/Monogram.tsx'
+import { RowActions } from '../../../shared/components/RowActions.tsx'
 import { usePlatforms } from '../hooks/usePlatforms.ts'
 import type { Platform } from '../types/platforms.types.ts'
 import { getErrorText } from '../utils/platformErrors.ts'
@@ -33,17 +35,13 @@ export function PlatformsSection() {
         sx={{ justifyContent: 'space-between', alignItems: 'center' }}
       >
         <div>
-          <Typography variant="h6" component="h2">
-            פלטפורמות
-          </Typography>
+          <Typography variant="h2">פלטפורמות</Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             המקומות שבהם מחפשים משרות ומגייסים
           </Typography>
         </div>
         {state.status === 'ready' && (
-          <Button variant="contained" onClick={() => setDialog({ type: 'add' })}>
-            הוספה
-          </Button>
+          <AddButton label="הוספה" onClick={() => setDialog({ type: 'add' })} />
         )}
       </Stack>
 
@@ -66,7 +64,8 @@ export function PlatformsSection() {
         <Paper variant="outlined">
           <List disablePadding>
             {state.items.map((platform, index) => (
-              <ListItem key={platform.id} divider={index < state.items.length - 1}>
+              <ListItem key={platform.id} divider={index < state.items.length - 1} sx={{ gap: 2 }}>
+                <Monogram name={platform.name} />
                 <ListItemText
                   primary={<bdi>{platform.name}</bdi>}
                   secondary={
@@ -78,21 +77,11 @@ export function PlatformsSection() {
                   }
                   sx={{ minWidth: 0, overflowWrap: 'anywhere' }}
                 />
-                <Button
-                  size="small"
-                  aria-label={`עריכת ${platform.name}`}
-                  onClick={() => setDialog({ type: 'edit', platform })}
-                >
-                  עריכה
-                </Button>
-                <Button
-                  size="small"
-                  color="error"
-                  aria-label={`מחיקת ${platform.name}`}
-                  onClick={() => setDialog({ type: 'delete', platform })}
-                >
-                  מחיקה
-                </Button>
+                <RowActions
+                  name={platform.name}
+                  onEdit={() => setDialog({ type: 'edit', platform })}
+                  onDelete={() => setDialog({ type: 'delete', platform })}
+                />
               </ListItem>
             ))}
           </List>

@@ -7,11 +7,10 @@ import { isClosed } from '../utils/jobStatus.ts'
 export function StageChip({ job }: { job: Job }) {
   if (job.stage === null) return <Chip size="small" variant="outlined" label={NOT_APPLIED_LABEL} />
 
-  const activeColor = job.stage === 'offer' ? 'success' : 'primary'
   return (
     <Chip
       size="small"
-      color={isClosed(job) ? 'default' : activeColor}
+      color={isClosed(job) ? 'default' : 'primary'}
       label={JOB_STAGE_LABELS[job.stage]}
     />
   )

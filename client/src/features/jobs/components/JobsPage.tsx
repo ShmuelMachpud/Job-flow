@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import WorkOutlinedIcon from '@mui/icons-material/WorkOutlineOutlined'
+import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
@@ -6,13 +8,15 @@ import ListItemButton from '@mui/material/ListItemButton'
 import ListItemText from '@mui/material/ListItemText'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
-import Typography from '@mui/material/Typography'
+import Tab from '@mui/material/Tab'
+import Tabs from '@mui/material/Tabs'
 import { Link, useNavigate } from 'react-router'
+import { AddButton } from '../../../shared/components/AddButton.tsx'
+import { EmptyState } from '../../../shared/components/EmptyState.tsx'
 import { FollowUpChip } from '../../../shared/components/FollowUpChip.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
-import { PageHeader } from '../../../shared/components/PageHeader.tsx'
+import { Monogram } from '../../../shared/components/Monogram.tsx'
+import { Page } from '../../../shared/components/Page.tsx'
 import { useJobs } from '../hooks/useJobs.ts'
 import { getErrorText } from '../utils/jobErrors.ts'
 import { EMPTY_JOB_FORM } from '../utils/jobForm.ts'
@@ -20,6 +24,7 @@ import { isClosed } from '../utils/jobStatus.ts'
 import { JobFormDialog } from './JobFormDialog.tsx'
 import { JobSummary } from './JobSummary.tsx'
 import { StageChip } from './StageChip.tsx'
+import { StageRoute } from './StageRoute.tsx'
 
 export function JobsPage() {
   const navigate = useNavigate()
@@ -31,13 +36,25 @@ export function JobsPage() {
   const closedCount = jobs.filter(isClosed).length
   const shownJobs = jobs.filter((job) => isClosed(job) === showClosed)
 
-  return (
-    <Stack spacing={3}>
-      <PageHeader
-        title="משרות"
-        onAdd={state.status === 'ready' ? () => setAdding(true) : undefined}
-      />
+  const addButton = <AddButton label="משרה חדשה" onClick={() => setAdding(true)} />
 
+  return (
+    <Page
+      title="משרות"
+      actions={jobs.length > 0 && addButton}
+      bandFooter={
+        jobs.length > 0 && (
+          <Tabs
+            aria-label="אילו משרות להציג"
+            value={showClosed ? 'closed' : 'active'}
+            onChange={(_event, value: 'active' | 'closed') => setShowClosed(value === 'closed')}
+          >
+            <Tab value="active" label={`פעילות (${jobs.length - closedCount})`} />
+            <Tab value="closed" label={`סגורות (${closedCount})`} />
+          </Tabs>
+        )
+      }
+    >
       {state.status === 'loading' && (
         <CircularProgress aria-label="טוען" sx={{ alignSelf: 'center' }} />
       )}
@@ -50,58 +67,66 @@ export function JobsPage() {
       )}
 
       {state.status === 'ready' && jobs.length === 0 && (
-        <Typography sx={{ color: 'text.secondary' }}>עוד לא הוספת משרות.</Typography>
+        <EmptyState
+          icon={<WorkOutlinedIcon />}
+          title="עוד לא הוספת משרות"
+          text="מספיק לרשום את התפקיד. את שאר הפרטים אפשר להשלים אחר כך."
+          action={addButton}
+        />
       )}
 
-      {jobs.length > 0 && (
-        <>
-          <ToggleButtonGroup
-            exclusive
-            size="small"
-            aria-label="אילו משרות להציג"
-            value={showClosed}
-            onChange={(_event, value: boolean | null) => {
-              if (value !== null) setShowClosed(value)
-            }}
-          >
-            <ToggleButton value={false}>פעילות ({jobs.length - closedCount})</ToggleButton>
-            <ToggleButton value={true}>סגורות ({closedCount})</ToggleButton>
-          </ToggleButtonGroup>
+      {jobs.length > 0 && shownJobs.length === 0 && (
+        <EmptyState
+          icon={<WorkOutlinedIcon />}
+          title={showClosed ? 'אין משרות סגורות' : 'אין משרות פעילות'}
+        />
+      )}
 
-          {shownJobs.length === 0 && (
-            <Typography sx={{ color: 'text.secondary' }}>
-              {showClosed ? 'אין משרות סגורות.' : 'אין משרות פעילות.'}
-            </Typography>
-          )}
-
-          {shownJobs.length > 0 && (
-            <Paper variant="outlined">
-              <List disablePadding>
-                {shownJobs.map((job, index) => (
-                  <ListItem key={job.id} disablePadding divider={index < shownJobs.length - 1}>
-                    <ListItemButton
-                      component={Link}
-                      to={`/jobs/${job.id}`}
-                      sx={{ flexWrap: 'wrap', columnGap: 2 }}
+      {shownJobs.length > 0 && (
+        <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
+          <List disablePadding>
+            {shownJobs.map((job, index) => (
+              <ListItem key={job.id} disablePadding divider={index < shownJobs.length - 1}>
+                <ListItemButton
+                  component={Link}
+                  to={`/jobs/${job.id}`}
+                  sx={{ gap: 2, py: 1.5, alignItems: { xs: 'flex-start', sm: 'center' } }}
+                >
+                  <Monogram name={job.companyName} fallback={<WorkOutlinedIcon />} />
+                  <Box
+                    sx={{
+                      flexGrow: 1,
+                      minWidth: 0,
+                      display: 'flex',
+                      flexDirection: { xs: 'column', sm: 'row' },
+                      alignItems: { sm: 'center' },
+                      columnGap: 2,
+                      rowGap: 1,
+                    }}
+                  >
+                    <ListItemText
+                      primary={<bdi>{job.role}</bdi>}
+                      secondary={<JobSummary job={job} />}
+                      sx={{ m: 0, minWidth: 0, overflowWrap: 'anywhere' }}
+                    />
+                    {job.followUpDate && !showClosed && (
+                      <Box sx={{ flexShrink: 0 }}>
+                        <FollowUpChip date={job.followUpDate} />
+                      </Box>
+                    )}
+                    <Stack
+                      direction={{ xs: 'row', sm: 'column' }}
+                      sx={{ alignItems: 'center', gap: 0.5, minWidth: { sm: 132 }, flexShrink: 0 }}
                     >
-                      <ListItemText
-                        primary={<bdi>{job.role}</bdi>}
-                        secondary={<JobSummary job={job} />}
-                        sx={{ flexBasis: 200, minWidth: 0, overflowWrap: 'anywhere' }}
-                      />
-                      <Stack direction="row" spacing={1}>
-                        {job.followUpDate && !showClosed && (
-                          <FollowUpChip date={job.followUpDate} />
-                        )}
-                        <StageChip job={job} />
-                      </Stack>
-                    </ListItemButton>
-                  </ListItem>
-                ))}
-              </List>
-            </Paper>
-          )}
-        </>
+                      <StageChip job={job} />
+                      {!showClosed && <StageRoute job={job} />}
+                    </Stack>
+                  </Box>
+                </ListItemButton>
+              </ListItem>
+            ))}
+          </List>
+        </Paper>
       )}
 
       {adding && (
@@ -116,6 +141,6 @@ export function JobsPage() {
           onClose={() => setAdding(false)}
         />
       )}
-    </Stack>
+    </Page>
   )
 }

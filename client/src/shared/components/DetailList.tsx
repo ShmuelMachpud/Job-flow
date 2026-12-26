@@ -1,22 +1,24 @@
 import type { ReactNode } from 'react'
-import Box from '@mui/material/Box'
+import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
 
-// Labels next to their values. The children are Detail components.
+// Each label above its value. The children are Detail components.
 export function DetailList({ children }: { children: ReactNode }) {
   return (
-    <Box
+    <Paper
+      variant="outlined"
       component="dl"
       sx={{
         display: 'grid',
-        gridTemplateColumns: 'max-content 1fr',
-        columnGap: 3,
-        rowGap: 1,
+        gridTemplateColumns: 'repeat(auto-fill, minmax(min(130px, 100%), 1fr))',
+        gap: 2.5,
         m: 0,
+        p: 2.5,
+        '&:empty': { display: 'none' },
       }}
     >
       {children}
-    </Box>
+    </Paper>
   )
 }
 
@@ -24,13 +26,16 @@ export function DetailList({ children }: { children: ReactNode }) {
 export function Detail({ label, children }: { label: string; children: ReactNode }) {
   if (children === null || children === undefined || children === '') return null
   return (
-    <>
-      <Typography component="dt" sx={{ color: 'text.secondary' }}>
+    <div>
+      <Typography component="dt" variant="body2" sx={{ color: 'text.secondary' }}>
         {label}
       </Typography>
-      <Typography component="dd" sx={{ m: 0, minWidth: 0, overflowWrap: 'anywhere' }}>
+      <Typography
+        component="dd"
+        sx={{ m: 0, minWidth: 0, fontWeight: 500, overflowWrap: 'anywhere' }}
+      >
         {children}
       </Typography>
-    </>
+    </div>
   )
 }

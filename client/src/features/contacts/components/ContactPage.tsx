@@ -1,12 +1,14 @@
 import { useState } from 'react'
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
 import { FollowUpChip } from '../../../shared/components/FollowUpChip.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
+import { Page } from '../../../shared/components/Page.tsx'
 import { Timeline } from '../../timeline/components/Timeline.tsx'
 import { deleteContact } from '../api/contacts.api.ts'
 import { useContact } from '../hooks/useContact.ts'
@@ -22,12 +24,45 @@ export function ContactPage() {
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
   const closeDialog = () => setDialog(null)
 
-  return (
-    <Stack spacing={3}>
-      <Button component={Link} to="/contacts" size="small" sx={{ alignSelf: 'flex-start' }}>
-        חזרה לאנשי הקשר
-      </Button>
+  const contact = state.status === 'ready' ? state.contact : null
 
+  return (
+    <Page
+      back={{ to: '/contacts', label: 'חזרה לאנשי הקשר' }}
+      title={contact && <bdi>{contact.name}</bdi>}
+      subtitle={
+        contact && (
+          <>
+            <ContactSummary contact={contact} />
+            {contact.followUpDate && (
+              <Box sx={{ mt: 1.5 }}>
+                <FollowUpChip date={contact.followUpDate} />
+              </Box>
+            )}
+          </>
+        )
+      }
+      actions={
+        contact && (
+          <>
+            <Button
+              variant="outlined"
+              startIcon={<EditOutlinedIcon />}
+              onClick={() => setDialog('edit')}
+            >
+              עריכה
+            </Button>
+            <Button
+              color="inherit"
+              startIcon={<DeleteOutlinedIcon />}
+              onClick={() => setDialog('delete')}
+            >
+              מחיקה
+            </Button>
+          </>
+        )
+      }
+    >
       {state.status === 'loading' && (
         <CircularProgress aria-label="טוען" sx={{ alignSelf: 'center' }} />
       )}
@@ -41,32 +76,6 @@ export function ContactPage() {
 
       {state.status === 'ready' && (
         <>
-          <Stack
-            direction="row"
-            spacing={2}
-            sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}
-          >
-            <Stack spacing={1} sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-              <Typography variant="h4" component="h1">
-                <bdi>{state.contact.name}</bdi>
-              </Typography>
-              <Typography sx={{ color: 'text.secondary' }}>
-                <ContactSummary contact={state.contact} />
-              </Typography>
-              {state.contact.followUpDate && (
-                <div>
-                  <FollowUpChip date={state.contact.followUpDate} />
-                </div>
-              )}
-            </Stack>
-            <Stack direction="row" sx={{ flexShrink: 0 }}>
-              <Button onClick={() => setDialog('edit')}>עריכה</Button>
-              <Button color="error" onClick={() => setDialog('delete')}>
-                מחיקה
-              </Button>
-            </Stack>
-          </Stack>
-
           <ContactDetails contact={state.contact} />
           <Timeline
             owner={{ type: 'contact', id: state.contact.id }}
@@ -98,6 +107,6 @@ export function ContactPage() {
           )}
         </>
       )}
-    </Stack>
+    </Page>
   )
 }

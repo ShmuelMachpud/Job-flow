@@ -1,8 +1,12 @@
 import { useState } from 'react'
+import LogoutIcon from '@mui/icons-material/Logout'
 import Avatar from '@mui/material/Avatar'
-import Button from '@mui/material/Button'
+import Divider from '@mui/material/Divider'
+import IconButton from '@mui/material/IconButton'
+import ListItemIcon from '@mui/material/ListItemIcon'
+import Menu from '@mui/material/Menu'
+import MenuItem from '@mui/material/MenuItem'
 import Snackbar from '@mui/material/Snackbar'
-import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import type { User } from '../types/auth.types.ts'
 
@@ -12,9 +16,11 @@ interface UserMenuProps {
 }
 
 export function UserMenu({ user, onSignOut }: UserMenuProps) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [failed, setFailed] = useState(false)
 
   const handleSignOut = async () => {
+    setAnchor(null)
     try {
       await onSignOut()
     } catch (err) {
@@ -24,25 +30,53 @@ export function UserMenu({ user, onSignOut }: UserMenuProps) {
   }
 
   return (
-    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-      <Avatar
-        src={user.pictureUrl ?? undefined}
-        alt=""
-        slotProps={{ img: { referrerPolicy: 'no-referrer' } }}
-        sx={{ width: 32, height: 32 }}
+    <>
+      <IconButton
+        aria-label={`החשבון של ${user.name}`}
+        aria-haspopup="menu"
+        aria-expanded={anchor !== null}
+        onClick={(event) => setAnchor(event.currentTarget)}
+        sx={{ p: 0.5 }}
       >
-        {user.name.charAt(0)}
-      </Avatar>
-      <Typography component="span">{user.name}</Typography>
-      <Button color="inherit" onClick={() => void handleSignOut()}>
-        התנתקות
-      </Button>
+        <Avatar
+          src={user.pictureUrl ?? undefined}
+          alt=""
+          slotProps={{ img: { referrerPolicy: 'no-referrer' } }}
+          sx={{
+            width: 36,
+            height: 36,
+            fontSize: '1rem',
+            fontWeight: 700,
+            bgcolor: 'primary.main',
+            color: 'primary.contrastText',
+          }}
+        >
+          {user.name.charAt(0)}
+        </Avatar>
+      </IconButton>
+      <Menu
+        open={anchor !== null}
+        anchorEl={anchor}
+        onClose={() => setAnchor(null)}
+        slotProps={{ paper: { sx: { minWidth: 200, maxWidth: 300 } } }}
+      >
+        <Typography component="li" role="presentation" sx={{ px: 2, py: 1, fontWeight: 600 }}>
+          <bdi>{user.name}</bdi>
+        </Typography>
+        <Divider component="li" />
+        <MenuItem onClick={() => void handleSignOut()}>
+          <ListItemIcon>
+            <LogoutIcon fontSize="small" />
+          </ListItemIcon>
+          התנתקות
+        </MenuItem>
+      </Menu>
       <Snackbar
         open={failed}
         autoHideDuration={5000}
         onClose={() => setFailed(false)}
         message="ההתנתקות נכשלה. אפשר לנסות שוב."
       />
-    </Stack>
+    </>
   )
 }
