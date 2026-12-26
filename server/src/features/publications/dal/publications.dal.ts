@@ -11,10 +11,12 @@ import type {
 
 const SELECT_PUBLICATION = `
   SELECT pu.id, pu.platform_id AS "platformId", p.name AS "platformName", pu.url, pu.text,
-         pu.published_by AS "publishedBy", to_char(pu.published_date, 'YYYY-MM-DD') AS "publishedDate",
+         pu.published_by_contact_id AS "publishedByContactId",
+         COALESCE(pc.name, pu.published_by) AS "publishedBy", to_char(pu.published_date, 'YYYY-MM-DD') AS "publishedDate",
          pu.contact_id AS "contactId", pu.not_relevant AS "notRelevant"
   FROM publications pu
-  JOIN platforms p ON p.id = pu.platform_id`;
+  JOIN platforms p ON p.id = pu.platform_id
+  LEFT JOIN contacts pc ON pc.id = pu.published_by_contact_id`;
 
 export async function findPublications(userId: number): Promise<PublicationRow[]> {
   const { rows } = await pool.query<PublicationRow>(
@@ -62,8 +64,8 @@ export async function insertPublication(
 ): Promise<number> {
   const { rows } = await db.query<{ id: number }>(
     `INSERT INTO publications (user_id, platform_id, url, text, published_by, published_date, contact_id,
-                               not_relevant)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                               not_relevant, published_by_contact_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING id`,
     [userId, ...toColumnValues(input)],
   );
@@ -79,7 +81,9 @@ export async function completeMatchingPublication(
 ): Promise<number | null> {
   const { rows } = await db.query<{ id: number }>(
     `UPDATE publications
-     SET url = COALESCE(url, $3), text = COALESCE(text, $4), published_by = COALESCE(published_by, $5),
+     SET url = COALESCE(url, $3), text = COALESCE(text, $4),
+         published_by =
+           CASE WHEN published_by_contact_id IS NULL THEN COALESCE(published_by, $5) END,
          published_date = COALESCE(published_date, $6), updated_at = now()
      WHERE id = (
        SELECT id FROM publications
@@ -110,7 +114,7 @@ export async function updatePublication(
   const { rowCount } = await pool.query(
     `UPDATE publications
      SET platform_id = $3, url = $4, text = $5, published_by = $6, published_date = $7, contact_id = $8,
-         not_relevant = $9, updated_at = now()
+         not_relevant = $9, published_by_contact_id = $10, updated_at = now()
      WHERE user_id = $1 AND id = $2`,
     [userId, id, ...toColumnValues(input)],
   );
@@ -135,5 +139,6 @@ function toColumnValues(input: PublicationInput): unknown[] {
     input.publishedDate,
     input.contactId,
     input.notRelevant,
+    input.publishedByContactId,
   ];
 }

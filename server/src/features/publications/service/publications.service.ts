@@ -56,7 +56,11 @@ export async function savePublicationSource(
 ): Promise<number> {
   return (
     (await completeMatchingPublication(userId, source, db)) ??
-    (await insertPublication(userId, { ...source, contactId: null, notRelevant: false }, db))
+    (await insertPublication(
+      userId,
+      { ...source, publishedByContactId: null, contactId: null, notRelevant: false },
+      db,
+    ))
   );
 }
 
@@ -93,7 +97,11 @@ function toPublication(
   contactsById: Map<number, PublicationContact>,
 ): Publication {
   const jobs = allJobs.map(({ id, role, companyName, stage }) => ({ id, role, companyName, stage }));
-  const contactIds = new Set([row.contactId, ...allJobs.map((job) => job.contactId)]);
+  const contactIds = new Set([
+    row.publishedByContactId,
+    row.contactId,
+    ...allJobs.map((job) => job.contactId),
+  ]);
   const contacts = [...contactIds]
     .map((id) => (id === null ? undefined : contactsById.get(id)))
     .filter((contact) => contact !== undefined);
@@ -103,10 +111,13 @@ function toPublication(
 // The foreign keys alone would accept another user's platform or contact.
 async function checkLinks(
   userId: number,
-  { platformId, contactId }: PublicationInput,
+  { platformId, publishedByContactId, contactId }: PublicationInput,
 ): Promise<void> {
   if (!(await isOwnPlatform(userId, platformId))) {
     throw new HttpError(400, "platformId does not match a platform");
+  }
+  if (publishedByContactId !== null && !(await isOwnContact(userId, publishedByContactId))) {
+    throw new HttpError(400, "publishedByContactId does not match a contact");
   }
   if (contactId !== null && !(await isOwnContact(userId, contactId))) {
     throw new HttpError(400, "contactId does not match a contact");

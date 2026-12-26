@@ -13,7 +13,7 @@ const SELECT_JOB = `
          j.client_name AS "clientName", j.contact_id AS "contactId", c.name AS "contactName",
          j.publication_id AS "publicationId", pu.platform_id AS "platformId", p.name AS "platformName",
          CASE WHEN pu.id IS NULL THEN j.url ELSE pu.url END AS url, j.apply_url AS "applyUrl",
-         CASE WHEN pu.id IS NULL THEN j.published_by ELSE pu.published_by END AS "publishedBy",
+         CASE WHEN pu.id IS NULL THEN j.published_by ELSE COALESCE(pc.name, pu.published_by) END AS "publishedBy",
          to_char(CASE WHEN pu.id IS NULL THEN j.published_date ELSE pu.published_date END,
                  'YYYY-MM-DD') AS "publishedDate",
          j.location, j.work_mode AS "workMode", j.employment_scope AS "employmentScope",
@@ -25,6 +25,7 @@ const SELECT_JOB = `
   LEFT JOIN companies co ON co.id = j.company_id
   LEFT JOIN contacts c ON c.id = j.contact_id
   LEFT JOIN publications pu ON pu.id = j.publication_id
+  LEFT JOIN contacts pc ON pc.id = pu.published_by_contact_id
   LEFT JOIN platforms p ON p.id = pu.platform_id
   LEFT JOIN LATERAL (
     SELECT e.type, e.event_date

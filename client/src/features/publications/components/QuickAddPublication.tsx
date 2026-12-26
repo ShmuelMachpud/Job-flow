@@ -7,6 +7,8 @@ import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { ContactFormDialog } from '../../contacts/components/ContactFormDialog.tsx'
+import { useContacts } from '../../contacts/hooks/useContacts.ts'
 import { getErrorText } from '../utils/publicationErrors.ts'
 import {
   EMPTY_QUICK_ADD,
@@ -14,6 +16,7 @@ import {
   type QuickAddInput,
   type QuickAddValues,
 } from '../utils/quickAdd.ts'
+import { PublisherField } from './PublisherField.tsx'
 
 interface QuickAddPublicationProps {
   // Whether the platform already has a publication with this link or text
@@ -25,6 +28,8 @@ interface QuickAddPublicationProps {
 
 // Pastes a publication into the platform's page. The text or the link is enough.
 export function QuickAddPublication({ isSaved, onSave, onOpenFullForm }: QuickAddPublicationProps) {
+  const contacts = useContacts()
+  const [newContactName, setNewContactName] = useState<string | null>(null)
   const [values, setValues] = useState(EMPTY_QUICK_ADD)
   const [urlInvalid, setUrlInvalid] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -66,71 +71,82 @@ export function QuickAddPublication({ isSaved, onSave, onOpenFullForm }: QuickAd
   }
 
   // The other fields show up once there is something to save
-  const started = Object.values(values).some((value) => value !== '')
+  const started = Object.values(values).some((value) => value !== '' && value !== null)
   const canSave = values.text.trim() !== '' || values.url.trim() !== ''
 
   return (
-    <Paper
-      variant="outlined"
-      component="form"
-      noValidate
-      onSubmit={(event) => void handleSubmit(event)}
-      sx={{ p: 2.5 }}
-    >
-      <Stack spacing={2}>
-        <Typography variant="h2">הוספה מהירה</Typography>
-        <TextField
-          label="הדבקת טקסט או קישור"
-          value={values.text}
-          onChange={(event) => change({ text: event.target.value })}
-          multiline
-          minRows={2}
-          maxRows={8}
-          slotProps={{ htmlInput: { dir: 'auto', maxLength: 10000 } }}
-        />
-        <Collapse in={started} unmountOnExit>
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' },
-              gap: 2,
-              // Room for the labels, which Collapse would cut
-              pt: 1,
-            }}
-          >
-            <TextField
-              label="קישור"
-              size="small"
-              value={values.url}
-              onChange={(event) => change({ url: event.target.value })}
-              error={urlInvalid}
-              helperText={urlInvalid ? 'הקישור לא תקין' : undefined}
-              slotProps={{ htmlInput: { dir: 'ltr', inputMode: 'url', maxLength: 1900 } }}
-            />
-            <TextField
-              label="מי פרסם"
-              size="small"
-              value={values.publishedBy}
-              onChange={(event) => change({ publishedBy: event.target.value })}
-              slotProps={{ htmlInput: { dir: 'auto', maxLength: 200 } }}
-            />
-            <TextField
-              label="תפקיד, אם זו משרה"
-              size="small"
-              value={values.role}
-              onChange={(event) => change({ role: event.target.value })}
-              slotProps={{ htmlInput: { dir: 'auto', maxLength: 200 } }}
-            />
-          </Box>
-        </Collapse>
-        <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-          <Button type="submit" variant="contained" disabled={saving || !canSave}>
-            שמירה
-          </Button>
-          <Button onClick={onOpenFullForm}>טופס מלא</Button>
+    <>
+      <Paper
+        variant="outlined"
+        component="form"
+        noValidate
+        onSubmit={(event) => void handleSubmit(event)}
+        sx={{ p: 2.5 }}
+      >
+        <Stack spacing={2}>
+          <Typography variant="h2">הוספה מהירה</Typography>
+          <TextField
+            label="הדבקת טקסט או קישור"
+            value={values.text}
+            onChange={(event) => change({ text: event.target.value })}
+            multiline
+            minRows={2}
+            maxRows={8}
+            slotProps={{ htmlInput: { dir: 'auto', maxLength: 10000 } }}
+          />
+          <Collapse in={started} unmountOnExit>
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' },
+                gap: 2,
+                // Room for the labels, which Collapse would cut
+                pt: 1,
+              }}
+            >
+              <TextField
+                label="קישור"
+                size="small"
+                value={values.url}
+                onChange={(event) => change({ url: event.target.value })}
+                error={urlInvalid}
+                helperText={urlInvalid ? 'הקישור לא תקין' : undefined}
+                slotProps={{ htmlInput: { dir: 'ltr', inputMode: 'url', maxLength: 1900 } }}
+              />
+              <PublisherField
+                value={values.publisher}
+                contacts={contacts.state}
+                small
+                onChange={(publisher) => change({ publisher })}
+                onAddContact={setNewContactName}
+              />
+              <TextField
+                label="תפקיד, אם זו משרה"
+                size="small"
+                value={values.role}
+                onChange={(event) => change({ role: event.target.value })}
+                slotProps={{ htmlInput: { dir: 'auto', maxLength: 200 } }}
+              />
+            </Box>
+          </Collapse>
+          <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+            <Button type="submit" variant="contained" disabled={saving || !canSave}>
+              שמירה
+            </Button>
+            <Button onClick={onOpenFullForm}>טופס מלא</Button>
+          </Stack>
+          {message && <Alert severity={message.severity}>{message.text}</Alert>}
         </Stack>
-        {message && <Alert severity={message.severity}>{message.text}</Alert>}
-      </Stack>
-    </Paper>
+      </Paper>
+      {/* Outside the form, because React passes a submit in a dialog up to the form around it */}
+      {newContactName !== null && (
+        <ContactFormDialog
+          contact={null}
+          initialName={newContactName}
+          onSave={async (input) => change({ publisher: await contacts.add(input) })}
+          onClose={() => setNewContactName(null)}
+        />
+      )}
+    </>
   )
 }

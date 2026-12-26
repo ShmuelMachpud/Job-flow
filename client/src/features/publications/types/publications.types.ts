@@ -1,10 +1,16 @@
+import type { PickedItem, PickedName } from '../../../shared/components/PickerField.tsx'
 import type { EventType, JobStage } from '../../timeline/types/timeline.types.ts'
+
+// A contact, or only a name for a page or a group
+export type Publisher = PickedItem | PickedName
 
 export interface PublicationInput {
   platformId: number
   url: string | null
   text: string | null
-  // The person, page or group that published it
+  // The contact that published it, or null when it was a page or a group
+  publishedByContactId: number | null
+  // The publisher's name. The server ignores it when there is a contact.
   publishedBy: string | null
   // YYYY-MM-DD
   publishedDate: string | null
@@ -35,7 +41,7 @@ export interface Publication extends PublicationInput {
   // The server works it out from the jobs and contacts
   status: PublicationStatus
   jobs: PublicationJob[]
-  // The publication's own contact and the contacts of its jobs
+  // The publisher, the publication's own contact and the contacts of its jobs
   contacts: PublicationContact[]
 }
 

@@ -7,8 +7,10 @@ import { normalizeUrl } from '../../../shared/utils/url.ts'
 import { ContactFormDialog } from '../../contacts/components/ContactFormDialog.tsx'
 import { useContacts } from '../../contacts/hooks/useContacts.ts'
 import { usePlatforms } from '../../platforms/hooks/usePlatforms.ts'
-import type { Publication, PublicationInput } from '../types/publications.types.ts'
+import type { Publication, PublicationInput, Publisher } from '../types/publications.types.ts'
 import { getErrorText } from '../utils/publicationErrors.ts'
+import { getPublisher, toPublisherInput } from '../utils/publisher.ts'
+import { PublisherField } from './PublisherField.tsx'
 
 interface PublicationFormDialogProps {
   // The publication to edit, or null to add a new one
@@ -30,15 +32,26 @@ export function PublicationFormDialog({
 }: PublicationFormDialogProps) {
   const contacts = useContacts()
   const platforms = usePlatforms()
-  const [newContactName, setNewContactName] = useState<string | null>(null)
+  const [newContact, setNewContact] = useState<{
+    field: 'publisher' | 'contact'
+    name: string
+  } | null>(null)
 
   const [platformId, setPlatformId] = useState(String(platform.id))
   const [text, setText] = useState(publication?.text ?? '')
   const [url, setUrl] = useState(publication?.url ?? '')
   const [urlInvalid, setUrlInvalid] = useState(false)
-  const [publishedBy, setPublishedBy] = useState(publication?.publishedBy ?? '')
+  const [publisher, setPublisher] = useState(() => publication && getPublisher(publication))
   const [publishedDate, setPublishedDate] = useState(publication?.publishedDate ?? '')
   const [contact, setContact] = useState(() => getOwnContact(publication))
+
+  // The contact is the publisher until the user picks someone else
+  const changePublisher = (next: Publisher | null) => {
+    if (contact === null || contact.id === publisher?.id) {
+      setContact(next !== null && next.id !== null ? next : null)
+    }
+    setPublisher(next)
+  }
 
   const platformItems = platforms.state.status === 'ready' ? platforms.state.items : [platform]
   const platformLabels = Object.fromEntries(platformItems.map(({ id, name }) => [id, name]))
@@ -54,7 +67,7 @@ export function PublicationFormDialog({
       platformId: Number(platformId),
       url: normalizedUrl,
       text: text.trim() || null,
-      publishedBy: publishedBy.trim() || null,
+      ...toPublisherInput(publisher),
       publishedDate: publishedDate || null,
       contactId: contact?.id ?? null,
       notRelevant: publication?.notRelevant ?? false,
@@ -68,7 +81,7 @@ export function PublicationFormDialog({
         title={publication ? 'עריכת פרסום' : 'פרסום חדש'}
         // One of them is enough to recognize a new publication later
         canSave={
-          publication !== null || [text, url, publishedBy].some((value) => value.trim() !== '')
+          publication !== null || publisher !== null || text.trim() !== '' || url.trim() !== ''
         }
         getErrorText={getErrorText}
         onSubmit={handleSubmit}
@@ -95,12 +108,11 @@ export function PublicationFormDialog({
           helperText={urlInvalid ? 'הקישור לא תקין' : undefined}
           slotProps={{ htmlInput: { dir: 'ltr', inputMode: 'url', maxLength: 1900 } }}
         />
-        <TextField
-          label="פורסם על ידי"
-          value={publishedBy}
-          onChange={(event) => setPublishedBy(event.target.value)}
-          helperText="האדם, העמוד או הקבוצה שפרסמו"
-          slotProps={{ htmlInput: { dir: 'auto', maxLength: 200 } }}
+        <PublisherField
+          value={publisher}
+          contacts={contacts.state}
+          onChange={changePublisher}
+          onAddContact={(name) => setNewContact({ field: 'publisher', name })}
         />
         <TextField
           label="תאריך פרסום"
@@ -118,7 +130,7 @@ export function PublicationFormDialog({
           allowSameName
           getDetail={(item) => item.companyName}
           onChange={setContact}
-          onAdd={setNewContactName}
+          onAdd={(name) => setNewContact({ field: 'contact', name })}
         />
         {publication && (
           <SelectField
@@ -130,12 +142,16 @@ export function PublicationFormDialog({
         )}
       </FormDialog>
       {/* Outside the form, because React passes a submit in a dialog up to the form around it */}
-      {newContactName !== null && (
+      {newContact && (
         <ContactFormDialog
           contact={null}
-          initialName={newContactName}
-          onSave={async (input) => setContact(await contacts.add(input))}
-          onClose={() => setNewContactName(null)}
+          initialName={newContact.name}
+          onSave={async (input) => {
+            const added = await contacts.add(input)
+            if (newContact.field === 'publisher') changePublisher(added)
+            else setContact(added)
+          }}
+          onClose={() => setNewContact(null)}
         />
       )}
     </>

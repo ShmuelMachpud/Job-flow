@@ -1,18 +1,19 @@
 import { normalizeUrl } from '../../../shared/utils/url.ts'
+import type { Publisher } from '../types/publications.types.ts'
 
 export interface QuickAddValues {
   text: string
   url: string
-  publishedBy: string
+  publisher: Publisher | null
   role: string
 }
 
-export const EMPTY_QUICK_ADD: QuickAddValues = { text: '', url: '', publishedBy: '', role: '' }
+export const EMPTY_QUICK_ADD: QuickAddValues = { text: '', url: '', publisher: null, role: '' }
 
 export interface QuickAddInput {
   text: string | null
   url: string | null
-  publishedBy: string | null
+  publisher: Publisher | null
   // Set when the publication is a job
   role: string | null
 }
@@ -32,7 +33,7 @@ export function readQuickAdd(values: QuickAddValues): QuickAddInput | null {
   return {
     text: text || null,
     url,
-    publishedBy: values.publishedBy.trim() || null,
+    publisher: values.publisher,
     role: values.role.trim() || null,
   }
 }
