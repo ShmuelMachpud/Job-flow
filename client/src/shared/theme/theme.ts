@@ -1,7 +1,7 @@
 import { createTheme } from '@mui/material/styles'
 import { heIL } from '@mui/material/locale'
 
-// The deep green of the top band, the same in light and dark
+// The deep green of the top bar, the same in light and dark
 export const BAND_COLOR = '#00463c'
 
 export const theme = createTheme(
@@ -34,11 +34,19 @@ export const theme = createTheme(
     shape: { borderRadius: 10 },
     typography: {
       fontFamily: '"Heebo Variable", Arial, sans-serif',
-      h1: { fontSize: '2.125rem', fontWeight: 700, lineHeight: 1.2 },
+      h1: {
+        fontSize: '1.625rem',
+        fontWeight: 700,
+        lineHeight: 1.25,
+        '@media (min-width:600px)': { fontSize: '2rem' },
+      },
       h2: { fontSize: '1.25rem', fontWeight: 700, lineHeight: 1.3 },
       button: { fontWeight: 600, textTransform: 'none' },
     },
     components: {
+      MuiTabs: {
+        styleOverrides: { root: { borderBottom: '1px solid var(--mui-palette-divider)' } },
+      },
       MuiButton: { defaultProps: { disableElevation: true } },
       MuiPaper: {
         // Dark surfaces get their color from the palette, not from a lighter overlay

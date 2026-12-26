@@ -42,7 +42,7 @@ export function JobsPage() {
     <Page
       title="משרות"
       actions={jobs.length > 0 && addButton}
-      bandFooter={
+      headerFooter={
         jobs.length > 0 && (
           <Tabs
             aria-label="אילו משרות להציג"

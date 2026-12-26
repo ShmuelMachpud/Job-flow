@@ -3,14 +3,20 @@ import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
 
 // Each label above its value. The children are Detail components.
-export function DetailList({ children }: { children: ReactNode }) {
+export function DetailList({
+  children,
+  minColumnWidth = 130,
+}: {
+  children: ReactNode
+  minColumnWidth?: number
+}) {
   return (
     <Paper
       variant="outlined"
       component="dl"
       sx={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(min(130px, 100%), 1fr))',
+        gridTemplateColumns: `repeat(auto-fill, minmax(min(${minColumnWidth}px, 100%), 1fr))`,
         gap: 2.5,
         m: 0,
         p: 2.5,

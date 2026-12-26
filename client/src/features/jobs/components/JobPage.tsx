@@ -73,10 +73,10 @@ function JobPageContent({ id }: { id: string }) {
           </>
         )
       }
-      bandFooter={
+      headerFooter={
         job &&
         !isClosed(job) && (
-          <Box sx={{ pb: 3 }}>
+          <Box sx={{ pt: 1 }}>
             <StageRoute job={job} labeled />
           </Box>
         )

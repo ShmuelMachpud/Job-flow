@@ -5,7 +5,8 @@ import { LINKEDIN_STATUS_LABELS } from '../utils/contactLabels.ts'
 
 export function ContactDetails({ contact }: { contact: Contact }) {
   return (
-    <DetailList>
+    // Wide enough for most email addresses
+    <DetailList minColumnWidth={220}>
       <Detail label="טלפון">
         {contact.phone && (
           <Link href={`tel:${contact.phone.replace(/[^\d+*#]/g, '')}`} dir="ltr">
