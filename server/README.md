@@ -20,6 +20,7 @@ Check it: `GET http://localhost:3000/api/health` returns `{"status":"ok","databa
 | `npm start` | Run the compiled build |
 | `npm run typecheck` | Type check only |
 | `npm run db:migrate` | Run the new SQL files in `migrations/` |
+| `npm run db:migrate:prod` | The same, from the compiled build |
 
 ## Structure
 
@@ -83,3 +84,49 @@ To change it, add an event. An event with a future date, such as a planned inter
 
 The allowed values are in each feature's `types` folder. A new value also needs a migration, because the database
 checks them too.
+
+## Deploying to Render
+
+One Render web service runs this server, which also serves the built client, so the page and `/api` share one address
+and no CORS setup is needed. The database is on Supabase, used only as PostgreSQL.
+
+1. In [Supabase](https://supabase.com/dashboard), create a project in Frankfurt and turn **Enable Data API** off in its
+   settings: the app does not use it, and it could expose the tables. Under **Connect**, copy the **Session pooler**
+   string, which works over IPv4, and put the database password in it. Percent-encode special characters.
+2. In Render, choose **New > Web Service**, pick this repository, and use the values below.
+3. In [Google Cloud](https://console.cloud.google.com/auth/clients), add the service's address, such as
+   `https://job-flow.onrender.com`, to the client's **Authorized JavaScript origins**.
+4. Check that `/api/health` on that address returns `{"status":"ok","database":"up"}`.
+
+| Setting | Value |
+| --- | --- |
+| Language, branch, region | Node, `main`, Frankfurt |
+| Root directory | Empty |
+| Health check path | `/`, not `/api/health`: a database outage should not make Render restart the server |
+| `NODE_VERSION` | `22` |
+| `NODE_ENV` | `production` |
+| `PGSSLMODE` | `no-verify`: encrypts the database connection. Supabase signs its certificate with its own CA, so `pg` refuses `require` |
+| `DATABASE_URL` | The string from Supabase |
+| `GOOGLE_CLIENT_ID` | The same value as in `server/.env` |
+| `VITE_GOOGLE_CLIENT_ID` | The same value again, for the client's build |
+
+Build command. `NODE_ENV=production` would skip the dev dependencies that the builds need, so it includes them:
+
+```bash
+cd server && npm ci --include=dev && npm run build && cd ../client && npm ci --include=dev && npm run build
+```
+
+Start command. The free plan has no pre-deploy command, so new migrations run before the server starts:
+
+```bash
+npm run db:migrate:prod --prefix server && exec node server/dist/index.js
+```
+
+Every push to `main` deploys again. New migrations run before the server starts, and if one fails the new version does
+not go live. After changing `VITE_GOOGLE_CLIENT_ID`, rebuild, because the client's build contains it.
+On the free plan the server sleeps after 15 minutes without traffic, and the next visit takes about a minute.
+A free Supabase project pauses after about a week of low activity. Resume it in the Supabase dashboard, and if the site
+does not come back, restart the service in Render.
+
+To run locally against a Supabase project, put its string and `PGSSLMODE=no-verify` in `server/.env`, then run
+`npm run db:migrate`.
