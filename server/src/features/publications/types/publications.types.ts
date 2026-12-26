@@ -4,7 +4,9 @@ export interface PublicationInput {
   platformId: number;
   url: string | null;
   text: string | null;
-  // The person, page or group that published it.
+  // The contact that published it, or null when it was a page or a group.
+  publishedByContactId: number | null;
+  // The publisher's name. With a contact, it is the contact's name and is not part of the input.
   publishedBy: string | null;
   // YYYY-MM-DD
   publishedDate: string | null;
@@ -42,6 +44,6 @@ export type PublicationStatus = "new" | "in_progress" | "closed" | "not_relevant
 export interface Publication extends PublicationRow {
   status: PublicationStatus;
   jobs: PublicationJob[];
-  // The publication's own contact and the contacts of its jobs.
+  // The publisher, the publication's own contact and the contacts of its jobs.
   contacts: PublicationContact[];
 }

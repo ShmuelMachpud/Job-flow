@@ -27,6 +27,7 @@ import {
   STATUS_LABELS,
   TYPE_LABELS,
 } from '../../publications/utils/publicationLabels.ts'
+import { toPublisherInput } from '../../publications/utils/publisher.ts'
 import type { QuickAddInput } from '../../publications/utils/quickAdd.ts'
 import { usePlatforms } from '../hooks/usePlatforms.ts'
 import { getDeleteErrorText, getErrorText } from '../utils/platformErrors.ts'
@@ -64,24 +65,30 @@ export function PlatformPage() {
   )
   const shown = ofType.filter((item) => status === 'all' || item.status === status)
 
-  const quickAdd = async ({ role, ...source }: QuickAddInput, platformId: number) => {
-    if (role === null) {
-      await publications.add({
-        ...source,
+  const findSaved = ({ url, text }: QuickAddInput) =>
+    all.find((item) => (url && item.url === url) || (text && item.text === text))
+
+  const quickAdd = async (input: QuickAddInput, platformId: number) => {
+    const { url, text, publisher, role } = input
+    const contactId = publisher?.id ?? null
+    // Saved already when only its job is new, or when adding the job failed the last time
+    const publication =
+      findSaved(input) ??
+      (await publications.add({
         platformId,
+        url,
+        text,
+        ...toPublisherInput(publisher),
         publishedDate: null,
-        contactId: null,
+        contactId,
         notRelevant: false,
-      })
-    } else {
-      // The server adds the job's publication together with the job
+      }))
+    if (role !== null) {
       await createJob({
         ...toJobInput(EMPTY_JOB_FORM),
         role,
-        platformId,
-        url: source.url,
-        publishedBy: source.publishedBy,
-        postText: source.text,
+        publicationId: publication.id,
+        contactId: contactId ?? publication.contactId,
         firstEvent: null,
       })
       await publications.refresh()
@@ -158,9 +165,7 @@ export function PlatformPage() {
 
       {loaded && platform && (
         <QuickAddPublication
-          isSaved={({ url, text }) =>
-            all.some((item) => (url && item.url === url) || (text && item.text === text))
-          }
+          isSaved={(input) => findSaved(input) !== undefined}
           onSave={(input) => quickAdd(input, platform.id)}
           onOpenFullForm={() => setDialog('add')}
         />
