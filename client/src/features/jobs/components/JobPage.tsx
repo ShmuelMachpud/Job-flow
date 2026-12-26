@@ -1,12 +1,16 @@
 import { useState } from 'react'
+import AddIcon from '@mui/icons-material/Add'
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
 import { FollowUpChip } from '../../../shared/components/FollowUpChip.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
+import { Page } from '../../../shared/components/Page.tsx'
 import { Timeline } from '../../timeline/components/Timeline.tsx'
 import { createJob, deleteJob } from '../api/jobs.api.ts'
 import { useJob } from '../hooks/useJob.ts'
@@ -18,6 +22,7 @@ import { JobFormDialog } from './JobFormDialog.tsx'
 import { JobSummary } from './JobSummary.tsx'
 import { JobText } from './JobText.tsx'
 import { StageChip } from './StageChip.tsx'
+import { StageRoute } from './StageRoute.tsx'
 
 export function JobPage() {
   const { id = '' } = useParams()
@@ -31,12 +36,52 @@ function JobPageContent({ id }: { id: string }) {
   const [dialog, setDialog] = useState<'edit' | 'same-post' | 'delete' | null>(null)
   const closeDialog = () => setDialog(null)
 
-  return (
-    <Stack spacing={3}>
-      <Button component={Link} to="/jobs" size="small" sx={{ alignSelf: 'flex-start' }}>
-        חזרה למשרות
-      </Button>
+  const job = state.status === 'ready' ? state.job : null
 
+  return (
+    <Page
+      back={{ to: '/jobs', label: 'חזרה למשרות' }}
+      title={job && <bdi>{job.role}</bdi>}
+      subtitle={
+        job && (
+          <>
+            <JobSummary job={job} />
+            <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, mt: 1.5 }}>
+              <StageChip job={job} />
+              {job.followUpDate && !isClosed(job) && <FollowUpChip date={job.followUpDate} />}
+            </Stack>
+          </>
+        )
+      }
+      actions={
+        job && (
+          <>
+            <Button
+              variant="outlined"
+              startIcon={<EditOutlinedIcon />}
+              onClick={() => setDialog('edit')}
+            >
+              עריכה
+            </Button>
+            <Button
+              color="inherit"
+              startIcon={<DeleteOutlinedIcon />}
+              onClick={() => setDialog('delete')}
+            >
+              מחיקה
+            </Button>
+          </>
+        )
+      }
+      bandFooter={
+        job &&
+        !isClosed(job) && (
+          <Box sx={{ pb: 3 }}>
+            <StageRoute job={job} labeled />
+          </Box>
+        )
+      }
+    >
       {state.status === 'loading' && (
         <CircularProgress aria-label="טוען" sx={{ alignSelf: 'center' }} />
       )}
@@ -50,43 +95,7 @@ function JobPageContent({ id }: { id: string }) {
 
       {state.status === 'ready' && (
         <>
-          <Stack
-            direction="row"
-            spacing={2}
-            sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}
-          >
-            <Stack spacing={1} sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-              <Typography variant="h4" component="h1">
-                <bdi>{state.job.role}</bdi>
-              </Typography>
-              <Typography sx={{ color: 'text.secondary' }}>
-                <JobSummary job={state.job} />
-              </Typography>
-              <Stack direction="row" spacing={1}>
-                <StageChip job={state.job} />
-                {state.job.followUpDate && !isClosed(state.job) && (
-                  <FollowUpChip date={state.job.followUpDate} />
-                )}
-              </Stack>
-            </Stack>
-            <Stack direction="row" sx={{ flexShrink: 0 }}>
-              <Button onClick={() => setDialog('edit')}>עריכה</Button>
-              <Button color="error" onClick={() => setDialog('delete')}>
-                מחיקה
-              </Button>
-            </Stack>
-          </Stack>
-
           <JobDetails job={state.job} />
-          <Button
-            variant="outlined"
-            size="small"
-            onClick={() => setDialog('same-post')}
-            sx={{ alignSelf: 'flex-start' }}
-          >
-            משרה נוספת מאותו פרסום
-          </Button>
-
           <Timeline
             owner={{ type: 'job', id: state.job.id }}
             title="ציר זמן"
@@ -98,6 +107,13 @@ function JobPageContent({ id }: { id: string }) {
           <JobText title="הערות" text={state.job.notes} />
           <JobText title="דרישות" text={state.job.requirements} />
           <JobText title="הטקסט המקורי" text={state.job.postText} />
+          <Button
+            startIcon={<AddIcon />}
+            onClick={() => setDialog('same-post')}
+            sx={{ alignSelf: 'flex-start' }}
+          >
+            משרה נוספת מאותו פרסום
+          </Button>
 
           {dialog === 'edit' && (
             <JobFormDialog
@@ -134,6 +150,6 @@ function JobPageContent({ id }: { id: string }) {
           )}
         </>
       )}
-    </Stack>
+    </Page>
   )
 }

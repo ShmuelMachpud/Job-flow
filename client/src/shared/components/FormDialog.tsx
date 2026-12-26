@@ -7,6 +7,8 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import Stack from '@mui/material/Stack'
+import type { Theme } from '@mui/material/styles'
+import useMediaQuery from '@mui/material/useMediaQuery'
 
 interface FormDialogProps {
   title: string
@@ -27,6 +29,7 @@ export function FormDialog({
   onSubmit,
   onClose,
 }: FormDialogProps) {
+  const isPhone = useMediaQuery<Theme>((theme) => theme.breakpoints.down('sm'))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -45,13 +48,19 @@ export function FormDialog({
   }
 
   return (
-    <Dialog open onClose={saving ? undefined : onClose} fullWidth maxWidth="xs">
+    <Dialog
+      open
+      onClose={saving ? undefined : onClose}
+      fullWidth
+      fullScreen={isPhone}
+      maxWidth="xs"
+    >
       {/* A flex column, so that a long form scrolls between the title and the buttons */}
       <Box
         component="form"
         onSubmit={(event) => void handleSubmit(event)}
         noValidate
-        sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}
+        sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, flexGrow: 1 }}
       >
         <DialogTitle>{title}</DialogTitle>
         <DialogContent>

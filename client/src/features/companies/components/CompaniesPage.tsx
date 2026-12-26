@@ -1,15 +1,17 @@
 import { useState } from 'react'
-import Button from '@mui/material/Button'
+import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined'
 import CircularProgress from '@mui/material/CircularProgress'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemText from '@mui/material/ListItemText'
 import Paper from '@mui/material/Paper'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
+import { AddButton } from '../../../shared/components/AddButton.tsx'
 import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
+import { EmptyState } from '../../../shared/components/EmptyState.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
-import { PageHeader } from '../../../shared/components/PageHeader.tsx'
+import { Monogram } from '../../../shared/components/Monogram.tsx'
+import { Page } from '../../../shared/components/Page.tsx'
+import { RowActions } from '../../../shared/components/RowActions.tsx'
 import { useCompanies } from '../hooks/useCompanies.ts'
 import type { Company } from '../types/companies.types.ts'
 import { getErrorText } from '../utils/companyErrors.ts'
@@ -26,13 +28,13 @@ export function CompaniesPage() {
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const closeDialog = () => setDialog(null)
 
-  return (
-    <Stack spacing={3}>
-      <PageHeader
-        title="חברות"
-        onAdd={state.status === 'ready' ? () => setDialog({ type: 'add' }) : undefined}
-      />
+  const addButton = <AddButton label="חברה חדשה" onClick={() => setDialog({ type: 'add' })} />
 
+  return (
+    <Page
+      title="חברות"
+      actions={state.status === 'ready' && state.items.length > 0 && addButton}
+    >
       {state.status === 'loading' && (
         <CircularProgress aria-label="טוען" sx={{ alignSelf: 'center' }} />
       )}
@@ -45,34 +47,30 @@ export function CompaniesPage() {
       )}
 
       {state.status === 'ready' && state.items.length === 0 && (
-        <Typography sx={{ color: 'text.secondary' }}>עוד לא הוספת חברות.</Typography>
+        <EmptyState
+          icon={<BusinessOutlinedIcon />}
+          title="עוד לא הוספת חברות"
+          text="אפשר להוסיף חברה כאן, או תוך כדי הוספת משרה או איש קשר."
+          action={addButton}
+        />
       )}
 
       {state.status === 'ready' && state.items.length > 0 && (
         <Paper variant="outlined">
           <List disablePadding>
             {state.items.map((company, index) => (
-              <ListItem key={company.id} divider={index < state.items.length - 1}>
+              <ListItem key={company.id} divider={index < state.items.length - 1} sx={{ gap: 2 }}>
+                <Monogram name={company.name} />
                 <ListItemText
                   primary={<bdi>{company.name}</bdi>}
                   secondary={COMPANY_TYPE_LABELS[company.type]}
                   sx={{ minWidth: 0, overflowWrap: 'anywhere' }}
                 />
-                <Button
-                  size="small"
-                  aria-label={`עריכת ${company.name}`}
-                  onClick={() => setDialog({ type: 'edit', company })}
-                >
-                  עריכה
-                </Button>
-                <Button
-                  size="small"
-                  color="error"
-                  aria-label={`מחיקת ${company.name}`}
-                  onClick={() => setDialog({ type: 'delete', company })}
-                >
-                  מחיקה
-                </Button>
+                <RowActions
+                  name={company.name}
+                  onEdit={() => setDialog({ type: 'edit', company })}
+                  onDelete={() => setDialog({ type: 'delete', company })}
+                />
               </ListItem>
             ))}
           </List>
@@ -99,6 +97,6 @@ export function CompaniesPage() {
           למחוק את <bdi>{dialog.company.name}</bdi>? אנשי הקשר והמשרות שלה יישארו, בלי חברה.
         </DeleteDialog>
       )}
-    </Stack>
+    </Page>
   )
 }
