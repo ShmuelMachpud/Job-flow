@@ -43,9 +43,9 @@ export function UserMenu({ user, onSignOut }: UserMenuProps) {
           alt=""
           slotProps={{ img: { referrerPolicy: 'no-referrer' } }}
           sx={{
-            width: 36,
-            height: 36,
-            fontSize: '1rem',
+            width: 32,
+            height: 32,
+            fontSize: '0.9375rem',
             fontWeight: 700,
             bgcolor: 'primary.main',
             color: 'primary.contrastText',

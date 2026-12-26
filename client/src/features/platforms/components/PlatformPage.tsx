@@ -122,7 +122,7 @@ export function PlatformPage() {
           </>
         )
       }
-      bandFooter={
+      headerFooter={
         all.length > 0 && (
           <Tabs
             aria-label="אילו פרסומים להציג"

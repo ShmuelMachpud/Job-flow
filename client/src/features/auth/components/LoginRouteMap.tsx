@@ -11,8 +11,9 @@ export function LoginRouteMap() {
   return (
     <Box
       component="svg"
-      viewBox="0 0 720 900"
-      preserveAspectRatio="xMidYMid slice"
+      viewBox="0 130 720 770"
+      // Phones show only the top of the map, so the offer has to be there
+      preserveAspectRatio="xMidYMin slice"
       aria-hidden
       sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
     >

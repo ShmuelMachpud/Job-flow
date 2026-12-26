@@ -10,8 +10,11 @@ import { NAV_ITEMS } from '../utils/navItems.ts'
 // The page links are here on wide screens, and in BottomNav on phones
 export function TopBar({ userMenu }: { userMenu: ReactNode }) {
   return (
-    <DarkBand component="header" sx={{ borderBottom: '1px solid rgb(255 255 255 / 0.14)' }}>
-      <Container maxWidth="md" sx={{ display: 'flex', alignItems: 'center', height: 64, gap: 4 }}>
+    <DarkBand component="header">
+      <Container
+        maxWidth="md"
+        sx={{ display: 'flex', alignItems: 'center', height: { xs: 48, sm: 56 }, gap: 4 }}
+      >
         <Box component={Link} to="/jobs" sx={{ color: 'inherit', textDecoration: 'none' }}>
           <Logo />
         </Box>

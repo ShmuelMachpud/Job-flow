@@ -35,7 +35,7 @@ export function LoginPage({ onSignIn }: LoginPageProps) {
         minHeight: '100dvh',
         display: 'grid',
         gridTemplateColumns: { md: 'minmax(420px, 5fr) 6fr' },
-        gridTemplateRows: { xs: '42dvh 1fr', md: '1fr' },
+        gridTemplateRows: { xs: '30dvh 1fr', md: '1fr' },
       }}
     >
       <Stack
@@ -51,7 +51,7 @@ export function LoginPage({ onSignIn }: LoginPageProps) {
           <div>
             <Typography
               variant="h1"
-              sx={{ fontSize: { xs: '2.25rem', md: '3rem' }, lineHeight: 1.1, mb: 1.5 }}
+              sx={{ fontSize: { xs: '2rem', sm: '2.25rem', md: '3rem' }, lineHeight: 1.1, mb: 1.5 }}
             >
               כל חיפוש העבודה במקום אחד
             </Typography>
