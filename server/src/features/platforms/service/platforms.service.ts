@@ -1,4 +1,4 @@
-import { isUniqueViolation } from "../../../shared/db/dbErrors.js";
+import { isForeignKeyViolation, isUniqueViolation } from "../../../shared/db/dbErrors.js";
 import { HttpError } from "../../../shared/errors/httpError.js";
 import {
   deletePlatform,
@@ -50,7 +50,13 @@ export async function editPlatform(
 }
 
 export async function removePlatform(userId: number, id: number): Promise<void> {
-  if (!(await deletePlatform(userId, id))) throw platformNotFound();
+  let deleted: boolean;
+  try {
+    deleted = await deletePlatform(userId, id);
+  } catch (err) {
+    throw isForeignKeyViolation(err) ? new HttpError(409, "The platform has publications") : err;
+  }
+  if (!deleted) throw platformNotFound();
 }
 
 // The same answer for a missing platform and for another user's platform.

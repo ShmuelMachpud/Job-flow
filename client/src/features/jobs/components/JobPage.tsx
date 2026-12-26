@@ -10,17 +10,17 @@ import { useNavigate, useParams } from 'react-router'
 import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
 import { FollowUpChip } from '../../../shared/components/FollowUpChip.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
+import { LongText } from '../../../shared/components/LongText.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
 import { Timeline } from '../../timeline/components/Timeline.tsx'
 import { createJob, deleteJob } from '../api/jobs.api.ts'
 import { useJob } from '../hooks/useJob.ts'
 import { getErrorText } from '../utils/jobErrors.ts'
-import { getJobFormValues, getSamePostValues } from '../utils/jobForm.ts'
+import { getJobFormValues, getSamePublicationValues } from '../utils/jobForm.ts'
 import { isClosed } from '../utils/jobStatus.ts'
 import { JobDetails } from './JobDetails.tsx'
 import { JobFormDialog } from './JobFormDialog.tsx'
 import { JobSummary } from './JobSummary.tsx'
-import { JobText } from './JobText.tsx'
 import { StageChip } from './StageChip.tsx'
 import { StageRoute } from './StageRoute.tsx'
 
@@ -33,7 +33,7 @@ export function JobPage() {
 function JobPageContent({ id }: { id: string }) {
   const navigate = useNavigate()
   const { state, retry, refresh, edit } = useJob(id)
-  const [dialog, setDialog] = useState<'edit' | 'same-post' | 'delete' | null>(null)
+  const [dialog, setDialog] = useState<'edit' | 'same-publication' | 'delete' | null>(null)
   const closeDialog = () => setDialog(null)
 
   const job = state.status === 'ready' ? state.job : null
@@ -104,12 +104,12 @@ function JobPageContent({ id }: { id: string }) {
             onChange={() => void refresh()}
           />
 
-          <JobText title="הערות" text={state.job.notes} />
-          <JobText title="דרישות" text={state.job.requirements} />
-          <JobText title="הטקסט המקורי" text={state.job.postText} />
+          <LongText title="הערות" text={state.job.notes} />
+          <LongText title="דרישות" text={state.job.requirements} />
+          <LongText title="הטקסט המקורי" text={state.job.postText} />
           <Button
             startIcon={<AddIcon />}
-            onClick={() => setDialog('same-post')}
+            onClick={() => setDialog('same-publication')}
             sx={{ alignSelf: 'flex-start' }}
           >
             משרה נוספת מאותו פרסום
@@ -123,10 +123,10 @@ function JobPageContent({ id }: { id: string }) {
               onClose={closeDialog}
             />
           )}
-          {dialog === 'same-post' && (
+          {dialog === 'same-publication' && (
             <JobFormDialog
               title="משרה נוספת מאותו פרסום"
-              initialValues={getSamePostValues(state.job)}
+              initialValues={getSamePublicationValues(state.job)}
               withStage
               onSave={async (input) => {
                 const job = await createJob(input)

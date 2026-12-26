@@ -98,6 +98,17 @@ export function readOptionalId(fields: InputFields, field: string): number | nul
   return value;
 }
 
+export function readId(fields: InputFields, field: string): number {
+  return required(readOptionalId(fields, field), field);
+}
+
+// A missing value is false.
+export function readBoolean(fields: InputFields, field: string): boolean {
+  const value = fields[field] ?? false;
+  if (typeof value !== "boolean") throw new HttpError(400, `${field} must be true or false`);
+  return value;
+}
+
 function required<T>(value: T | null, field: string): T {
   if (value === null) throw new HttpError(400, `${field} is required`);
   return value;

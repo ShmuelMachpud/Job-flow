@@ -13,6 +13,6 @@ export const ROUTE_STAGES = [
 
 const CLOSED_STAGES: JobStage[] = ['rejected', 'no_response', 'not_relevant']
 
-export function isClosed({ stage }: Job): boolean {
+export function isClosed({ stage }: Pick<Job, 'stage'>): boolean {
   return stage !== null && CLOSED_STAGES.includes(stage)
 }

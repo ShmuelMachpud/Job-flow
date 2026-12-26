@@ -4,22 +4,28 @@ import type { Job, JobInput } from "../types/jobs.types.js";
 
 // Every query filters by user_id, so that a user can only reach their own jobs.
 
+// A job with a publication shows the publication's details, and not its own.
 // The stage is the last stage event. One with a future date, such as a planned interview, counts from the
 // day it was added, so that closing the job before that date still closes it. The events' dates come from
 // the user's calendar, so that day is taken in the users' time zone.
 const SELECT_JOB = `
   SELECT j.id, j.role, j.company_id AS "companyId", co.name AS "companyName",
          j.client_name AS "clientName", j.contact_id AS "contactId", c.name AS "contactName",
-         j.platform_id AS "platformId", p.name AS "platformName", j.url, j.apply_url AS "applyUrl",
-         j.published_by AS "publishedBy", to_char(j.published_date, 'YYYY-MM-DD') AS "publishedDate",
+         j.publication_id AS "publicationId", pu.platform_id AS "platformId", p.name AS "platformName",
+         CASE WHEN pu.id IS NULL THEN j.url ELSE pu.url END AS url, j.apply_url AS "applyUrl",
+         CASE WHEN pu.id IS NULL THEN j.published_by ELSE pu.published_by END AS "publishedBy",
+         to_char(CASE WHEN pu.id IS NULL THEN j.published_date ELSE pu.published_date END,
+                 'YYYY-MM-DD') AS "publishedDate",
          j.location, j.work_mode AS "workMode", j.employment_scope AS "employmentScope",
-         j.experience_level AS "experienceLevel", j.requirements, j.post_text AS "postText", j.notes,
+         j.experience_level AS "experienceLevel", j.requirements,
+         CASE WHEN pu.id IS NULL THEN j.post_text ELSE pu.text END AS "postText", j.notes,
          to_char(j.follow_up_date, 'YYYY-MM-DD') AS "followUpDate",
          s.type AS stage, to_char(s.event_date, 'YYYY-MM-DD') AS "stageDate"
   FROM jobs j
   LEFT JOIN companies co ON co.id = j.company_id
   LEFT JOIN contacts c ON c.id = j.contact_id
-  LEFT JOIN platforms p ON p.id = j.platform_id
+  LEFT JOIN publications pu ON pu.id = j.publication_id
+  LEFT JOIN platforms p ON p.id = pu.platform_id
   LEFT JOIN LATERAL (
     SELECT e.type, e.event_date
     FROM timeline_events e
@@ -47,7 +53,7 @@ export async function findJob(userId: number, id: number): Promise<Job | null> {
 // Returns the new job's id.
 export async function insertJob(db: Queryable, userId: number, input: JobInput): Promise<number> {
   const { rows } = await db.query<{ id: number }>(
-    `INSERT INTO jobs (user_id, role, company_id, client_name, contact_id, platform_id, url, apply_url,
+    `INSERT INTO jobs (user_id, role, company_id, client_name, contact_id, publication_id, url, apply_url,
                        published_by, published_date, location, work_mode, employment_scope,
                        experience_level, requirements, post_text, notes, follow_up_date)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
@@ -57,10 +63,15 @@ export async function insertJob(db: Queryable, userId: number, input: JobInput):
   return rows[0]!.id;
 }
 
-export async function updateJob(userId: number, id: number, input: JobInput): Promise<boolean> {
-  const { rowCount } = await pool.query(
+export async function updateJob(
+  db: Queryable,
+  userId: number,
+  id: number,
+  input: JobInput,
+): Promise<boolean> {
+  const { rowCount } = await db.query(
     `UPDATE jobs
-     SET role = $3, company_id = $4, client_name = $5, contact_id = $6, platform_id = $7, url = $8,
+     SET role = $3, company_id = $4, client_name = $5, contact_id = $6, publication_id = $7, url = $8,
          apply_url = $9, published_by = $10, published_date = $11, location = $12, work_mode = $13,
          employment_scope = $14, experience_level = $15, requirements = $16, post_text = $17,
          notes = $18, follow_up_date = $19, updated_at = now()
@@ -85,7 +96,7 @@ function toColumnValues(input: JobInput): unknown[] {
     input.companyId,
     input.clientName,
     input.contactId,
-    input.platformId,
+    input.publicationId,
     input.url,
     input.applyUrl,
     input.publishedBy,
