@@ -45,9 +45,12 @@ export function useCollection<T extends { id: number }, Input>(api: CollectionAp
     )
   }
 
+  // Loads the list again while the page stays as it is
+  const refresh = async () => setState(await load(api))
+
   const retry = async () => {
     setState({ status: 'loading' })
-    setState(await load(api))
+    await refresh()
   }
 
   const add = async (input: Input): Promise<T> => {
@@ -67,5 +70,5 @@ export function useCollection<T extends { id: number }, Input>(api: CollectionAp
     change((items) => items.filter((item) => item.id !== id))
   }
 
-  return { state, retry, add, edit, remove }
+  return { state, retry, refresh, add, edit, remove }
 }

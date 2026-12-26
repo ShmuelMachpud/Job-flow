@@ -3,23 +3,23 @@ import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import Alert from '@mui/material/Alert'
-import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Link from '@mui/material/Link'
-import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import { useNavigate, useParams } from 'react-router'
-import { AddButton } from '../../../shared/components/AddButton.tsx'
 import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
 import { EmptyState } from '../../../shared/components/EmptyState.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
+import { createJob } from '../../jobs/api/jobs.api.ts'
+import { EMPTY_JOB_FORM, toJobInput } from '../../jobs/utils/jobForm.ts'
 import { PublicationCard } from '../../publications/components/PublicationCard.tsx'
 import { PublicationFormDialog } from '../../publications/components/PublicationFormDialog.tsx'
+import { QuickAddPublication } from '../../publications/components/QuickAddPublication.tsx'
 import { usePublications } from '../../publications/hooks/usePublications.ts'
 import type { PublicationStatus, PublicationType } from '../../publications/types/publications.types.ts'
 import {
@@ -27,6 +27,7 @@ import {
   STATUS_LABELS,
   TYPE_LABELS,
 } from '../../publications/utils/publicationLabels.ts'
+import type { QuickAddInput } from '../../publications/utils/quickAdd.ts'
 import { usePlatforms } from '../hooks/usePlatforms.ts'
 import { getDeleteErrorText, getErrorText } from '../utils/platformErrors.ts'
 import { PlatformFormDialog } from './PlatformFormDialog.tsx'
@@ -63,7 +64,32 @@ export function PlatformPage() {
   )
   const shown = ofType.filter((item) => status === 'all' || item.status === status)
 
-  const addButton = <AddButton label="פרסום חדש" onClick={() => setDialog('add')} />
+  const quickAdd = async ({ role, ...source }: QuickAddInput, platformId: number) => {
+    if (role === null) {
+      await publications.add({
+        ...source,
+        platformId,
+        publishedDate: null,
+        contactId: null,
+        notRelevant: false,
+      })
+    } else {
+      // The server adds the job's publication together with the job
+      await createJob({
+        ...toJobInput(EMPTY_JOB_FORM),
+        role,
+        platformId,
+        url: source.url,
+        publishedBy: source.publishedBy,
+        postText: source.text,
+        firstEvent: null,
+      })
+      await publications.refresh()
+    }
+    // So that the new publication is not filtered out
+    setStatus('all')
+    setType('all')
+  }
 
   return (
     <Page
@@ -130,37 +156,43 @@ export function PlatformPage() {
 
       {loaded && !platform && <Alert severity="error">הפלטפורמה לא קיימת.</Alert>}
 
+      {loaded && platform && (
+        <QuickAddPublication
+          isSaved={({ url, text }) =>
+            all.some((item) => (url && item.url === url) || (text && item.text === text))
+          }
+          onSave={(input) => quickAdd(input, platform.id)}
+          onOpenFullForm={() => setDialog('add')}
+        />
+      )}
+
       {loaded && platform && all.length === 0 && (
         <EmptyState
           icon={<ArticleOutlinedIcon />}
           title="עוד אין כאן פרסומים"
           text="שומרים כאן כל פוסט, מודעה או הודעה שמצאת, ומוסיפים להם משרות ואנשי קשר."
-          action={addButton}
         />
       )}
 
       {all.length > 0 && (
         <>
-          <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 2 }}>
-            {hasBothTypes && (
-              <ToggleButtonGroup
-                exclusive
-                size="small"
-                aria-label="סוג הפרסום"
-                value={type}
-                // null when the chosen button is clicked again
-                onChange={(_event, value: PublicationType | 'all' | null) => setType(value ?? 'all')}
-              >
-                <ToggleButton value="all">כל הסוגים</ToggleButton>
-                {TYPES.map((item) => (
-                  <ToggleButton key={item} value={item}>
-                    {TYPE_LABELS[item]}
-                  </ToggleButton>
-                ))}
-              </ToggleButtonGroup>
-            )}
-            <Box sx={{ marginInlineStart: 'auto' }}>{addButton}</Box>
-          </Stack>
+          {hasBothTypes && (
+            <ToggleButtonGroup
+              exclusive
+              size="small"
+              aria-label="סוג הפרסום"
+              value={type}
+              // null when the chosen button is clicked again
+              onChange={(_event, value: PublicationType | 'all' | null) => setType(value ?? 'all')}
+            >
+              <ToggleButton value="all">כל הסוגים</ToggleButton>
+              {TYPES.map((item) => (
+                <ToggleButton key={item} value={item}>
+                  {TYPE_LABELS[item]}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
+          )}
           {shown.length === 0 && (
             <EmptyState icon={<ArticleOutlinedIcon />} title="אין פרסומים כאלה" />
           )}
