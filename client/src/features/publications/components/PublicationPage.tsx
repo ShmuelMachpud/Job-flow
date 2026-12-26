@@ -16,9 +16,6 @@ import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { LongText } from '../../../shared/components/LongText.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
 import { formatDate } from '../../../shared/utils/date.ts'
-import { createJob } from '../../jobs/api/jobs.api.ts'
-import { JobFormDialog } from '../../jobs/components/JobFormDialog.tsx'
-import { EMPTY_JOB_FORM } from '../../jobs/utils/jobForm.ts'
 import { deletePublication } from '../api/publications.api.ts'
 import { usePublication } from '../hooks/usePublication.ts'
 import type { Publication } from '../types/publications.types.ts'
@@ -26,6 +23,7 @@ import { getErrorText } from '../utils/publicationErrors.ts'
 import { getPublicationTitle } from '../utils/publicationLabels.ts'
 import { PublicationChips } from './PublicationChips.tsx'
 import { PublicationFormDialog } from './PublicationFormDialog.tsx'
+import { PublicationJobDialog } from './PublicationJobDialog.tsx'
 import { PublicationLinks } from './PublicationLinks.tsx'
 
 export function PublicationPage() {
@@ -145,19 +143,9 @@ export function PublicationPage() {
             />
           )}
           {dialog === 'job' && (
-            <JobFormDialog
-              title="משרה מהפרסום"
-              initialValues={{
-                ...EMPTY_JOB_FORM,
-                publicationId: publication.id,
-                contact:
-                  publication.contacts.find(({ id }) => id === publication.contactId) ?? null,
-              }}
-              withStage
-              onSave={async (input) => {
-                await createJob(input)
-                await refresh()
-              }}
+            <PublicationJobDialog
+              publication={publication}
+              onSaved={refresh}
               onClose={closeDialog}
             />
           )}

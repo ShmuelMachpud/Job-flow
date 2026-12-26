@@ -7,16 +7,22 @@ import { normalizeUrl } from '../../../shared/utils/url.ts'
 import { ContactFormDialog } from '../../contacts/components/ContactFormDialog.tsx'
 import { useContacts } from '../../contacts/hooks/useContacts.ts'
 import { usePlatforms } from '../../platforms/hooks/usePlatforms.ts'
-import type { Publication, PublicationInput, Publisher } from '../types/publications.types.ts'
+import type {
+  NewPublicationInput,
+  Publication,
+  PublicationType,
+  Publisher,
+} from '../types/publications.types.ts'
 import { getErrorText } from '../utils/publicationErrors.ts'
 import { getPublisher, toPublisherInput } from '../utils/publisher.ts'
+import { PublicationTypeField } from './PublicationTypeField.tsx'
 import { PublisherField } from './PublisherField.tsx'
 
 interface PublicationFormDialogProps {
   // The publication to edit, or null to add a new one
   publication: Publication | null
   platform: PickedItem
-  onSave: (input: PublicationInput) => Promise<unknown>
+  onSave: (input: NewPublicationInput) => Promise<unknown>
   onClose: () => void
 }
 
@@ -45,6 +51,11 @@ export function PublicationFormDialog({
   const [publishedDate, setPublishedDate] = useState(publication?.publishedDate ?? '')
   const [contact, setContact] = useState(() => getOwnContact(publication))
 
+  // Only for a new publication: later, jobs are added from its page
+  const [type, setType] = useState<PublicationType>('job')
+  const [role, setRole] = useState('')
+  const jobRole = publication === null && type === 'job' ? role.trim() : null
+
   // The contact is the publisher until the user picks someone else
   const changePublisher = (next: Publisher | null) => {
     if (contact === null || contact.id === publisher?.id) {
@@ -71,6 +82,7 @@ export function PublicationFormDialog({
       publishedDate: publishedDate || null,
       contactId: contact?.id ?? null,
       notRelevant: publication?.notRelevant ?? false,
+      jobRole,
     })
     return true
   }
@@ -81,7 +93,8 @@ export function PublicationFormDialog({
         title={publication ? 'עריכת פרסום' : 'פרסום חדש'}
         // One of them is enough to recognize a new publication later
         canSave={
-          publication !== null || publisher !== null || text.trim() !== '' || url.trim() !== ''
+          publication !== null ||
+          (jobRole !== '' && (publisher !== null || text.trim() !== '' || url.trim() !== ''))
         }
         getErrorText={getErrorText}
         onSubmit={handleSubmit}
@@ -97,6 +110,14 @@ export function PublicationFormDialog({
           autoFocus
           slotProps={{ htmlInput: { dir: 'auto', maxLength: 10000 } }}
         />
+        {publication === null && (
+          <PublicationTypeField
+            type={type}
+            role={role}
+            onTypeChange={setType}
+            onRoleChange={setRole}
+          />
+        )}
         <TextField
           label="קישור"
           value={url}

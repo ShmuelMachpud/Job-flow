@@ -16,6 +16,7 @@ import {
   type QuickAddInput,
   type QuickAddValues,
 } from '../utils/quickAdd.ts'
+import { PublicationTypeField } from './PublicationTypeField.tsx'
 import { PublisherField } from './PublisherField.tsx'
 
 interface QuickAddPublicationProps {
@@ -59,7 +60,10 @@ export function QuickAddPublication({ isSaved, onSave, onOpenFullForm }: QuickAd
     try {
       await onSave(input)
       setValues(EMPTY_QUICK_ADD)
-      setMessage({ severity: 'success', text: 'הפרסום נשמר.' })
+      setMessage({
+        severity: 'success',
+        text: input.role === null ? 'הפרסום נשמר.' : 'הפרסום והמשרה נשמרו.',
+      })
     } catch (err) {
       console.error(err)
       setMessage({
@@ -71,8 +75,10 @@ export function QuickAddPublication({ isSaved, onSave, onOpenFullForm }: QuickAd
   }
 
   // The other fields show up once there is something to save
-  const started = Object.values(values).some((value) => value !== '' && value !== null)
-  const canSave = values.text.trim() !== '' || values.url.trim() !== ''
+  const { text, url, publisher, type, role } = values
+  const started = text !== '' || url !== '' || publisher !== null || role !== ''
+  const canSave =
+    (text.trim() !== '' || url.trim() !== '') && (type === 'contact' || role.trim() !== '')
 
   return (
     <>
@@ -95,13 +101,19 @@ export function QuickAddPublication({ isSaved, onSave, onOpenFullForm }: QuickAd
             slotProps={{ htmlInput: { dir: 'auto', maxLength: 10000 } }}
           />
           <Collapse in={started} unmountOnExit>
+            <PublicationTypeField
+              type={values.type}
+              role={values.role}
+              small
+              onTypeChange={(type) => change({ type })}
+              onRoleChange={(role) => change({ role })}
+            />
             <Box
               sx={{
                 display: 'grid',
-                gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' },
+                gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
                 gap: 2,
-                // Room for the labels, which Collapse would cut
-                pt: 1,
+                pt: 2,
               }}
             >
               <TextField
@@ -119,13 +131,6 @@ export function QuickAddPublication({ isSaved, onSave, onOpenFullForm }: QuickAd
                 small
                 onChange={(publisher) => change({ publisher })}
                 onAddContact={setNewContactName}
-              />
-              <TextField
-                label="תפקיד, אם זו משרה"
-                size="small"
-                value={values.role}
-                onChange={(event) => change({ role: event.target.value })}
-                slotProps={{ htmlInput: { dir: 'auto', maxLength: 200 } }}
               />
             </Box>
           </Collapse>

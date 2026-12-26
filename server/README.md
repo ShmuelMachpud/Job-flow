@@ -65,7 +65,7 @@ several jobs, or only to a contact. All of these need a signed-in user.
 
 | Endpoint | What it does |
 | --- | --- |
-| `GET`, `POST /api/publications` and `GET`, `PUT`, `DELETE /api/publications/:id` | Publications. Only `platformId` is required. Optional: `url`, `text`, `publishedByContactId` or `publishedBy`, `publishedDate`, `contactId`, `notRelevant`. `PUT` replaces all of them. Deleting answers 409 when the publication has jobs |
+| `GET`, `POST /api/publications` and `GET`, `PUT`, `DELETE /api/publications/:id` | Publications. Only `platformId` is required. Optional: `url`, `text`, `publishedByContactId` or `publishedBy`, `publishedDate`, `contactId`, `notRelevant`. `PUT` replaces all of them. `POST` also takes a `jobRole`, and then adds a job with that role from the publication. Deleting answers 409 when the publication has jobs |
 
 The publisher is a contact, or a name for a page or a group. With `publishedByContactId`, `publishedBy` is ignored in the
 request and is the contact's name in the answer.

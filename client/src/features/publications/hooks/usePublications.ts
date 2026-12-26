@@ -1,8 +1,8 @@
 import { useCollection, type CollectionApi } from '../../../shared/hooks/useCollection.ts'
 import * as publicationsApi from '../api/publications.api.ts'
-import type { Publication, PublicationInput } from '../types/publications.types.ts'
+import type { Publication, NewPublicationInput } from '../types/publications.types.ts'
 
-const collectionApi: CollectionApi<Publication, PublicationInput> = {
+const collectionApi: CollectionApi<Publication, NewPublicationInput> = {
   fetchAll: publicationsApi.fetchPublications,
   create: publicationsApi.createPublication,
   update: publicationsApi.updatePublication,

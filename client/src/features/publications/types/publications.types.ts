@@ -18,6 +18,11 @@ export interface PublicationInput {
   notRelevant: boolean
 }
 
+export interface NewPublicationInput extends PublicationInput {
+  // Set when the publication is a job, which is then added together with it
+  jobRole: string | null
+}
+
 export interface PublicationJob {
   id: number
   role: string

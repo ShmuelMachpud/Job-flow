@@ -14,6 +14,11 @@ export interface PublicationInput {
   notRelevant: boolean;
 }
 
+export interface NewPublicationInput extends PublicationInput {
+  // Set when the publication is a job, which is then added together with it.
+  jobRole: string | null;
+}
+
 // What a job form knows about the publication it came from.
 export type PublicationSource = Pick<
   PublicationInput,

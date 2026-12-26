@@ -19,9 +19,10 @@ import { createJob } from '../../jobs/api/jobs.api.ts'
 import { EMPTY_JOB_FORM, toJobInput } from '../../jobs/utils/jobForm.ts'
 import { PublicationCard } from '../../publications/components/PublicationCard.tsx'
 import { PublicationFormDialog } from '../../publications/components/PublicationFormDialog.tsx'
+import { PublicationJobDialog } from '../../publications/components/PublicationJobDialog.tsx'
 import { QuickAddPublication } from '../../publications/components/QuickAddPublication.tsx'
 import { usePublications } from '../../publications/hooks/usePublications.ts'
-import type { PublicationStatus, PublicationType } from '../../publications/types/publications.types.ts'
+import type { Publication, PublicationStatus, PublicationType } from '../../publications/types/publications.types.ts'
 import {
   getPublicationType,
   STATUS_LABELS,
@@ -45,6 +46,8 @@ export function PlatformPage() {
   const [type, setType] = useState<PublicationType | 'all'>('all')
   const [dialog, setDialog] = useState<'add' | 'edit' | 'delete' | null>(null)
   const closeDialog = () => setDialog(null)
+  // The publication to add a job from
+  const [jobSource, setJobSource] = useState<Publication | null>(null)
 
   const states = [platforms.state, publications.state]
   const failed = states.find((state) => state.status === 'error')
@@ -71,10 +74,18 @@ export function PlatformPage() {
   const quickAdd = async (input: QuickAddInput, platformId: number) => {
     const { url, text, publisher, role } = input
     const contactId = publisher?.id ?? null
-    // Saved already when only its job is new, or when adding the job failed the last time
-    const publication =
-      findSaved(input) ??
-      (await publications.add({
+    const saved = findSaved(input)
+    if (saved && role !== null) {
+      await createJob({
+        ...toJobInput(EMPTY_JOB_FORM),
+        role,
+        publicationId: saved.id,
+        contactId: contactId ?? saved.contactId,
+        firstEvent: null,
+      })
+      await publications.refresh()
+    } else {
+      await publications.add({
         platformId,
         url,
         text,
@@ -82,16 +93,8 @@ export function PlatformPage() {
         publishedDate: null,
         contactId,
         notRelevant: false,
-      }))
-    if (role !== null) {
-      await createJob({
-        ...toJobInput(EMPTY_JOB_FORM),
-        role,
-        publicationId: publication.id,
-        contactId: contactId ?? publication.contactId,
-        firstEvent: null,
+        jobRole: role,
       })
-      await publications.refresh()
     }
     // So that the new publication is not filtered out
     setStatus('all')
@@ -202,7 +205,11 @@ export function PlatformPage() {
             <EmptyState icon={<ArticleOutlinedIcon />} title="אין פרסומים כאלה" />
           )}
           {shown.map((publication) => (
-            <PublicationCard key={publication.id} publication={publication} />
+            <PublicationCard
+              key={publication.id}
+              publication={publication}
+              onAddJob={() => setJobSource(publication)}
+            />
           ))}
         </>
       )}
@@ -216,6 +223,13 @@ export function PlatformPage() {
             await navigate(`/publications/${publication.id}`)
           }}
           onClose={closeDialog}
+        />
+      )}
+      {jobSource && (
+        <PublicationJobDialog
+          publication={jobSource}
+          onSaved={publications.refresh}
+          onClose={() => setJobSource(null)}
         />
       )}
       {platform && dialog === 'edit' && (

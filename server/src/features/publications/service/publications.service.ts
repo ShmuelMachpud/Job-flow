@@ -1,9 +1,10 @@
-import type { Queryable } from "../../../shared/db/db.js";
+import { withTransaction, type Queryable } from "../../../shared/db/db.js";
 import { isForeignKeyViolation } from "../../../shared/db/dbErrors.js";
 import { HttpError } from "../../../shared/errors/httpError.js";
 import { isOwnContact } from "../../contacts/service/contacts.service.js";
-import { findJobs } from "../../jobs/dal/jobs.dal.js";
+import { findJobs, insertJob } from "../../jobs/dal/jobs.dal.js";
 import type { Job } from "../../jobs/types/jobs.types.js";
+import { parseJobInput } from "../../jobs/utils/jobInput.js";
 import { isOwnPlatform } from "../../platforms/service/platforms.service.js";
 import {
   completeMatchingPublication,
@@ -15,6 +16,7 @@ import {
   updatePublication,
 } from "../dal/publications.dal.js";
 import type {
+  NewPublicationInput,
   Publication,
   PublicationContact,
   PublicationInput,
@@ -41,10 +43,18 @@ export async function isOwnPublication(userId: number, id: number): Promise<bool
 
 export async function addPublication(
   userId: number,
-  input: PublicationInput,
+  { jobRole, ...input }: NewPublicationInput,
 ): Promise<Publication> {
   await checkLinks(userId, input);
-  return getPublication(userId, await insertPublication(userId, input));
+  const id = await withTransaction(async (client) => {
+    const publicationId = await insertPublication(userId, input, client);
+    if (jobRole !== null) {
+      const { contactId } = input;
+      await insertJob(client, userId, parseJobInput({ role: jobRole, publicationId, contactId }));
+    }
+    return publicationId;
+  });
+  return getPublication(userId, id);
 }
 
 // For a job that comes with the details of its publication. Jobs with the same link or text share one.
