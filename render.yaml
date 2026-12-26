@@ -21,6 +21,10 @@ services:
         value: "22"
       - key: NODE_ENV
         value: production
+      # Encrypts the database connection. Supabase signs its certificate with its own CA, so a plain "require",
+      # which pg treats as full verification, would be refused.
+      - key: PGSSLMODE
+        value: no-verify
       # Render asks for these two when the Blueprint is created.
       - key: DATABASE_URL
         sync: false

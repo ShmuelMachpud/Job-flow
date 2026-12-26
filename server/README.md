@@ -88,14 +88,19 @@ checks them too.
 ## Deploying to Render
 
 [`render.yaml`](../render.yaml) defines one web service that runs this server and serves the built client, so the page
-and `/api` share one address and no CORS setup is needed. The database is any PostgreSQL that Render can reach.
+and `/api` share one address and no CORS setup is needed. The database is on Supabase, used only as PostgreSQL.
 
-1. In Render, choose **New > Blueprint**, pick this repository, and fill in the two values it asks for:
-   `DATABASE_URL` (the database's connection string) and `GOOGLE_CLIENT_ID` (the same value as in `server/.env`).
-2. In [Google Cloud](https://console.cloud.google.com/auth/clients), add the service's address, such as
+1. In [Supabase](https://supabase.com/dashboard), create a project in Frankfurt and turn **Enable Data API** off in its
+   settings: the app does not use it, and it could expose the tables. Under **Connect**, copy the **Session pooler**
+   string, which works over IPv4, and put the database password in it. Percent-encode special characters.
+2. In Render, choose **New > Blueprint**, pick this repository, and fill in the two values it asks for:
+   `DATABASE_URL` (the string from Supabase) and `GOOGLE_CLIENT_ID` (the same value as in `server/.env`).
+3. In [Google Cloud](https://console.cloud.google.com/auth/clients), add the service's address, such as
    `https://job-flow.onrender.com`, to the client's **Authorized JavaScript origins**.
-3. Check that `/api/health` on that address returns `{"status":"ok","database":"up"}`.
+4. Check that `/api/health` on that address returns `{"status":"ok","database":"up"}`.
 
 Every push to `main` deploys again. New migrations run before the server starts, and if one fails the new version does
 not go live. After changing `GOOGLE_CLIENT_ID`, rebuild, because the client's build contains it.
 On the free plan the server sleeps after 15 minutes without traffic, and the next visit takes about a minute.
+A free Supabase project pauses after about a week of low activity. Resume it in the Supabase dashboard, and if the site
+does not come back, restart the service in Render.
