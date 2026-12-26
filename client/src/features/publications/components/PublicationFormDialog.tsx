@@ -1,0 +1,143 @@
+import { useState } from 'react'
+import TextField from '@mui/material/TextField'
+import { FormDialog } from '../../../shared/components/FormDialog.tsx'
+import { PickerField, type PickedItem } from '../../../shared/components/PickerField.tsx'
+import { SelectField } from '../../../shared/components/SelectField.tsx'
+import { normalizeUrl } from '../../../shared/utils/url.ts'
+import { ContactFormDialog } from '../../contacts/components/ContactFormDialog.tsx'
+import { useContacts } from '../../contacts/hooks/useContacts.ts'
+import { usePlatforms } from '../../platforms/hooks/usePlatforms.ts'
+import type { Publication, PublicationInput } from '../types/publications.types.ts'
+import { getErrorText } from '../utils/publicationErrors.ts'
+
+interface PublicationFormDialogProps {
+  // The publication to edit, or null to add a new one
+  publication: Publication | null
+  platform: PickedItem
+  onSave: (input: PublicationInput) => Promise<unknown>
+  onClose: () => void
+}
+
+function getOwnContact(publication: Publication | null): PickedItem | null {
+  return publication?.contacts.find(({ id }) => id === publication.contactId) ?? null
+}
+
+export function PublicationFormDialog({
+  publication,
+  platform,
+  onSave,
+  onClose,
+}: PublicationFormDialogProps) {
+  const contacts = useContacts()
+  const platforms = usePlatforms()
+  const [newContactName, setNewContactName] = useState<string | null>(null)
+
+  const [platformId, setPlatformId] = useState(String(platform.id))
+  const [text, setText] = useState(publication?.text ?? '')
+  const [url, setUrl] = useState(publication?.url ?? '')
+  const [urlInvalid, setUrlInvalid] = useState(false)
+  const [publishedBy, setPublishedBy] = useState(publication?.publishedBy ?? '')
+  const [publishedDate, setPublishedDate] = useState(publication?.publishedDate ?? '')
+  const [contact, setContact] = useState(() => getOwnContact(publication))
+
+  const platformItems = platforms.state.status === 'ready' ? platforms.state.items : [platform]
+  const platformLabels = Object.fromEntries(platformItems.map(({ id, name }) => [id, name]))
+
+  const handleSubmit = async () => {
+    const typedUrl = url.trim()
+    const normalizedUrl = typedUrl ? normalizeUrl(typedUrl) : null
+    if (typedUrl && !normalizedUrl) {
+      setUrlInvalid(true)
+      return false
+    }
+    await onSave({
+      platformId: Number(platformId),
+      url: normalizedUrl,
+      text: text.trim() || null,
+      publishedBy: publishedBy.trim() || null,
+      publishedDate: publishedDate || null,
+      contactId: contact?.id ?? null,
+      notRelevant: publication?.notRelevant ?? false,
+    })
+    return true
+  }
+
+  return (
+    <>
+      <FormDialog
+        title={publication ? 'עריכת פרסום' : 'פרסום חדש'}
+        // One of them is enough to recognize a new publication later
+        canSave={
+          publication !== null || [text, url, publishedBy].some((value) => value.trim() !== '')
+        }
+        getErrorText={getErrorText}
+        onSubmit={handleSubmit}
+        onClose={onClose}
+      >
+        <TextField
+          label="הטקסט המקורי"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          multiline
+          minRows={3}
+          maxRows={8}
+          autoFocus
+          slotProps={{ htmlInput: { dir: 'auto', maxLength: 10000 } }}
+        />
+        <TextField
+          label="קישור"
+          value={url}
+          onChange={(event) => {
+            setUrl(event.target.value)
+            setUrlInvalid(false)
+          }}
+          error={urlInvalid}
+          helperText={urlInvalid ? 'הקישור לא תקין' : undefined}
+          slotProps={{ htmlInput: { dir: 'ltr', inputMode: 'url', maxLength: 1900 } }}
+        />
+        <TextField
+          label="פורסם על ידי"
+          value={publishedBy}
+          onChange={(event) => setPublishedBy(event.target.value)}
+          helperText="האדם, העמוד או הקבוצה שפרסמו"
+          slotProps={{ htmlInput: { dir: 'auto', maxLength: 200 } }}
+        />
+        <TextField
+          label="תאריך פרסום"
+          type="date"
+          value={publishedDate}
+          onChange={(event) => setPublishedDate(event.target.value)}
+          slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2999-12-31' } }}
+        />
+        <PickerField
+          label="איש קשר"
+          value={contact}
+          items={contacts.state}
+          addLabel="הוספת איש קשר"
+          loadErrorText="לא הצלחנו לטעון את אנשי הקשר"
+          allowSameName
+          getDetail={(item) => item.companyName}
+          onChange={setContact}
+          onAdd={setNewContactName}
+        />
+        {publication && (
+          <SelectField
+            label="פלטפורמה"
+            value={platformId}
+            labels={platformLabels}
+            onChange={setPlatformId}
+          />
+        )}
+      </FormDialog>
+      {/* Outside the form, because React passes a submit in a dialog up to the form around it */}
+      {newContactName !== null && (
+        <ContactFormDialog
+          contact={null}
+          initialName={newContactName}
+          onSave={async (input) => setContact(await contacts.add(input))}
+          onClose={() => setNewContactName(null)}
+        />
+      )}
+    </>
+  )
+}

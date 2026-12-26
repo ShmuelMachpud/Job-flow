@@ -14,7 +14,9 @@ import { JobPage } from './features/jobs/components/JobPage.tsx'
 import { JobsPage } from './features/jobs/components/JobsPage.tsx'
 import { BottomNav } from './features/navigation/components/BottomNav.tsx'
 import { TopBar } from './features/navigation/components/TopBar.tsx'
-import { SettingsPage } from './features/settings/components/SettingsPage.tsx'
+import { PlatformPage } from './features/platforms/components/PlatformPage.tsx'
+import { PlatformsPage } from './features/platforms/components/PlatformsPage.tsx'
+import { PublicationPage } from './features/publications/components/PublicationPage.tsx'
 
 export default function App() {
   const { state, retry, signIn, signOut } = useAuth()
@@ -56,7 +58,9 @@ export default function App() {
           <Route path="/contacts" element={<ContactsPage />} />
           <Route path="/contacts/:id" element={<ContactPage />} />
           <Route path="/companies" element={<CompaniesPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/platforms" element={<PlatformsPage />} />
+          <Route path="/platforms/:id" element={<PlatformPage />} />
+          <Route path="/publications/:id" element={<PublicationPage />} />
           <Route path="*" element={<Navigate to="/jobs" replace />} />
         </Routes>
       </Box>

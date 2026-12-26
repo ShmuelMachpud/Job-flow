@@ -1,0 +1,118 @@
+import type { Queryable } from "../../../shared/db/db.js";
+import { isForeignKeyViolation } from "../../../shared/db/dbErrors.js";
+import { HttpError } from "../../../shared/errors/httpError.js";
+import { isOwnContact } from "../../contacts/service/contacts.service.js";
+import { findJobs } from "../../jobs/dal/jobs.dal.js";
+import type { Job } from "../../jobs/types/jobs.types.js";
+import { isOwnPlatform } from "../../platforms/service/platforms.service.js";
+import {
+  completeMatchingPublication,
+  deletePublication,
+  findPublication,
+  findPublicationContacts,
+  findPublications,
+  insertPublication,
+  updatePublication,
+} from "../dal/publications.dal.js";
+import type {
+  Publication,
+  PublicationContact,
+  PublicationInput,
+  PublicationRow,
+  PublicationSource,
+} from "../types/publications.types.js";
+import { getPublicationStatus } from "../utils/publicationStatus.js";
+
+export async function listPublications(userId: number): Promise<Publication[]> {
+  return addLinks(userId, await findPublications(userId));
+}
+
+export async function getPublication(userId: number, id: number): Promise<Publication> {
+  const row = await findPublication(userId, id);
+  // The same answer for a missing publication and for another user's publication.
+  if (!row) throw publicationNotFound();
+  const [publication] = await addLinks(userId, [row]);
+  return publication!;
+}
+
+export async function isOwnPublication(userId: number, id: number): Promise<boolean> {
+  return (await findPublication(userId, id)) !== null;
+}
+
+export async function addPublication(
+  userId: number,
+  input: PublicationInput,
+): Promise<Publication> {
+  await checkLinks(userId, input);
+  return getPublication(userId, await insertPublication(userId, input));
+}
+
+// For a job that comes with the details of its publication. Jobs with the same link or text share one.
+// Returns the publication's id.
+export async function savePublicationSource(
+  userId: number,
+  source: PublicationSource,
+  db: Queryable,
+): Promise<number> {
+  return (
+    (await completeMatchingPublication(userId, source, db)) ??
+    (await insertPublication(userId, { ...source, contactId: null, notRelevant: false }, db))
+  );
+}
+
+export async function editPublication(
+  userId: number,
+  id: number,
+  input: PublicationInput,
+): Promise<Publication> {
+  await checkLinks(userId, input);
+  await updatePublication(userId, id, input);
+  return getPublication(userId, id);
+}
+
+export async function removePublication(userId: number, id: number): Promise<void> {
+  let deleted: boolean;
+  try {
+    deleted = await deletePublication(userId, id);
+  } catch (err) {
+    throw isForeignKeyViolation(err) ? new HttpError(409, "The publication has jobs") : err;
+  }
+  if (!deleted) throw publicationNotFound();
+}
+
+async function addLinks(userId: number, rows: PublicationRow[]): Promise<Publication[]> {
+  const [jobs, contacts] = await Promise.all([findJobs(userId), findPublicationContacts(userId)]);
+  const jobsByPublication = Map.groupBy(jobs, (job) => job.publicationId);
+  const contactsById = new Map(contacts.map((contact) => [contact.id, contact]));
+  return rows.map((row) => toPublication(row, jobsByPublication.get(row.id) ?? [], contactsById));
+}
+
+function toPublication(
+  row: PublicationRow,
+  allJobs: Job[],
+  contactsById: Map<number, PublicationContact>,
+): Publication {
+  const jobs = allJobs.map(({ id, role, companyName, stage }) => ({ id, role, companyName, stage }));
+  const contactIds = new Set([row.contactId, ...allJobs.map((job) => job.contactId)]);
+  const contacts = [...contactIds]
+    .map((id) => (id === null ? undefined : contactsById.get(id)))
+    .filter((contact) => contact !== undefined);
+  return { ...row, status: getPublicationStatus(row, jobs, contacts), jobs, contacts };
+}
+
+// The foreign keys alone would accept another user's platform or contact.
+async function checkLinks(
+  userId: number,
+  { platformId, contactId }: PublicationInput,
+): Promise<void> {
+  if (!(await isOwnPlatform(userId, platformId))) {
+    throw new HttpError(400, "platformId does not match a platform");
+  }
+  if (contactId !== null && !(await isOwnContact(userId, contactId))) {
+    throw new HttpError(400, "contactId does not match a contact");
+  }
+}
+
+function publicationNotFound(): HttpError {
+  return new HttpError(404, "Publication not found");
+}

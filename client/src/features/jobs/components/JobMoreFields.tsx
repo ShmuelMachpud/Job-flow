@@ -61,20 +61,24 @@ export function JobMoreFields({ values, showInvalidUrl, onChange }: JobMoreField
         helperText={applyUrlInvalid ? 'הקישור לא תקין' : undefined}
         slotProps={{ htmlInput: { dir: 'ltr', inputMode: 'url', maxLength: 1900 } }}
       />
-      <TextField
-        label="פורסם על ידי"
-        value={values.publishedBy}
-        onChange={(event) => onChange({ publishedBy: event.target.value })}
-        helperText="העמוד או הקבוצה שפרסמו"
-        slotProps={{ htmlInput: { dir: 'auto', maxLength: 200 } }}
-      />
-      <TextField
-        label="תאריך פרסום"
-        type="date"
-        value={values.publishedDate}
-        onChange={(event) => onChange({ publishedDate: event.target.value })}
-        slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2999-12-31' } }}
-      />
+      {values.publicationId === null && (
+        <>
+          <TextField
+            label="פורסם על ידי"
+            value={values.publishedBy}
+            onChange={(event) => onChange({ publishedBy: event.target.value })}
+            helperText="האדם, העמוד או הקבוצה שפרסמו"
+            slotProps={{ htmlInput: { dir: 'auto', maxLength: 200 } }}
+          />
+          <TextField
+            label="תאריך פרסום"
+            type="date"
+            value={values.publishedDate}
+            onChange={(event) => onChange({ publishedDate: event.target.value })}
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2999-12-31' } }}
+          />
+        </>
+      )}
       <TextField
         label="דרישות"
         value={values.requirements}
@@ -84,15 +88,17 @@ export function JobMoreFields({ values, showInvalidUrl, onChange }: JobMoreField
         maxRows={8}
         slotProps={{ htmlInput: { dir: 'auto', maxLength: 5000 } }}
       />
-      <TextField
-        label="הטקסט המקורי"
-        value={values.postText}
-        onChange={(event) => onChange({ postText: event.target.value })}
-        multiline
-        minRows={2}
-        maxRows={8}
-        slotProps={{ htmlInput: { dir: 'auto', maxLength: 10000 } }}
-      />
+      {values.publicationId === null && (
+        <TextField
+          label="הטקסט המקורי"
+          value={values.postText}
+          onChange={(event) => onChange({ postText: event.target.value })}
+          multiline
+          minRows={2}
+          maxRows={8}
+          slotProps={{ htmlInput: { dir: 'auto', maxLength: 10000 } }}
+        />
+      )}
       <TextField
         label="הערות"
         value={values.notes}

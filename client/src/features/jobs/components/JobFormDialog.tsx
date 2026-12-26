@@ -111,23 +111,27 @@ export function JobFormDialog({
           onChange={(contact) => change({ contact })}
           onAdd={(name) => setNewItem({ type: 'contact', name })}
         />
-        <PickerField
-          label="פלטפורמה"
-          value={values.platform}
-          items={platforms.state}
-          addLabel="הוספת פלטפורמה"
-          loadErrorText="לא הצלחנו לטעון את הפלטפורמות"
-          onChange={(platform) => change({ platform })}
-          onAdd={(name) => setNewItem({ type: 'platform', name })}
-        />
-        <TextField
-          label="קישור למשרה"
-          value={values.url}
-          onChange={(event) => change({ url: event.target.value })}
-          error={urlInvalid}
-          helperText={urlInvalid ? 'הקישור לא תקין' : undefined}
-          slotProps={{ htmlInput: { dir: 'ltr', inputMode: 'url', maxLength: 1900 } }}
-        />
+        {values.publicationId === null && (
+          <>
+            <PickerField
+              label="פלטפורמה"
+              value={values.platform}
+              items={platforms.state}
+              addLabel="הוספת פלטפורמה"
+              loadErrorText="לא הצלחנו לטעון את הפלטפורמות"
+              onChange={(platform) => change({ platform })}
+              onAdd={(name) => setNewItem({ type: 'platform', name })}
+            />
+            <TextField
+              label="קישור למשרה"
+              value={values.url}
+              onChange={(event) => change({ url: event.target.value })}
+              error={urlInvalid}
+              helperText={urlInvalid ? 'הקישור לא תקין' : undefined}
+              slotProps={{ htmlInput: { dir: 'ltr', inputMode: 'url', maxLength: 1900 } }}
+            />
+          </>
+        )}
         {withStage && (
           <SelectField
             label="שלב"

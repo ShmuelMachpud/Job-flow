@@ -12,10 +12,13 @@ export interface JobInput {
   // The real workplace, when the hiring company is an agency or an outsourcer.
   clientName: string | null;
   contactId: number | null;
+  // Where the job was found. Every job with a platform has a publication, and takes platformId, url,
+  // publishedBy, publishedDate and postText from it.
+  publicationId: number | null;
   platformId: number | null;
   url: string | null;
   applyUrl: string | null;
-  // The page or group that published the job.
+  // The person, page or group that published the job.
   publishedBy: string | null;
   // Dates are YYYY-MM-DD.
   publishedDate: string | null;

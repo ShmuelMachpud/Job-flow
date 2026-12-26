@@ -1,0 +1,65 @@
+import Box from '@mui/material/Box'
+import Divider from '@mui/material/Divider'
+import Link from '@mui/material/Link'
+import Paper from '@mui/material/Paper'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
+import { Link as RouterLink } from 'react-router'
+import { Monogram } from '../../../shared/components/Monogram.tsx'
+import { formatDate } from '../../../shared/utils/date.ts'
+import type { Publication } from '../types/publications.types.ts'
+import { getPublicationTitle } from '../utils/publicationLabels.ts'
+import { PublicationChips } from './PublicationChips.tsx'
+import { PublicationLinks } from './PublicationLinks.tsx'
+
+export function PublicationCard({ publication }: { publication: Publication }) {
+  const { id, text, publishedDate, jobs, contacts } = publication
+  const title = getPublicationTitle(publication)
+
+  return (
+    <Paper variant="outlined" component="article" sx={{ p: 2.5 }}>
+      <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 2 }}>
+        <Monogram name={title} />
+        <Box sx={{ flex: '1 1 160px', minWidth: 0, overflowWrap: 'anywhere' }}>
+          <Link
+            component={RouterLink}
+            to={`/publications/${id}`}
+            color="textPrimary"
+            underline="hover"
+            sx={{ fontWeight: 700 }}
+          >
+            <bdi>{title}</bdi>
+          </Link>
+          {publishedDate && (
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              {formatDate(publishedDate)}
+            </Typography>
+          )}
+        </Box>
+        <PublicationChips publication={publication} />
+      </Stack>
+      {text && (
+        <Typography
+          dir="auto"
+          sx={{
+            mt: 1.5,
+            color: 'text.secondary',
+            overflowWrap: 'anywhere',
+            display: '-webkit-box',
+            WebkitBoxOrient: 'vertical',
+            WebkitLineClamp: 2,
+            overflow: 'hidden',
+          }}
+        >
+          {text}
+        </Typography>
+      )}
+      {jobs.length + contacts.length > 0 && (
+        <>
+          <Divider sx={{ my: 2 }} />
+          <PublicationLinks publication={publication} />
+        </>
+      )}
+    </Paper>
+  )
+}

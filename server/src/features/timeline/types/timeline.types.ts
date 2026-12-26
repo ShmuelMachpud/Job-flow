@@ -1,6 +1,6 @@
 export const CONTACT_EVENT_TYPES = ["message_sent", "cv_sent", "replied", "call", "note"] as const;
 
-// The events that set a job's stage, in the usual order. The last three close the job.
+// The events that set a job's stage, in the usual order. CLOSED_JOB_STAGES close the job.
 export const JOB_STAGES = [
   "message_sent",
   "cv_sent",
@@ -13,6 +13,8 @@ export const JOB_STAGES = [
   "not_relevant",
 ] as const;
 export type JobStage = (typeof JOB_STAGES)[number];
+
+export const CLOSED_JOB_STAGES: readonly JobStage[] = ["rejected", "no_response", "not_relevant"];
 
 // The types after the stages are only recorded, and do not change the job's stage.
 export const JOB_EVENT_TYPES = [...JOB_STAGES, "replied", "call", "follow_up_sent", "note"] as const;

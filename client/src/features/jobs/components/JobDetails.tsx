@@ -15,9 +15,22 @@ export function JobDetails({ job }: { job: Job }) {
           </Link>
         )}
       </Detail>
-      <Detail label="פלטפורמה">{job.platformName && <bdi>{job.platformName}</bdi>}</Detail>
+      <Detail label="פלטפורמה">
+        {job.platformName && (
+          <Link component={RouterLink} to={`/platforms/${job.platformId}`}>
+            <bdi>{job.platformName}</bdi>
+          </Link>
+        )}
+      </Detail>
+      <Detail label="פרסום">
+        {job.publicationId && (
+          <Link component={RouterLink} to={`/publications/${job.publicationId}`}>
+            לעמוד הפרסום
+          </Link>
+        )}
+      </Detail>
       <Detail label="קישור למשרה">
-        {job.url && <ExternalLink url={job.url} text="לפרסום" />}
+        {job.url && <ExternalLink url={job.url} text="לאתר" />}
       </Detail>
       <Detail label="קישור להגשה">
         {job.applyUrl && <ExternalLink url={job.applyUrl} text="להגשה" />}

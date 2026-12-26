@@ -10,6 +10,7 @@ import { FollowUpChip } from '../../../shared/components/FollowUpChip.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
 import { Timeline } from '../../timeline/components/Timeline.tsx'
+import { ContactPublications } from '../../publications/components/ContactPublications.tsx'
 import { deleteContact } from '../api/contacts.api.ts'
 import { useContact } from '../hooks/useContact.ts'
 import { getErrorText } from '../utils/contactErrors.ts'
@@ -23,6 +24,8 @@ export function ContactPage() {
   const { state, retry, edit } = useContact(id)
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
   const closeDialog = () => setDialog(null)
+  // Grows when the history changes, because the publications show the contact's last event
+  const [historyVersion, setHistoryVersion] = useState(0)
 
   const contact = state.status === 'ready' ? state.contact : null
 
@@ -82,7 +85,9 @@ export function ContactPage() {
             title="היסטוריה"
             addLabel="הוספה"
             emptyText="עוד אין כאן כלום. אפשר לרשום הודעה, שיחה או קורות חיים שנשלחו."
+            onChange={() => setHistoryVersion((version) => version + 1)}
           />
+          <ContactPublications key={historyVersion} contactId={state.contact.id} />
 
           {dialog === 'edit' && (
             <ContactFormDialog

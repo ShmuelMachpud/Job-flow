@@ -56,7 +56,20 @@ per user. A new user starts with LinkedIn, and can edit or delete it. All of the
 | `GET /api/platforms` | The user's platforms, sorted by name |
 | `POST /api/platforms` | Adds a platform from `{ "name": "...", "url": "https://..." }`. `url` is optional |
 | `PUT /api/platforms/:id` | Replaces the name and the link |
-| `DELETE /api/platforms/:id` | Deletes the platform |
+| `DELETE /api/platforms/:id` | Deletes the platform, or answers 409 when it has publications |
+
+## Publications
+
+Something the user found on a platform: a LinkedIn post, an ad on a job board, a message in a group. It can lead to
+several jobs, or only to a contact. All of these need a signed-in user.
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET`, `POST /api/publications` and `GET`, `PUT`, `DELETE /api/publications/:id` | Publications. Only `platformId` is required. Optional: `url`, `text`, `publishedBy`, `publishedDate`, `contactId`, `notRelevant`. `PUT` replaces all of them. Deleting answers 409 when the publication has jobs |
+
+The answer also has the publication's `jobs`, its `contacts` (its own and those of its jobs) and a read-only `status`:
+`not_relevant` when the user marked it, `closed` when all its jobs are closed, `in_progress` after the user was in touch
+with someone about it, and otherwise `new`.
 
 ## Companies, contacts and history
 
@@ -76,8 +89,12 @@ Each user sees and changes only their own. All of these need a signed-in user.
 
 | Endpoint | What it does |
 | --- | --- |
-| `GET`, `POST /api/jobs` and `GET`, `PUT`, `DELETE /api/jobs/:id` | Jobs. Only `role` is required. Optional: `companyId`, `clientName`, `contactId`, `platformId`, `url`, `applyUrl`, `publishedBy`, `publishedDate`, `location`, `workMode`, `employmentScope`, `experienceLevel`, `requirements`, `postText`, `notes`, `followUpDate`. `PUT` replaces all of them. `POST` also takes a `firstEvent` for the job's timeline. Deleting a job deletes its timeline |
+| `GET`, `POST /api/jobs` and `GET`, `PUT`, `DELETE /api/jobs/:id` | Jobs. Only `role` is required. Optional: `companyId`, `clientName`, `contactId`, `publicationId`, `platformId`, `url`, `applyUrl`, `publishedBy`, `publishedDate`, `location`, `workMode`, `employmentScope`, `experienceLevel`, `requirements`, `postText`, `notes`, `followUpDate`. `PUT` replaces all of them. `POST` also takes a `firstEvent` for the job's timeline. Deleting a job deletes its timeline |
 | `GET`, `POST /api/timeline/jobs/:jobId` | A job's timeline, newest first: `type`, `date` and an optional `note` |
+
+Every job with a platform has a publication, and takes `platformId`, `url`, `publishedBy`, `publishedDate` and `postText`
+from it. With a `publicationId`, those five are ignored in the request. With only a `platformId`, the job joins the
+publication that has the same link or text, or gets a new one.
 
 A job's `stage` is read-only: it is the type of the last stage event in its timeline, or `null` before the first one.
 To change it, add an event. An event with a future date, such as a planned interview, counts from the day it was added.

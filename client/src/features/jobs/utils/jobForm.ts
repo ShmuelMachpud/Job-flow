@@ -8,6 +8,8 @@ export interface JobFormValues {
   company: PickedItem | null
   clientName: string
   contact: PickedItem | null
+  // When set, the platform, link, publisher, date and text belong to the publication
+  publicationId: number | null
   platform: PickedItem | null
   url: string
   applyUrl: string
@@ -28,6 +30,7 @@ export const EMPTY_JOB_FORM: JobFormValues = {
   company: null,
   clientName: '',
   contact: null,
+  publicationId: null,
   platform: null,
   url: '',
   applyUrl: '',
@@ -53,6 +56,7 @@ export function getJobFormValues(job: Job): JobFormValues {
     company: toPickedItem(job.companyId, job.companyName),
     clientName: job.clientName ?? '',
     contact: toPickedItem(job.contactId, job.contactName),
+    publicationId: job.publicationId,
     platform: toPickedItem(job.platformId, job.platformName),
     url: job.url ?? '',
     applyUrl: job.applyUrl ?? '',
@@ -69,15 +73,25 @@ export function getJobFormValues(job: Job): JobFormValues {
   }
 }
 
-// Starts another job from the same post, with only what the post's jobs share
-export function getSamePostValues(job: Job): JobFormValues {
-  const { company, clientName, contact, platform, url, publishedBy, publishedDate, postText } =
-    getJobFormValues(job)
+// Starts another job from the same publication, with only what its jobs share
+export function getSamePublicationValues(job: Job): JobFormValues {
+  const {
+    company,
+    clientName,
+    contact,
+    publicationId,
+    platform,
+    url,
+    publishedBy,
+    publishedDate,
+    postText,
+  } = getJobFormValues(job)
   return {
     ...EMPTY_JOB_FORM,
     company,
     clientName,
     contact,
+    publicationId,
     platform,
     url,
     publishedBy,
@@ -93,6 +107,7 @@ export function toJobInput(values: JobFormValues): JobInput {
     companyId: values.company?.id ?? null,
     clientName: values.clientName.trim() || null,
     contactId: values.contact?.id ?? null,
+    publicationId: values.publicationId,
     platformId: values.platform?.id ?? null,
     url: normalizeUrl(values.url.trim()),
     applyUrl: normalizeUrl(values.applyUrl.trim()),

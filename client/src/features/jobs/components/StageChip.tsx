@@ -4,7 +4,7 @@ import type { Job } from '../types/jobs.types.ts'
 import { NOT_APPLIED_LABEL } from '../utils/jobLabels.ts'
 import { isClosed } from '../utils/jobStatus.ts'
 
-export function StageChip({ job }: { job: Job }) {
+export function StageChip({ job }: { job: Pick<Job, 'stage'> }) {
   if (job.stage === null) return <Chip size="small" variant="outlined" label={NOT_APPLIED_LABEL} />
 
   return (
