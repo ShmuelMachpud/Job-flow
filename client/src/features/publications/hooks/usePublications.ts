@@ -7,9 +7,8 @@ const collectionApi: CollectionApi<Publication, PublicationInput> = {
   create: publicationsApi.createPublication,
   update: publicationsApi.updatePublication,
   remove: publicationsApi.deletePublication,
-  // Newest first. The ones without a date are last.
-  compare: (a, b) =>
-    (b.publishedDate ?? '').localeCompare(a.publishedDate ?? '') || b.id - a.id,
+  // The last one added first
+  compare: (a, b) => b.id - a.id,
 }
 
 export function usePublications() {
