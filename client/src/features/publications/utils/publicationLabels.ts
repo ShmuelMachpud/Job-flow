@@ -14,6 +14,7 @@ export const STATUS_LABELS: Record<PublicationStatus, string> = {
 export const TYPE_LABELS: Record<PublicationType, string> = {
   job: 'משרה',
   contact: 'איש קשר',
+  other: 'אחר',
 }
 
 export function getCountText(count: number): string {
@@ -22,12 +23,28 @@ export function getCountText(count: number): string {
 }
 
 // Who published it, or the closest thing that is known
-export function getPublicationTitle({ publishedBy, contacts, jobs }: Publication): string {
-  return publishedBy ?? contacts[0]?.name ?? jobs[0]?.companyName ?? jobs[0]?.role ?? 'פרסום'
+export function getPublicationTitle({ publishedBy, contacts, jobs, url }: Publication): string {
+  return (
+    publishedBy ??
+    contacts[0]?.name ??
+    jobs[0]?.companyName ??
+    jobs[0]?.role ??
+    // Tells apart publications that are only a link
+    (url ? new URL(url).hostname.replace(/^www\./, '') : 'פרסום')
+  )
 }
 
-// null when nothing is linked to it yet
-export function getPublicationType({ jobs, contacts }: Publication): PublicationType | null {
-  if (jobs.length > 0) return 'job'
-  return contacts.length > 0 ? 'contact' : null
+export const PUBLICATION_TYPES = Object.keys(TYPE_LABELS) as PublicationType[]
+
+export const TYPE_DESCRIPTIONS: Record<PublicationType, string> = {
+  job: 'משרה אחת או יותר. תופיע גם במסך המשרות',
+  contact: 'מישהו ששווה להכיר, בלי משרה מסוימת',
+  other: 'למשל אירוע גיוס, קבוצה, חברה לעקוב אחריה או טיפ',
+}
+
+// The titles of the form that adds each type
+export const NEW_TITLES: Record<PublicationType, string> = {
+  job: 'פרסום של משרה',
+  contact: 'פרסום של איש קשר',
+  other: 'פרסום אחר',
 }

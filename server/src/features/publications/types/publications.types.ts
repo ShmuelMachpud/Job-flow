@@ -1,6 +1,13 @@
-import type { EventType, JobStage } from "../../timeline/types/timeline.types.js";
+import type { JobInput } from "../../jobs/types/jobs.types.js";
+import type { EventType, JobStage, TimelineEventInput } from "../../timeline/types/timeline.types.js";
+
+// "other" is something else worth keeping, such as an event or a group.
+export const PUBLICATION_TYPES = ["job", "contact", "other"] as const;
+export type PublicationType = (typeof PUBLICATION_TYPES)[number];
 
 export interface PublicationInput {
+  // In the answer, a publication that has jobs is always a job.
+  type: PublicationType;
   platformId: number;
   url: string | null;
   text: string | null;
@@ -12,11 +19,13 @@ export interface PublicationInput {
   publishedDate: string | null;
   contactId: number | null;
   notRelevant: boolean;
+  // Closed by hand. Has no effect when there are jobs, which close it by themselves.
+  closed: boolean;
 }
 
 export interface NewPublicationInput extends PublicationInput {
-  // Set when the publication is a job, which is then added together with it.
-  jobRole: string | null;
+  // Added together with the publication.
+  job: { input: JobInput; firstEvent: TimelineEventInput | null } | null;
 }
 
 // What a job form knows about the publication it came from.

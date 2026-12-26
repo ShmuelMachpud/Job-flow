@@ -1,7 +1,5 @@
 import { withTransaction, type Queryable } from "../../../shared/db/db.js";
 import { HttpError } from "../../../shared/errors/httpError.js";
-import { isOwnCompany } from "../../companies/service/companies.service.js";
-import { isOwnContact } from "../../contacts/service/contacts.service.js";
 import { isOwnPlatform } from "../../platforms/service/platforms.service.js";
 import {
   isOwnPublication,
@@ -10,7 +8,9 @@ import {
 import { insertJobEvent } from "../../timeline/dal/timeline.dal.js";
 import type { TimelineEventInput } from "../../timeline/types/timeline.types.js";
 import { deleteJob, findJob, findJobs, insertJob, updateJob } from "../dal/jobs.dal.js";
+import { checkJobLinks } from "../helpers/checkJobLinks.js";
 import type { Job, JobInput } from "../types/jobs.types.js";
+import { toPublishedJob } from "../utils/publishedJob.js";
 
 export function listJobs(userId: number): Promise<Job[]> {
   return findJobs(userId);
@@ -63,26 +63,13 @@ async function linkPublication(db: Queryable, userId: number, input: JobInput): 
       { platformId: platformId!, url, text: postText, publishedBy, publishedDate },
       db,
     ));
-  return {
-    ...input,
-    publicationId,
-    platformId: null,
-    url: null,
-    publishedBy: null,
-    publishedDate: null,
-    postText: null,
-  };
+  return toPublishedJob(input, publicationId);
 }
 
-// The foreign keys alone would accept another user's company, contact, publication or platform.
+// The foreign keys alone would accept another user's publication or platform.
 async function checkLinks(userId: number, input: JobInput): Promise<void> {
-  const { companyId, contactId, publicationId, platformId } = input;
-  if (companyId !== null && !(await isOwnCompany(userId, companyId))) {
-    throw new HttpError(400, "companyId does not match a company");
-  }
-  if (contactId !== null && !(await isOwnContact(userId, contactId))) {
-    throw new HttpError(400, "contactId does not match a contact");
-  }
+  await checkJobLinks(userId, input);
+  const { publicationId, platformId } = input;
   if (publicationId !== null && !(await isOwnPublication(userId, publicationId))) {
     throw new HttpError(400, "publicationId does not match a publication");
   }

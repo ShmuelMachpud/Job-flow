@@ -12,12 +12,19 @@ const SCOPE_OPTIONS: Record<EmploymentScope | '', string> = {
 
 interface JobMoreFieldsProps {
   values: JobFormValues
+  // Hides the publisher, the date and the text, which belong to the publication
+  withPublication: boolean
   showInvalidUrl: boolean
   onChange: (changes: Partial<JobFormValues>) => void
 }
 
 // The fields that most jobs can do without
-export function JobMoreFields({ values, showInvalidUrl, onChange }: JobMoreFieldsProps) {
+export function JobMoreFields({
+  values,
+  withPublication,
+  showInvalidUrl,
+  onChange,
+}: JobMoreFieldsProps) {
   const applyUrlInvalid = showInvalidUrl && !isValidOptionalUrl(values.applyUrl)
 
   return (
@@ -61,7 +68,7 @@ export function JobMoreFields({ values, showInvalidUrl, onChange }: JobMoreField
         helperText={applyUrlInvalid ? 'הקישור לא תקין' : undefined}
         slotProps={{ htmlInput: { dir: 'ltr', inputMode: 'url', maxLength: 1900 } }}
       />
-      {values.publicationId === null && (
+      {!withPublication && (
         <>
           <TextField
             label="פורסם על ידי"
@@ -88,7 +95,7 @@ export function JobMoreFields({ values, showInvalidUrl, onChange }: JobMoreField
         maxRows={8}
         slotProps={{ htmlInput: { dir: 'auto', maxLength: 5000 } }}
       />
-      {values.publicationId === null && (
+      {!withPublication && (
         <TextField
           label="הטקסט המקורי"
           value={values.postText}

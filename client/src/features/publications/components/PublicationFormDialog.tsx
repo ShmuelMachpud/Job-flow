@@ -1,12 +1,29 @@
 import { useState } from 'react'
+import Alert from '@mui/material/Alert'
+import Button from '@mui/material/Button'
+import Collapse from '@mui/material/Collapse'
+import Link from '@mui/material/Link'
+import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
+import { Link as RouterLink } from 'react-router'
 import { FormDialog } from '../../../shared/components/FormDialog.tsx'
 import { PickerField, type PickedItem } from '../../../shared/components/PickerField.tsx'
 import { SelectField } from '../../../shared/components/SelectField.tsx'
-import { normalizeUrl } from '../../../shared/utils/url.ts'
+import { getToday } from '../../../shared/utils/date.ts'
+import { CompanyFormDialog } from '../../companies/components/CompanyFormDialog.tsx'
+import { useCompanies } from '../../companies/hooks/useCompanies.ts'
 import { ContactFormDialog } from '../../contacts/components/ContactFormDialog.tsx'
 import { useContacts } from '../../contacts/hooks/useContacts.ts'
+import { JobMoreFields } from '../../jobs/components/JobMoreFields.tsx'
+import { JobStageFields } from '../../jobs/components/JobStageFields.tsx'
+import {
+  EMPTY_JOB_FORM,
+  isValidOptionalUrl,
+  toJobInput,
+  type JobFormValues,
+} from '../../jobs/utils/jobForm.ts'
 import { usePlatforms } from '../../platforms/hooks/usePlatforms.ts'
+import type { JobStage } from '../../timeline/types/timeline.types.ts'
 import type {
   NewPublicationInput,
   Publication,
@@ -14,6 +31,8 @@ import type {
   Publisher,
 } from '../types/publications.types.ts'
 import { getErrorText } from '../utils/publicationErrors.ts'
+import { NEW_TITLES } from '../utils/publicationLabels.ts'
+import { readSource } from '../utils/publicationSource.ts'
 import { getPublisher, toPublisherInput } from '../utils/publisher.ts'
 import { PublicationTypeField } from './PublicationTypeField.tsx'
 import { PublisherField } from './PublisherField.tsx'
@@ -21,7 +40,11 @@ import { PublisherField } from './PublisherField.tsx'
 interface PublicationFormDialogProps {
   // The publication to edit, or null to add a new one
   publication: Publication | null
+  // The type to start with
+  initialType: PublicationType
   platform: PickedItem
+  // Finds a saved publication with the same link or text, so that a new one is not added twice
+  findSaved?: (url: string | null, text: string | null) => Publication | undefined
   onSave: (input: NewPublicationInput) => Promise<unknown>
   onClose: () => void
 }
@@ -32,108 +55,182 @@ function getOwnContact(publication: Publication | null): PickedItem | null {
 
 export function PublicationFormDialog({
   publication,
+  initialType,
   platform,
+  findSaved,
   onSave,
   onClose,
 }: PublicationFormDialogProps) {
   const contacts = useContacts()
+  const companies = useCompanies()
   const platforms = usePlatforms()
-  const [newContact, setNewContact] = useState<{
-    field: 'publisher' | 'contact'
+  const [newItem, setNewItem] = useState<{
+    field: 'publisher' | 'contact' | 'company'
     name: string
   } | null>(null)
+  const closeNewItem = () => setNewItem(null)
 
+  const isNew = publication === null
+  const [type, setType] = useState(initialType)
   const [platformId, setPlatformId] = useState(String(platform.id))
   const [text, setText] = useState(publication?.text ?? '')
   const [url, setUrl] = useState(publication?.url ?? '')
   const [urlInvalid, setUrlInvalid] = useState(false)
+  const [saved, setSaved] = useState<Publication | null>(null)
   const [publisher, setPublisher] = useState(() => publication && getPublisher(publication))
   const [publishedDate, setPublishedDate] = useState(publication?.publishedDate ?? '')
   const [contact, setContact] = useState(() => getOwnContact(publication))
 
-  // Only for a new publication: later, jobs are added from its page
-  const [type, setType] = useState<PublicationType>('job')
-  const [role, setRole] = useState('')
-  const jobRole = publication === null && type === 'job' ? role.trim() : null
+  // The job of a new publication. Later, jobs are added from the publication's page.
+  const withJob = isNew && type === 'job'
+  const [job, setJob] = useState(EMPTY_JOB_FORM)
+  const [stage, setStage] = useState<JobStage | ''>('')
+  const [stageDate, setStageDate] = useState(getToday)
+  const [showMore, setShowMore] = useState(false)
+  const [showInvalidUrls, setShowInvalidUrls] = useState(false)
+  const changeJob = (changes: Partial<JobFormValues>) => {
+    setJob((current) => ({ ...current, ...changes }))
+  }
 
-  // The contact is the publisher until the user picks someone else
+  // The contact and the publisher are the same person until the user picks someone else for the second
   const changePublisher = (next: Publisher | null) => {
-    if (contact === null || contact.id === publisher?.id) {
+    if (type !== 'contact' && (contact === null || contact.id === publisher?.id)) {
       setContact(next !== null && next.id !== null ? next : null)
     }
     setPublisher(next)
+  }
+  const changeContact = (next: PickedItem | null) => {
+    if (type === 'contact' && (publisher === null || publisher.id === contact?.id)) {
+      setPublisher(next)
+    }
+    setContact(next)
   }
 
   const platformItems = platforms.state.status === 'ready' ? platforms.state.items : [platform]
   const platformLabels = Object.fromEntries(platformItems.map(({ id, name }) => [id, name]))
 
+  // Only what makes the type useful is required
+  const canSave =
+    !isNew ||
+    {
+      job: job.role.trim() !== '' && (stage === '' || stageDate !== ''),
+      contact: contact !== null,
+      other: text.trim() !== '' || url.trim() !== '',
+    }[type]
+
   const handleSubmit = async () => {
-    const typedUrl = url.trim()
-    const normalizedUrl = typedUrl ? normalizeUrl(typedUrl) : null
-    if (typedUrl && !normalizedUrl) {
-      setUrlInvalid(true)
+    const source = readSource(text, url)
+    const applyUrlOk = !withJob || isValidOptionalUrl(job.applyUrl)
+    setUrlInvalid(!source)
+    setShowInvalidUrls(!applyUrlOk)
+    if (!applyUrlOk) setShowMore(true)
+    if (!source || !applyUrlOk) return false
+
+    const alreadySaved = findSaved?.(source.url, source.text)
+    if (alreadySaved) {
+      setSaved(alreadySaved)
       return false
     }
+
     await onSave({
+      type,
       platformId: Number(platformId),
-      url: normalizedUrl,
-      text: text.trim() || null,
+      ...source,
       ...toPublisherInput(publisher),
       publishedDate: publishedDate || null,
       contactId: contact?.id ?? null,
       notRelevant: publication?.notRelevant ?? false,
-      jobRole,
+      closed: publication?.closed ?? false,
+      job: withJob
+        ? {
+            ...toJobInput({ ...job, contact }),
+            firstEvent: stage ? { type: stage, date: stageDate, note: null } : null,
+          }
+        : null,
     })
     return true
   }
 
+  const publisherField = (
+    <PublisherField
+      value={publisher}
+      contacts={contacts.state}
+      onChange={changePublisher}
+      onAddContact={(name) => setNewItem({ field: 'publisher', name })}
+    />
+  )
+  const contactField = (
+    <PickerField
+      label={isNew && type === 'contact' ? 'איש קשר *' : 'איש קשר'}
+      value={contact}
+      items={contacts.state}
+      addLabel="הוספת איש קשר"
+      loadErrorText="לא הצלחנו לטעון את אנשי הקשר"
+      allowSameName
+      getDetail={(item) => item.companyName}
+      onChange={changeContact}
+      onAdd={(name) => setNewItem({ field: 'contact', name })}
+    />
+  )
+
   return (
     <>
       <FormDialog
-        title={publication ? 'עריכת פרסום' : 'פרסום חדש'}
-        // One of them is enough to recognize a new publication later
-        canSave={
-          publication !== null ||
-          (jobRole !== '' && (publisher !== null || text.trim() !== '' || url.trim() !== ''))
-        }
+        title={isNew ? NEW_TITLES[type] : 'עריכת פרסום'}
+        canSave={canSave}
         getErrorText={getErrorText}
         onSubmit={handleSubmit}
         onClose={onClose}
       >
+        {/* A publication with jobs is always a job */}
+        {publication?.jobs.length === 0 && <PublicationTypeField value={type} onChange={setType} />}
         <TextField
-          label="הטקסט המקורי"
+          label={isNew ? 'הדבקת טקסט או קישור' : 'הטקסט המקורי'}
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            setText(event.target.value)
+            setSaved(null)
+          }}
           multiline
           minRows={3}
           maxRows={8}
           autoFocus
           slotProps={{ htmlInput: { dir: 'auto', maxLength: 10000 } }}
         />
-        {publication === null && (
-          <PublicationTypeField
-            type={type}
-            role={role}
-            onTypeChange={setType}
-            onRoleChange={setRole}
-          />
+        {withJob && (
+          <>
+            <TextField
+              label="תפקיד"
+              required
+              value={job.role}
+              onChange={(event) => changeJob({ role: event.target.value })}
+              slotProps={{ htmlInput: { dir: 'auto', maxLength: 200 } }}
+            />
+            <PickerField
+              label="חברה"
+              value={job.company}
+              items={companies.state}
+              addLabel="הוספת חברה"
+              loadErrorText="לא הצלחנו לטעון את החברות"
+              onChange={(company) => changeJob({ company })}
+              onAdd={(name) => setNewItem({ field: 'company', name })}
+            />
+          </>
         )}
+        {type === 'contact' && contactField}
+        {publisherField}
+        {(type === 'job' || (type === 'other' && !isNew)) && contactField}
         <TextField
           label="קישור"
           value={url}
           onChange={(event) => {
             setUrl(event.target.value)
             setUrlInvalid(false)
+            setSaved(null)
           }}
           error={urlInvalid}
           helperText={urlInvalid ? 'הקישור לא תקין' : undefined}
           slotProps={{ htmlInput: { dir: 'ltr', inputMode: 'url', maxLength: 1900 } }}
-        />
-        <PublisherField
-          value={publisher}
-          contacts={contacts.state}
-          onChange={changePublisher}
-          onAddContact={(name) => setNewContact({ field: 'publisher', name })}
         />
         <TextField
           label="תאריך פרסום"
@@ -142,18 +239,7 @@ export function PublicationFormDialog({
           onChange={(event) => setPublishedDate(event.target.value)}
           slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2999-12-31' } }}
         />
-        <PickerField
-          label="איש קשר"
-          value={contact}
-          items={contacts.state}
-          addLabel="הוספת איש קשר"
-          loadErrorText="לא הצלחנו לטעון את אנשי הקשר"
-          allowSameName
-          getDetail={(item) => item.companyName}
-          onChange={setContact}
-          onAdd={(name) => setNewContact({ field: 'contact', name })}
-        />
-        {publication && (
+        {!isNew && (
           <SelectField
             label="פלטפורמה"
             value={platformId}
@@ -161,18 +247,71 @@ export function PublicationFormDialog({
             onChange={setPlatformId}
           />
         )}
+        {withJob && (
+          <Button
+            onClick={() => setShowMore(!showMore)}
+            aria-expanded={showMore}
+            sx={{ alignSelf: 'flex-start' }}
+          >
+            {showMore ? 'פחות פרטים' : 'עוד פרטים'}
+          </Button>
+        )}
+        {withJob && (
+          <Collapse in={showMore} unmountOnExit>
+            <Stack spacing={2} sx={{ pt: 1 }}>
+              <JobStageFields
+                stage={stage}
+                date={stageDate}
+                onStageChange={setStage}
+                onDateChange={setStageDate}
+              />
+              <TextField
+                label="תאריך לחזרה"
+                type="date"
+                value={job.followUpDate}
+                onChange={(event) => changeJob({ followUpDate: event.target.value })}
+                slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2999-12-31' } }}
+              />
+              <JobMoreFields
+                values={job}
+                withPublication
+                showInvalidUrl={showInvalidUrls}
+                onChange={changeJob}
+              />
+            </Stack>
+          </Collapse>
+        )}
+        {saved && (
+          <Alert severity="info">
+            הפרסום הזה{' '}
+            <Link component={RouterLink} to={`/publications/${saved.id}`}>
+              כבר שמור כאן
+            </Link>
+            . משרה נוספת מוסיפים מהעמוד שלו.
+          </Alert>
+        )}
       </FormDialog>
       {/* Outside the form, because React passes a submit in a dialog up to the form around it */}
-      {newContact && (
+      {newItem?.field === 'company' && (
+        <CompanyFormDialog
+          company={null}
+          initialName={newItem.name}
+          onSave={async (input) => changeJob({ company: await companies.add(input) })}
+          onClose={closeNewItem}
+        />
+      )}
+      {newItem && newItem.field !== 'company' && (
         <ContactFormDialog
           contact={null}
-          initialName={newContact.name}
+          initialName={newItem.name}
           onSave={async (input) => {
             const added = await contacts.add(input)
-            if (newContact.field === 'publisher') changePublisher(added)
-            else setContact(added)
+            if (newItem.field === 'publisher') changePublisher(added)
+            else changeContact(added)
+            // The contact's form can add a company too
+            void companies.refresh()
           }}
-          onClose={() => setNewContact(null)}
+          onClose={closeNewItem}
         />
       )}
     </>

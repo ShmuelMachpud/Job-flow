@@ -8,7 +8,8 @@ import {
   listPublications,
   removePublication,
 } from "../service/publications.service.js";
-import { parseNewPublicationInput, parsePublicationInput } from "../utils/publicationInput.js";
+import { parseNewPublicationInput } from "../utils/newPublicationInput.js";
+import { parsePublicationInput } from "../utils/publicationInput.js";
 
 export const getPublications: RequestHandler = async (_req, res) => {
   const publications = await listPublications(getAuthenticatedUser(res).id);

@@ -65,13 +65,13 @@ several jobs, or only to a contact. All of these need a signed-in user.
 
 | Endpoint | What it does |
 | --- | --- |
-| `GET`, `POST /api/publications` and `GET`, `PUT`, `DELETE /api/publications/:id` | Publications. Only `platformId` is required. Optional: `url`, `text`, `publishedByContactId` or `publishedBy`, `publishedDate`, `contactId`, `notRelevant`. `PUT` replaces all of them. `POST` also takes a `jobRole`, and then adds a job with that role from the publication. Deleting answers 409 when the publication has jobs |
+| `GET`, `POST /api/publications` and `GET`, `PUT`, `DELETE /api/publications/:id` | Publications. Only `platformId` is required. Optional: `url`, `text`, `publishedByContactId` or `publishedBy`, `publishedDate`, `contactId`, `notRelevant`, `closed`, `type` (`job`, `contact` or `other`, and `job` when missing). `PUT` replaces all of them. `POST` also takes a `job`, with the same fields as `POST /api/jobs`, and adds it from the publication. Deleting answers 409 when the publication has jobs |
 
 The publisher is a contact, or a name for a page or a group. With `publishedByContactId`, `publishedBy` is ignored in the
 request and is the contact's name in the answer.
 
 The answer also has the publication's `jobs`, its `contacts` (the publisher, its own and those of its jobs) and a read-only `status`:
-`not_relevant` when the user marked it, `closed` when all its jobs are closed, `in_progress` after the user was in touch
+`not_relevant` when the user marked it, `closed` when all its jobs are closed or the user closed one that has no jobs, `in_progress` after the user was in touch
 with someone about it, and otherwise `new`.
 
 ## Companies, contacts and history

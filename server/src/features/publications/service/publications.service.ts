@@ -3,9 +3,11 @@ import { isForeignKeyViolation } from "../../../shared/db/dbErrors.js";
 import { HttpError } from "../../../shared/errors/httpError.js";
 import { isOwnContact } from "../../contacts/service/contacts.service.js";
 import { findJobs, insertJob } from "../../jobs/dal/jobs.dal.js";
+import { checkJobLinks } from "../../jobs/helpers/checkJobLinks.js";
 import type { Job } from "../../jobs/types/jobs.types.js";
-import { parseJobInput } from "../../jobs/utils/jobInput.js";
+import { toPublishedJob } from "../../jobs/utils/publishedJob.js";
 import { isOwnPlatform } from "../../platforms/service/platforms.service.js";
+import { insertJobEvent } from "../../timeline/dal/timeline.dal.js";
 import {
   completeMatchingPublication,
   deletePublication,
@@ -43,14 +45,15 @@ export async function isOwnPublication(userId: number, id: number): Promise<bool
 
 export async function addPublication(
   userId: number,
-  { jobRole, ...input }: NewPublicationInput,
+  { job, ...input }: NewPublicationInput,
 ): Promise<Publication> {
   await checkLinks(userId, input);
+  if (job) await checkJobLinks(userId, job.input);
   const id = await withTransaction(async (client) => {
     const publicationId = await insertPublication(userId, input, client);
-    if (jobRole !== null) {
-      const { contactId } = input;
-      await insertJob(client, userId, parseJobInput({ role: jobRole, publicationId, contactId }));
+    if (job) {
+      const jobId = await insertJob(client, userId, toPublishedJob(job.input, publicationId));
+      if (job.firstEvent) await insertJobEvent(userId, jobId, job.firstEvent, client);
     }
     return publicationId;
   });
@@ -68,7 +71,14 @@ export async function savePublicationSource(
     (await completeMatchingPublication(userId, source, db)) ??
     (await insertPublication(
       userId,
-      { ...source, publishedByContactId: null, contactId: null, notRelevant: false },
+      {
+        ...source,
+        type: "job",
+        publishedByContactId: null,
+        contactId: null,
+        notRelevant: false,
+        closed: false,
+      },
       db,
     ))
   );
@@ -115,7 +125,13 @@ function toPublication(
   const contacts = [...contactIds]
     .map((id) => (id === null ? undefined : contactsById.get(id)))
     .filter((contact) => contact !== undefined);
-  return { ...row, status: getPublicationStatus(row, jobs, contacts), jobs, contacts };
+  return {
+    ...row,
+    type: jobs.length > 0 ? "job" : row.type,
+    status: getPublicationStatus(row, jobs, contacts),
+    jobs,
+    contacts,
+  };
 }
 
 // The foreign keys alone would accept another user's platform or contact.

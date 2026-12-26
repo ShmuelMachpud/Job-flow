@@ -37,11 +37,14 @@ export function PublicationPage() {
 
   const publication = state.status === 'ready' ? state.publication : null
 
-  const toggleNotRelevant = async (current: Publication) => {
+  const mark = async (
+    current: Publication,
+    changes: Partial<Pick<Publication, 'notRelevant' | 'closed'>>,
+  ) => {
     setMarking(true)
     setMarkError(null)
     try {
-      await edit(current.id, { ...current, notRelevant: !current.notRelevant })
+      await edit(current.id, { ...current, ...changes })
     } catch (err) {
       console.error(err)
       setMarkError(getErrorText(err, 'השמירה נכשלה. אפשר לנסות שוב.'))
@@ -126,17 +129,29 @@ export function PublicationPage() {
           <LongText title="הטקסט המקורי" text={publication.text} />
 
           {markError && <Alert severity="error">{markError}</Alert>}
-          <Button
-            onClick={() => void toggleNotRelevant(publication)}
-            disabled={marking}
-            sx={{ alignSelf: 'flex-start' }}
-          >
-            {publication.notRelevant ? 'ביטול הסימון "לא רלוונטי"' : 'סימון כלא רלוונטי'}
-          </Button>
+          <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
+            {/* Jobs close the publication by themselves */}
+            {publication.jobs.length === 0 && !publication.notRelevant && (
+              <Button
+                variant="outlined"
+                onClick={() => void mark(publication, { closed: !publication.closed })}
+                disabled={marking}
+              >
+                {publication.closed ? 'פתיחה מחדש' : 'סימון כסגור'}
+              </Button>
+            )}
+            <Button
+              onClick={() => void mark(publication, { notRelevant: !publication.notRelevant })}
+              disabled={marking}
+            >
+              {publication.notRelevant ? 'ביטול הסימון "לא רלוונטי"' : 'סימון כלא רלוונטי'}
+            </Button>
+          </Stack>
 
           {dialog === 'edit' && (
             <PublicationFormDialog
               publication={publication}
+              initialType={publication.type}
               platform={{ id: publication.platformId, name: publication.platformName }}
               onSave={(input) => edit(publication.id, input)}
               onClose={closeDialog}

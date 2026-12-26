@@ -16,12 +16,12 @@ import { PublicationLinks } from './PublicationLinks.tsx'
 
 interface PublicationCardProps {
   publication: Publication
-  // Offers to add a job while there is none
+  // Offers to add a job when there is none, unless the publication is something else
   onAddJob?: () => void
 }
 
 export function PublicationCard({ publication, onAddJob }: PublicationCardProps) {
-  const { id, text, publishedDate, jobs, contacts } = publication
+  const { id, type, text, publishedDate, jobs, contacts } = publication
   const title = getPublicationTitle(publication)
 
   return (
@@ -68,7 +68,7 @@ export function PublicationCard({ publication, onAddJob }: PublicationCardProps)
           <PublicationLinks publication={publication} />
         </>
       )}
-      {onAddJob && jobs.length === 0 && !publication.notRelevant && (
+      {onAddJob && jobs.length === 0 && type !== 'other' && !publication.notRelevant && (
         <Button variant="outlined" startIcon={<AddIcon />} onClick={onAddJob} sx={{ mt: 2 }}>
           הוספת משרה
         </Button>
