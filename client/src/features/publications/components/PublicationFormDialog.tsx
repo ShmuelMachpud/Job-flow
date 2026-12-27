@@ -304,7 +304,7 @@ export function PublicationFormDialog({
         <CompanyFormDialog
           company={null}
           initialName={newItem.name}
-          initialType={newItem.field === 'viaCompany' ? 'agency' : 'employer'}
+          initialType={newItem.field === 'viaCompany' ? 'recruiter' : 'employer'}
           onSave={async (input) => changeJob({ [newItem.field]: await companies.add(input) })}
           onClose={closeNewItem}
         />

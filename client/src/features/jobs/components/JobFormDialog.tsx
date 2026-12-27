@@ -170,7 +170,7 @@ export function JobFormDialog({
         <CompanyFormDialog
           company={null}
           initialName={newItem.name}
-          initialType={newItem.type === 'viaCompany' ? 'agency' : 'employer'}
+          initialType={newItem.type === 'viaCompany' ? 'recruiter' : 'employer'}
           onSave={async (input) => change({ [newItem.type]: await companies.add(input) })}
           onClose={closeNewItem}
         />
