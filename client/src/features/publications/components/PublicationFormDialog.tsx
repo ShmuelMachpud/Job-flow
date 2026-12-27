@@ -129,7 +129,6 @@ export function PublicationFormDialog({
     const submissionOk = !withJob || isValidSubmission(job.submission)
     setUrlInvalid(!source)
     setShowInvalidSubmission(!submissionOk)
-    if (!submissionOk) setShowMore(true)
     if (!source || !submissionOk) return false
 
     const alreadySaved = findSaved?.(source.url, source.text)
@@ -178,6 +177,44 @@ export function PublicationFormDialog({
       onAdd={(name) => setNewItem({ field: 'contact', name })}
     />
   )
+  const linkField = (
+    <TextField
+      label="קישור"
+      value={url}
+      onChange={(event) => {
+        setUrl(event.target.value)
+        setUrlInvalid(false)
+        setSaved(null)
+      }}
+      error={urlInvalid}
+      helperText={urlInvalid ? 'הקישור לא תקין' : undefined}
+      slotProps={{ htmlInput: { dir: 'ltr', inputMode: 'url', maxLength: 1900 } }}
+    />
+  )
+  const textField = (
+    <TextField
+      label={isNew && type !== 'job' ? 'הדבקת טקסט או קישור' : 'טקסט הפרסום'}
+      value={text}
+      onChange={(event) => {
+        setText(event.target.value)
+        setSaved(null)
+      }}
+      multiline
+      minRows={3}
+      maxRows={8}
+      autoFocus={!withJob}
+      slotProps={{ htmlInput: { dir: 'auto', maxLength: 10000 } }}
+    />
+  )
+  const dateField = (
+    <TextField
+      label="תאריך פרסום"
+      type="date"
+      value={publishedDate}
+      onChange={(event) => setPublishedDate(event.target.value)}
+      slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2999-12-31' } }}
+    />
+  )
 
   return (
     <>
@@ -190,58 +227,39 @@ export function PublicationFormDialog({
       >
         {/* A publication with jobs is always a job */}
         {publication?.jobs.length === 0 && <PublicationTypeField value={type} onChange={setType} />}
-        <TextField
-          label={isNew ? 'הדבקת טקסט או קישור' : 'הטקסט המקורי'}
-          value={text}
-          onChange={(event) => {
-            setText(event.target.value)
-            setSaved(null)
-          }}
-          multiline
-          minRows={3}
-          maxRows={8}
-          autoFocus
-          slotProps={{ htmlInput: { dir: 'auto', maxLength: 10000 } }}
-        />
         {withJob && (
-          <>
-            <TextField
-              label="תפקיד"
-              required
-              value={job.role}
-              onChange={(event) => changeJob({ role: event.target.value })}
-              slotProps={{ htmlInput: { dir: 'auto', maxLength: 200 } }}
-            />
-            <JobCompanyFields
-              values={job}
-              companies={companies.state}
-              onChange={changeJob}
-              onAdd={(field, name) => setNewItem({ field, name })}
-            />
-          </>
+          <TextField
+            label="תפקיד"
+            required
+            autoFocus
+            value={job.role}
+            onChange={(event) => changeJob({ role: event.target.value })}
+            slotProps={{ htmlInput: { dir: 'auto', maxLength: 200 } }}
+          />
+        )}
+        {type === 'job' && linkField}
+        {textField}
+        {withJob && (
+          <JobCompanyFields
+            values={job}
+            companies={companies.state}
+            onChange={changeJob}
+            onAdd={(field, name) => setNewItem({ field, name })}
+          />
         )}
         {type === 'contact' && contactField}
         {publisherField}
         {(type === 'job' || (type === 'other' && !isNew)) && contactField}
-        <TextField
-          label="קישור"
-          value={url}
-          onChange={(event) => {
-            setUrl(event.target.value)
-            setUrlInvalid(false)
-            setSaved(null)
-          }}
-          error={urlInvalid}
-          helperText={urlInvalid ? 'הקישור לא תקין' : undefined}
-          slotProps={{ htmlInput: { dir: 'ltr', inputMode: 'url', maxLength: 1900 } }}
-        />
-        <TextField
-          label="תאריך פרסום"
-          type="date"
-          value={publishedDate}
-          onChange={(event) => setPublishedDate(event.target.value)}
-          slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2999-12-31' } }}
-        />
+        {type !== 'job' && linkField}
+        {withJob && (
+          <SubmissionFields
+            label="איך מגישים"
+            values={job.submission}
+            showInvalid={showInvalidSubmission}
+            onChange={(submission) => changeJob({ submission })}
+          />
+        )}
+        {!withJob && dateField}
         {!isNew && (
           <SelectField
             label="פלטפורמה"
@@ -262,12 +280,6 @@ export function PublicationFormDialog({
         {withJob && (
           <Collapse in={showMore} unmountOnExit>
             <Stack spacing={2} sx={{ pt: 1 }}>
-              <SubmissionFields
-                label="איך מגישים"
-                values={job.submission}
-                showInvalid={showInvalidSubmission}
-                onChange={(submission) => changeJob({ submission })}
-              />
               <JobStageFields
                 stage={stage}
                 date={stageDate}
@@ -281,6 +293,7 @@ export function PublicationFormDialog({
                 onChange={(event) => changeJob({ followUpDate: event.target.value })}
                 slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2999-12-31' } }}
               />
+              {dateField}
               <JobMoreFields
                 values={job}
                 withPublication
