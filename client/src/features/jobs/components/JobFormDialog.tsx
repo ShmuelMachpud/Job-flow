@@ -5,7 +5,6 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import { FormDialog } from '../../../shared/components/FormDialog.tsx'
 import { PickerField } from '../../../shared/components/PickerField.tsx'
-import { SelectField } from '../../../shared/components/SelectField.tsx'
 import { getToday } from '../../../shared/utils/date.ts'
 import { CompanyFormDialog } from '../../companies/components/CompanyFormDialog.tsx'
 import { useCompanies } from '../../companies/hooks/useCompanies.ts'
@@ -14,14 +13,11 @@ import { useContacts } from '../../contacts/hooks/useContacts.ts'
 import { PlatformFormDialog } from '../../platforms/components/PlatformFormDialog.tsx'
 import { usePlatforms } from '../../platforms/hooks/usePlatforms.ts'
 import type { JobStage } from '../../timeline/types/timeline.types.ts'
-import { JOB_STAGE_LABELS } from '../../timeline/utils/eventLabels.ts'
 import type { NewJobInput } from '../types/jobs.types.ts'
 import { getErrorText } from '../utils/jobErrors.ts'
 import { isValidOptionalUrl, toJobInput, type JobFormValues } from '../utils/jobForm.ts'
-import { NOT_APPLIED_LABEL } from '../utils/jobLabels.ts'
 import { JobMoreFields } from './JobMoreFields.tsx'
-
-const STAGE_OPTIONS: Record<JobStage | '', string> = { '': NOT_APPLIED_LABEL, ...JOB_STAGE_LABELS }
+import { JobStageFields } from './JobStageFields.tsx'
 
 interface JobFormDialogProps {
   title: string
@@ -133,22 +129,11 @@ export function JobFormDialog({
           </>
         )}
         {withStage && (
-          <SelectField
-            label="שלב"
-            value={stage}
-            labels={STAGE_OPTIONS}
-            showEmpty
-            onChange={setStage}
-          />
-        )}
-        {withStage && stage !== '' && (
-          <TextField
-            label="מתי זה קרה"
-            type="date"
-            value={stageDate}
-            onChange={(event) => setStageDate(event.target.value)}
-            required
-            slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2999-12-31' } }}
+          <JobStageFields
+            stage={stage}
+            date={stageDate}
+            onStageChange={setStage}
+            onDateChange={setStageDate}
           />
         )}
         <TextField
@@ -167,7 +152,12 @@ export function JobFormDialog({
         </Button>
         <Collapse in={showMore} unmountOnExit>
           <Stack spacing={2} sx={{ pt: 1 }}>
-            <JobMoreFields values={values} showInvalidUrl={showInvalidUrls} onChange={change} />
+            <JobMoreFields
+              values={values}
+              withPublication={values.publicationId !== null}
+              showInvalidUrl={showInvalidUrls}
+              onChange={change}
+            />
           </Stack>
         </Collapse>
       </FormDialog>

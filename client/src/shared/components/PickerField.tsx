@@ -30,7 +30,6 @@ interface PickerFieldProps<T extends PickedItem> {
   allowSameName?: boolean
   // Tells apart items with the same name
   getDetail?: (item: T) => string | null
-  small?: boolean
   onChange: (item: PickedItem | null) => void
   onAdd: (name: string) => void
   // Set when a name that is not one of the items can be picked too
@@ -49,7 +48,6 @@ export function PickerField<T extends PickedItem>({
   addLabel,
   loadErrorText,
   allowSameName = false,
-  small = false,
   getDetail,
   onChange,
   onAdd,
@@ -79,7 +77,6 @@ export function PickerField<T extends PickedItem>({
 
   return (
     <Autocomplete<PickerOption>
-      size={small ? 'small' : 'medium'}
       value={selected}
       inputValue={inputValue}
       onInputChange={(_event, next) => setInputValue(next)}

@@ -16,9 +16,6 @@ import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { LongText } from '../../../shared/components/LongText.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
 import { formatDate } from '../../../shared/utils/date.ts'
-import { createJob } from '../../jobs/api/jobs.api.ts'
-import { JobFormDialog } from '../../jobs/components/JobFormDialog.tsx'
-import { EMPTY_JOB_FORM } from '../../jobs/utils/jobForm.ts'
 import { deletePublication } from '../api/publications.api.ts'
 import { usePublication } from '../hooks/usePublication.ts'
 import type { Publication } from '../types/publications.types.ts'
@@ -26,6 +23,7 @@ import { getErrorText } from '../utils/publicationErrors.ts'
 import { getPublicationTitle } from '../utils/publicationLabels.ts'
 import { PublicationChips } from './PublicationChips.tsx'
 import { PublicationFormDialog } from './PublicationFormDialog.tsx'
+import { PublicationJobDialog } from './PublicationJobDialog.tsx'
 import { PublicationLinks } from './PublicationLinks.tsx'
 
 export function PublicationPage() {
@@ -39,11 +37,14 @@ export function PublicationPage() {
 
   const publication = state.status === 'ready' ? state.publication : null
 
-  const toggleNotRelevant = async (current: Publication) => {
+  const mark = async (
+    current: Publication,
+    changes: Partial<Pick<Publication, 'notRelevant' | 'closed'>>,
+  ) => {
     setMarking(true)
     setMarkError(null)
     try {
-      await edit(current.id, { ...current, notRelevant: !current.notRelevant })
+      await edit(current.id, { ...current, ...changes })
     } catch (err) {
       console.error(err)
       setMarkError(getErrorText(err, 'השמירה נכשלה. אפשר לנסות שוב.'))
@@ -128,36 +129,38 @@ export function PublicationPage() {
           <LongText title="הטקסט המקורי" text={publication.text} />
 
           {markError && <Alert severity="error">{markError}</Alert>}
-          <Button
-            onClick={() => void toggleNotRelevant(publication)}
-            disabled={marking}
-            sx={{ alignSelf: 'flex-start' }}
-          >
-            {publication.notRelevant ? 'ביטול הסימון "לא רלוונטי"' : 'סימון כלא רלוונטי'}
-          </Button>
+          <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
+            {/* Jobs close the publication by themselves */}
+            {publication.jobs.length === 0 && !publication.notRelevant && (
+              <Button
+                variant="outlined"
+                onClick={() => void mark(publication, { closed: !publication.closed })}
+                disabled={marking}
+              >
+                {publication.closed ? 'פתיחה מחדש' : 'סימון כסגור'}
+              </Button>
+            )}
+            <Button
+              onClick={() => void mark(publication, { notRelevant: !publication.notRelevant })}
+              disabled={marking}
+            >
+              {publication.notRelevant ? 'ביטול הסימון "לא רלוונטי"' : 'סימון כלא רלוונטי'}
+            </Button>
+          </Stack>
 
           {dialog === 'edit' && (
             <PublicationFormDialog
               publication={publication}
+              initialType={publication.type}
               platform={{ id: publication.platformId, name: publication.platformName }}
               onSave={(input) => edit(publication.id, input)}
               onClose={closeDialog}
             />
           )}
           {dialog === 'job' && (
-            <JobFormDialog
-              title="משרה מהפרסום"
-              initialValues={{
-                ...EMPTY_JOB_FORM,
-                publicationId: publication.id,
-                contact:
-                  publication.contacts.find(({ id }) => id === publication.contactId) ?? null,
-              }}
-              withStage
-              onSave={async (input) => {
-                await createJob(input)
-                await refresh()
-              }}
+            <PublicationJobDialog
+              publication={publication}
+              onSaved={refresh}
               onClose={closeDialog}
             />
           )}

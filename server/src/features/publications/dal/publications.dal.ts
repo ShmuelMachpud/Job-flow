@@ -13,7 +13,8 @@ const SELECT_PUBLICATION = `
   SELECT pu.id, pu.platform_id AS "platformId", p.name AS "platformName", pu.url, pu.text,
          pu.published_by_contact_id AS "publishedByContactId",
          COALESCE(pc.name, pu.published_by) AS "publishedBy", to_char(pu.published_date, 'YYYY-MM-DD') AS "publishedDate",
-         pu.contact_id AS "contactId", pu.not_relevant AS "notRelevant"
+         pu.contact_id AS "contactId", pu.not_relevant AS "notRelevant",
+         pu.type, pu.closed
   FROM publications pu
   JOIN platforms p ON p.id = pu.platform_id
   LEFT JOIN contacts pc ON pc.id = pu.published_by_contact_id`;
@@ -64,8 +65,8 @@ export async function insertPublication(
 ): Promise<number> {
   const { rows } = await db.query<{ id: number }>(
     `INSERT INTO publications (user_id, platform_id, url, text, published_by, published_date, contact_id,
-                               not_relevant, published_by_contact_id)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                               not_relevant, published_by_contact_id, type, closed)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
      RETURNING id`,
     [userId, ...toColumnValues(input)],
   );
@@ -114,7 +115,8 @@ export async function updatePublication(
   const { rowCount } = await pool.query(
     `UPDATE publications
      SET platform_id = $3, url = $4, text = $5, published_by = $6, published_date = $7, contact_id = $8,
-         not_relevant = $9, published_by_contact_id = $10, updated_at = now()
+         not_relevant = $9, published_by_contact_id = $10,
+         type = $11, closed = $12, updated_at = now()
      WHERE user_id = $1 AND id = $2`,
     [userId, id, ...toColumnValues(input)],
   );
@@ -140,5 +142,7 @@ function toColumnValues(input: PublicationInput): unknown[] {
     input.contactId,
     input.notRelevant,
     input.publishedByContactId,
+    input.type,
+    input.closed,
   ];
 }

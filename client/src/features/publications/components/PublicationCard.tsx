@@ -1,4 +1,6 @@
+import AddIcon from '@mui/icons-material/Add'
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import Divider from '@mui/material/Divider'
 import Link from '@mui/material/Link'
 import Paper from '@mui/material/Paper'
@@ -12,8 +14,14 @@ import { getPublicationTitle } from '../utils/publicationLabels.ts'
 import { PublicationChips } from './PublicationChips.tsx'
 import { PublicationLinks } from './PublicationLinks.tsx'
 
-export function PublicationCard({ publication }: { publication: Publication }) {
-  const { id, text, publishedDate, jobs, contacts } = publication
+interface PublicationCardProps {
+  publication: Publication
+  // Offers to add a job when there is none, unless the publication is something else
+  onAddJob?: () => void
+}
+
+export function PublicationCard({ publication, onAddJob }: PublicationCardProps) {
+  const { id, type, text, publishedDate, jobs, contacts } = publication
   const title = getPublicationTitle(publication)
 
   return (
@@ -59,6 +67,11 @@ export function PublicationCard({ publication }: { publication: Publication }) {
           <Divider sx={{ my: 2 }} />
           <PublicationLinks publication={publication} />
         </>
+      )}
+      {onAddJob && jobs.length === 0 && type !== 'other' && !publication.notRelevant && (
+        <Button variant="outlined" startIcon={<AddIcon />} onClick={onAddJob} sx={{ mt: 2 }}>
+          הוספת משרה
+        </Button>
       )}
     </Paper>
   )

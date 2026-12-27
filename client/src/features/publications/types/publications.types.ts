@@ -1,10 +1,16 @@
 import type { PickedItem, PickedName } from '../../../shared/components/PickerField.tsx'
+import type { NewJobInput } from '../../jobs/types/jobs.types.ts'
 import type { EventType, JobStage } from '../../timeline/types/timeline.types.ts'
 
 // A contact, or only a name for a page or a group
 export type Publisher = PickedItem | PickedName
 
+// "other" is something else worth keeping, such as an event or a group
+export type PublicationType = 'job' | 'contact' | 'other'
+
 export interface PublicationInput {
+  // A publication that has jobs is always a job
+  type: PublicationType
   platformId: number
   url: string | null
   text: string | null
@@ -16,6 +22,13 @@ export interface PublicationInput {
   publishedDate: string | null
   contactId: number | null
   notRelevant: boolean
+  // Closed by hand. Has no effect when there are jobs, which close it by themselves.
+  closed: boolean
+}
+
+export interface NewPublicationInput extends PublicationInput {
+  // Added together with the publication
+  job: NewJobInput | null
 }
 
 export interface PublicationJob {
@@ -44,5 +57,3 @@ export interface Publication extends PublicationInput {
   // The publisher, the publication's own contact and the contacts of its jobs
   contacts: PublicationContact[]
 }
-
-export type PublicationType = 'job' | 'contact'

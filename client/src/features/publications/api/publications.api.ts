@@ -1,5 +1,5 @@
 import { requestDelete, requestJson } from '../../../shared/api/request.ts'
-import type { Publication, PublicationInput } from '../types/publications.types.ts'
+import type { NewPublicationInput, Publication, PublicationInput } from '../types/publications.types.ts'
 
 const BASE_URL = '/api/publications'
 
@@ -14,7 +14,7 @@ export async function fetchPublication(id: string, signal?: AbortSignal): Promis
   return body.publication
 }
 
-export async function createPublication(input: PublicationInput): Promise<Publication> {
+export async function createPublication(input: NewPublicationInput): Promise<Publication> {
   const body = await requestJson<{ publication: Publication }>('POST', BASE_URL, { body: input })
   return body.publication
 }

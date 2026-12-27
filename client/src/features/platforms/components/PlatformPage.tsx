@@ -3,38 +3,41 @@ import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import Alert from '@mui/material/Alert'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Link from '@mui/material/Link'
+import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import { useNavigate, useParams } from 'react-router'
+import { AddButton } from '../../../shared/components/AddButton.tsx'
 import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
 import { EmptyState } from '../../../shared/components/EmptyState.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
-import { createJob } from '../../jobs/api/jobs.api.ts'
-import { EMPTY_JOB_FORM, toJobInput } from '../../jobs/utils/jobForm.ts'
 import { PublicationCard } from '../../publications/components/PublicationCard.tsx'
 import { PublicationFormDialog } from '../../publications/components/PublicationFormDialog.tsx'
-import { QuickAddPublication } from '../../publications/components/QuickAddPublication.tsx'
+import { PublicationJobDialog } from '../../publications/components/PublicationJobDialog.tsx'
+import { PublicationTypeDialog } from '../../publications/components/PublicationTypeDialog.tsx'
 import { usePublications } from '../../publications/hooks/usePublications.ts'
-import type { PublicationStatus, PublicationType } from '../../publications/types/publications.types.ts'
+import type {
+  Publication,
+  PublicationStatus,
+  PublicationType,
+} from '../../publications/types/publications.types.ts'
 import {
-  getPublicationType,
+  PUBLICATION_TYPES,
   STATUS_LABELS,
   TYPE_LABELS,
 } from '../../publications/utils/publicationLabels.ts'
-import { toPublisherInput } from '../../publications/utils/publisher.ts'
-import type { QuickAddInput } from '../../publications/utils/quickAdd.ts'
 import { usePlatforms } from '../hooks/usePlatforms.ts'
 import { getDeleteErrorText, getErrorText } from '../utils/platformErrors.ts'
 import { PlatformFormDialog } from './PlatformFormDialog.tsx'
 
 const STATUSES = Object.keys(STATUS_LABELS) as PublicationStatus[]
-const TYPES = Object.keys(TYPE_LABELS) as PublicationType[]
 
 export function PlatformPage() {
   const { id = '' } = useParams()
@@ -43,8 +46,16 @@ export function PlatformPage() {
   const publications = usePublications()
   const [status, setStatus] = useState<PublicationStatus | 'all'>('all')
   const [type, setType] = useState<PublicationType | 'all'>('all')
-  const [dialog, setDialog] = useState<'add' | 'edit' | 'delete' | null>(null)
+  const [dialog, setDialog] = useState<'type' | 'edit' | 'delete' | null>(null)
   const closeDialog = () => setDialog(null)
+  // The type of the publication that is being added
+  const [newType, setNewType] = useState<PublicationType | null>(null)
+  const startAdding = (chosen: PublicationType) => {
+    closeDialog()
+    setNewType(chosen)
+  }
+  // The publication to add a job from
+  const [jobSource, setJobSource] = useState<Publication | null>(null)
 
   const states = [platforms.state, publications.state]
   const failed = states.find((state) => state.status === 'error')
@@ -58,45 +69,14 @@ export function PlatformPage() {
     publications.state.status === 'ready' && platform
       ? publications.state.items.filter(({ platformId }) => platformId === platform.id)
       : []
-  // The type matters only when there is more than one
-  const hasBothTypes = TYPES.every((item) => all.some((other) => getPublicationType(other) === item))
+  const types = PUBLICATION_TYPES.filter((item) => all.some((other) => other.type === item))
   const ofType = all.filter(
-    (item) => !hasBothTypes || type === 'all' || getPublicationType(item) === type,
+    // A type that is no longer in the list filters nothing
+    (item) => type === 'all' || !types.includes(type) || item.type === type,
   )
   const shown = ofType.filter((item) => status === 'all' || item.status === status)
 
-  const findSaved = ({ url, text }: QuickAddInput) =>
-    all.find((item) => (url && item.url === url) || (text && item.text === text))
-
-  const quickAdd = async (input: QuickAddInput, platformId: number) => {
-    const { url, text, publisher, role } = input
-    const contactId = publisher?.id ?? null
-    // Saved already when only its job is new, or when adding the job failed the last time
-    const publication =
-      findSaved(input) ??
-      (await publications.add({
-        platformId,
-        url,
-        text,
-        ...toPublisherInput(publisher),
-        publishedDate: null,
-        contactId,
-        notRelevant: false,
-      }))
-    if (role !== null) {
-      await createJob({
-        ...toJobInput(EMPTY_JOB_FORM),
-        role,
-        publicationId: publication.id,
-        contactId: contactId ?? publication.contactId,
-        firstEvent: null,
-      })
-      await publications.refresh()
-    }
-    // So that the new publication is not filtered out
-    setStatus('all')
-    setType('all')
-  }
+  const addButton = <AddButton label="הוספת פרסום" onClick={() => setDialog('type')} />
 
   return (
     <Page
@@ -163,59 +143,73 @@ export function PlatformPage() {
 
       {loaded && !platform && <Alert severity="error">הפלטפורמה לא קיימת.</Alert>}
 
-      {loaded && platform && (
-        <QuickAddPublication
-          isSaved={(input) => findSaved(input) !== undefined}
-          onSave={(input) => quickAdd(input, platform.id)}
-          onOpenFullForm={() => setDialog('add')}
-        />
-      )}
-
       {loaded && platform && all.length === 0 && (
         <EmptyState
           icon={<ArticleOutlinedIcon />}
           title="עוד אין כאן פרסומים"
           text="שומרים כאן כל פוסט, מודעה או הודעה שמצאת, ומוסיפים להם משרות ואנשי קשר."
+          action={addButton}
         />
       )}
 
       {all.length > 0 && (
         <>
-          {hasBothTypes && (
-            <ToggleButtonGroup
-              exclusive
-              size="small"
-              aria-label="סוג הפרסום"
-              value={type}
-              // null when the chosen button is clicked again
-              onChange={(_event, value: PublicationType | 'all' | null) => setType(value ?? 'all')}
-            >
-              <ToggleButton value="all">כל הסוגים</ToggleButton>
-              {TYPES.map((item) => (
-                <ToggleButton key={item} value={item}>
-                  {TYPE_LABELS[item]}
-                </ToggleButton>
-              ))}
-            </ToggleButtonGroup>
-          )}
+          <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 2 }}>
+            {types.length > 1 && (
+              <ToggleButtonGroup
+                exclusive
+                size="small"
+                aria-label="סוג הפרסום"
+                value={type !== 'all' && types.includes(type) ? type : 'all'}
+                // null when the chosen button is clicked again
+                onChange={(_event, value: PublicationType | 'all' | null) => setType(value ?? 'all')}
+              >
+                <ToggleButton value="all">כל הסוגים</ToggleButton>
+                {types.map((item) => (
+                  <ToggleButton key={item} value={item}>
+                    {TYPE_LABELS[item]}
+                  </ToggleButton>
+                ))}
+              </ToggleButtonGroup>
+            )}
+            <Box sx={{ marginInlineStart: 'auto' }}>{addButton}</Box>
+          </Stack>
           {shown.length === 0 && (
             <EmptyState icon={<ArticleOutlinedIcon />} title="אין פרסומים כאלה" />
           )}
           {shown.map((publication) => (
-            <PublicationCard key={publication.id} publication={publication} />
+            <PublicationCard
+              key={publication.id}
+              publication={publication}
+              onAddJob={() => setJobSource(publication)}
+            />
           ))}
         </>
       )}
 
-      {platform && dialog === 'add' && (
+      {dialog === 'type' && <PublicationTypeDialog onSelect={startAdding} onClose={closeDialog} />}
+      {platform && newType && (
         <PublicationFormDialog
           publication={null}
+          initialType={newType}
           platform={platform}
+          findSaved={(url, text) =>
+            all.find((item) => (url && item.url === url) || (text && item.text === text))
+          }
           onSave={async (input) => {
-            const publication = await publications.add(input)
-            await navigate(`/publications/${publication.id}`)
+            await publications.add(input)
+            // So that the new publication is not filtered out
+            setStatus('all')
+            setType('all')
           }}
-          onClose={closeDialog}
+          onClose={() => setNewType(null)}
+        />
+      )}
+      {jobSource && (
+        <PublicationJobDialog
+          publication={jobSource}
+          onSaved={publications.refresh}
+          onClose={() => setJobSource(null)}
         />
       )}
       {platform && dialog === 'edit' && (

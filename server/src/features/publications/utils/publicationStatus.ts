@@ -7,12 +7,12 @@ import type {
 } from "../types/publications.types.js";
 
 export function getPublicationStatus(
-  { notRelevant, publishedDate }: PublicationRow,
+  { notRelevant, closed, publishedDate }: PublicationRow,
   jobs: PublicationJob[],
   contacts: PublicationContact[],
 ): PublicationStatus {
   if (notRelevant) return "not_relevant";
-  if (jobs.length > 0 && jobs.every(isClosed)) return "closed";
+  if (jobs.length > 0 ? jobs.every(isClosed) : closed) return "closed";
 
   // Being in touch with a contact before the publication came out does not count.
   const inTouch = contacts.some(

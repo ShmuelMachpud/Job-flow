@@ -6,7 +6,6 @@ import type { Publisher } from '../types/publications.types.ts'
 interface PublisherFieldProps {
   value: Publisher | null
   contacts: CollectionState<Contact>
-  small?: boolean
   onChange: (publisher: Publisher | null) => void
   onAddContact: (name: string) => void
 }
@@ -14,7 +13,6 @@ interface PublisherFieldProps {
 export function PublisherField({
   value,
   contacts,
-  small = false,
   onChange,
   onAddContact,
 }: PublisherFieldProps) {
@@ -26,7 +24,6 @@ export function PublisherField({
       addLabel="הוספת איש קשר"
       loadErrorText="לא הצלחנו לטעון את אנשי הקשר"
       allowSameName
-      small={small}
       getDetail={(contact) => contact.companyName}
       onChange={onChange}
       onAdd={onAddContact}
