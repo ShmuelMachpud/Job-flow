@@ -4,7 +4,7 @@ import type { Task, TaskInput } from "../types/tasks.types.js";
 // Every query filters by user_id, so that a user can only reach their own tasks.
 
 const SELECT_TASK = `
-  SELECT t.id, t.title, to_char(t.due_date, 'YYYY-MM-DD') AS "dueDate",
+  SELECT t.id, t.title, to_char(t.due_date, 'YYYY-MM-DD') AS "dueDate", to_char(t.due_time, 'HH24:MI') AS "dueTime",
          t.message_text AS "messageText", t.job_id AS "jobId", t.contact_id AS "contactId",
          j.role AS "jobRole", j.contact_id AS "jobContactId", c.name AS "contactName",
          to_char(t.done_at AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM-DD') AS "doneDate"
@@ -14,7 +14,7 @@ const SELECT_TASK = `
 
 export async function findTasks(userId: number): Promise<Task[]> {
   const { rows } = await pool.query<Task>(
-    `${SELECT_TASK} WHERE t.user_id = $1 ORDER BY t.due_date, t.id`,
+    `${SELECT_TASK} WHERE t.user_id = $1 ORDER BY t.due_date, t.due_time, t.id`,
     [userId],
   );
   return rows;
@@ -31,8 +31,8 @@ export async function findTask(userId: number, id: number): Promise<Task | null>
 // Returns the new task's id.
 export async function insertTask(userId: number, input: TaskInput): Promise<number> {
   const { rows } = await pool.query<{ id: number }>(
-    `INSERT INTO tasks (user_id, title, due_date, message_text, job_id, contact_id)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO tasks (user_id, title, due_date, message_text, job_id, contact_id, due_time)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING id`,
     [userId, ...toColumnValues(input)],
   );
@@ -42,7 +42,7 @@ export async function insertTask(userId: number, input: TaskInput): Promise<numb
 export async function updateTask(userId: number, id: number, input: TaskInput): Promise<void> {
   await pool.query(
     `UPDATE tasks
-     SET title = $3, due_date = $4, message_text = $5, job_id = $6, contact_id = $7, updated_at = now()
+     SET title = $3, due_date = $4, message_text = $5, job_id = $6, contact_id = $7, due_time = $8, updated_at = now()
      WHERE user_id = $1 AND id = $2`,
     [userId, id, ...toColumnValues(input)],
   );
@@ -75,5 +75,12 @@ export async function deleteTask(userId: number, id: number): Promise<boolean> {
 
 // In the column order that insertTask and updateTask use.
 function toColumnValues(input: TaskInput): unknown[] {
-  return [input.title, input.dueDate, input.messageText, input.jobId, input.contactId];
+  return [
+    input.title,
+    input.dueDate,
+    input.messageText,
+    input.jobId,
+    input.contactId,
+    input.dueTime,
+  ];
 }

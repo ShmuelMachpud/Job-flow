@@ -8,8 +8,8 @@ import type { Job, JobInput } from "../types/jobs.types.js";
 // The stage is the last stage event. One with a future date, such as a planned interview, counts from the
 // day it was added, so that closing the job before that date still closes it. The events' dates come from
 // the user's calendar, so that day is taken in the users' time zone.
-// A message sets the stage only while there is no other stage, so that writing to someone after sending a CV
-// does not take the job back.
+// A CV that is ready and a message set the stage only while there is no other stage, so that writing to someone
+// or preparing another CV after sending one does not take the job back.
 const SELECT_JOB = `
   SELECT j.id, j.role, j.company_id AS "companyId", COALESCE(co.name, j.client_name) AS "companyName",
          j.via_company_id AS "viaCompanyId", via.name AS "viaCompanyName", j.contact_id AS "contactId", c.name AS "contactName",
@@ -21,7 +21,7 @@ const SELECT_JOB = `
                  'YYYY-MM-DD') AS "publishedDate",
          j.location, j.work_mode AS "workMode", j.employment_scope AS "employmentScope",
          j.experience_level AS "experienceLevel", j.requirements,
-         CASE WHEN pu.id IS NULL THEN j.post_text ELSE pu.text END AS "postText", j.notes,
+         CASE WHEN pu.id IS NULL THEN j.post_text ELSE pu.text END AS "postText", j.notes, j.fit,
          s.type AS stage, to_char(s.event_date, 'YYYY-MM-DD') AS "stageDate",
          (SELECT to_char(min(t.due_date), 'YYYY-MM-DD')
           FROM tasks t
@@ -37,7 +37,7 @@ const SELECT_JOB = `
     SELECT e.type, e.event_date
     FROM timeline_events e
     WHERE e.job_id = j.id AND e.type IN (${JOB_STAGES.map((stage) => `'${stage}'`).join(", ")})
-    ORDER BY e.type = 'message_sent', LEAST(e.event_date, (e.created_at AT TIME ZONE 'Asia/Jerusalem')::date) DESC, e.id DESC
+    ORDER BY e.type IN ('cv_ready', 'message_sent'), LEAST(e.event_date, (e.created_at AT TIME ZONE 'Asia/Jerusalem')::date) DESC, e.id DESC
     LIMIT 1
   ) s ON true`;
 
@@ -62,8 +62,8 @@ export async function insertJob(db: Queryable, userId: number, input: JobInput):
   const { rows } = await db.query<{ id: number }>(
     `INSERT INTO jobs (user_id, role, company_id, client_name, contact_id, publication_id, url, submit_method,
                        published_by, published_date, location, work_mode, employment_scope,
-                       experience_level, requirements, post_text, notes, via_company_id, submit_to)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+                       experience_level, requirements, post_text, notes, via_company_id, submit_to, fit)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
      RETURNING id`,
     [userId, ...toColumnValues(input)],
   );
@@ -81,7 +81,7 @@ export async function updateJob(
      SET role = $3, company_id = $4, client_name = $5, contact_id = $6, publication_id = $7, url = $8,
          submit_method = $9, published_by = $10, published_date = $11, location = $12, work_mode = $13,
          employment_scope = $14, experience_level = $15, requirements = $16, post_text = $17,
-         notes = $18, via_company_id = $19, submit_to = $20,
+         notes = $18, via_company_id = $19, submit_to = $20, fit = $21,
          updated_at = now()
      WHERE user_id = $1 AND id = $2`,
     [userId, id, ...toColumnValues(input)],
@@ -119,5 +119,6 @@ function toColumnValues(input: JobInput): unknown[] {
     input.notes,
     input.viaCompanyId,
     input.submitTo,
+    input.fit,
   ];
 }

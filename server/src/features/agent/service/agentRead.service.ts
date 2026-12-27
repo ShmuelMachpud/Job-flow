@@ -14,7 +14,7 @@ import { listContactEvents, listJobEvents } from "../../timeline/service/timelin
 import { CLOSED_JOB_STAGES } from "../../timeline/types/timeline.types.js";
 import type { AgentRecordRef } from "../types/agent.types.js";
 import { getLink } from "../utils/recordLinks.js";
-import { getToday } from "../utils/today.js";
+import { getToday } from "../../../shared/utils/today.js";
 
 const MAX_RESULTS = 20;
 const MAX_TEXT_PREVIEW = 200;
@@ -119,6 +119,7 @@ function summarizeJob({
   viaCompanyName,
   contactName,
   publicationId,
+  fit,
   stage,
   stageDate,
   nextTaskDate,
@@ -130,6 +131,7 @@ function summarizeJob({
     viaCompanyName,
     contactName,
     publicationId,
+    fit,
     stage,
     stageDate,
     nextTaskDate,

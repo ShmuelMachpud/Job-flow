@@ -7,6 +7,9 @@ export type WorkMode = (typeof WORK_MODES)[number];
 export const EMPLOYMENT_SCOPES = ["full_time", "part_time"] as const;
 export type EmploymentScope = (typeof EMPLOYMENT_SCOPES)[number];
 
+export const JOB_FITS = ["good", "borderline", "poor"] as const;
+export type JobFit = (typeof JOB_FITS)[number];
+
 // The submission is how to apply.
 export interface JobInput extends Submission {
   role: string;
@@ -33,6 +36,8 @@ export interface JobInput extends Submission {
   requirements: string | null;
   postText: string | null;
   notes: string | null;
+  // How well the job fits the user, or null when it was not assessed yet.
+  fit: JobFit | null;
 }
 
 export interface Job extends JobInput {

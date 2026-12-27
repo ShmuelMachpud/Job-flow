@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import { FormDialog } from '../../../shared/components/FormDialog.tsx'
 import { getToday } from '../../../shared/utils/date.ts'
@@ -19,6 +20,7 @@ interface TaskFormDialogProps {
 export function TaskFormDialog({ task, owner, onSave, onClose }: TaskFormDialogProps) {
   const [title, setTitle] = useState(task?.title ?? '')
   const [dueDate, setDueDate] = useState(task?.dueDate ?? getToday())
+  const [dueTime, setDueTime] = useState(task?.dueTime ?? '')
   const [messageText, setMessageText] = useState(task?.messageText ?? '')
   const [link, setLink] = useState(() => (task ? getTaskLink(task) : (owner ?? null)))
 
@@ -26,6 +28,7 @@ export function TaskFormDialog({ task, owner, onSave, onClose }: TaskFormDialogP
     await onSave({
       title: title.trim(),
       dueDate,
+      dueTime: dueTime || null,
       messageText: messageText.trim() || null,
       jobId: link?.type === 'job' ? link.id : null,
       contactId: link?.type === 'contact' ? link.id : null,
@@ -49,14 +52,25 @@ export function TaskFormDialog({ task, owner, onSave, onClose }: TaskFormDialogP
         autoFocus
         slotProps={{ htmlInput: { dir: 'auto', maxLength: 200 } }}
       />
-      <TextField
-        label="מתי"
-        type="date"
-        value={dueDate}
-        onChange={(event) => setDueDate(event.target.value)}
-        required
-        slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2999-12-31' } }}
-      />
+      <Stack direction="row" spacing={2}>
+        <TextField
+          label="מתי"
+          type="date"
+          value={dueDate}
+          onChange={(event) => setDueDate(event.target.value)}
+          required
+          sx={{ flex: 3 }}
+          slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2999-12-31' } }}
+        />
+        <TextField
+          label="שעה (לא חובה)"
+          type="time"
+          value={dueTime}
+          onChange={(event) => setDueTime(event.target.value)}
+          sx={{ flex: 2 }}
+          slotProps={{ inputLabel: { shrink: true } }}
+        />
+      </Stack>
       {!owner && <TaskLinkField value={link} onChange={setLink} />}
       <TextField
         label="נוסח הודעה"

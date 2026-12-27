@@ -56,7 +56,7 @@ export function registerUpdateTools(server: McpServer, userId: number): void {
     "update_contact",
     {
       title: "עדכון איש קשר",
-      description: `Changes a contact's details. ${PARTIAL}`,
+      description: `Changes a contact's details. ${PARTIAL} Moving linkedinStatus a step forward is also recorded in the history, as today's.`,
       inputSchema: contactChangesSchema,
       annotations,
     },
@@ -89,7 +89,7 @@ export function registerUpdateTools(server: McpServer, userId: number): void {
     "update_task",
     {
       title: "עדכון משימה",
-      description: `Changes a task, such as moving it to another date. ${PARTIAL}`,
+      description: `Changes a task, such as moving it to another date or linking it to its job. ${PARTIAL}`,
       inputSchema: taskChangesSchema,
       annotations,
     },

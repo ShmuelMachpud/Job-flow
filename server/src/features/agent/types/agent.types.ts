@@ -1,10 +1,10 @@
 import * as z from "zod";
 import { COMPANY_TYPES } from "../../companies/types/companies.types.js";
 import { CONTACT_TYPES, LINKEDIN_STATUSES } from "../../contacts/types/contacts.types.js";
-import { EMPLOYMENT_SCOPES, WORK_MODES } from "../../jobs/types/jobs.types.js";
+import { EMPLOYMENT_SCOPES, JOB_FITS, WORK_MODES } from "../../jobs/types/jobs.types.js";
 import { PUBLICATION_TYPES } from "../../publications/types/publications.types.js";
 import { SUBMIT_METHODS } from "../../submissions/types/submissions.types.js";
-import { JOB_EVENT_TYPES } from "../../timeline/types/timeline.types.js";
+import { JOB_RECORD_TYPES } from "../../timeline/types/timeline.types.js";
 
 // What the agent can send. The descriptions are the agent's instructions for each field. Lengths, links and
 // dates are checked by the same parsers that check what the client sends.
@@ -39,7 +39,7 @@ const contactFields = {
   phone: text,
   email: text,
   linkedinUrl: text.describe("Link to the person's profile"),
-  linkedinStatus: z.enum(LINKEDIN_STATUSES).nullish().describe("Whether the user is connected to them"),
+  linkedinStatus: z.enum(LINKEDIN_STATUSES).nullish().describe("Whether the user is connected to them. For a request that they just sent or that was accepted, use record_event"),
 };
 
 export const newContactSchema = z.strictObject({ name: z.string(), ...contactFields, isNew });
@@ -66,14 +66,16 @@ const eventFields = {
     .nullish()
     .describe("How a CV or a message was sent. A message has only linkedin_message, whatsapp_or_phone, email, other"),
   submitTo: text.describe("To which address or person it was sent. For website, a link"),
-  cvId: id.nullish().describe("Only for cv_sent: which CV was sent, from get_overview or add_cv"),
+  cvId: id.nullish().describe("Only for cv_ready and cv_sent: which CV, from get_overview or add_cv"),
 };
 
 const eventType = z
-  .enum(JOB_EVENT_TYPES)
+  .enum(JOB_RECORD_TYPES)
   .describe(
-    "For a job, all of these. The first nine set the job's stage, and rejected, no_response and not_relevant " +
-      "close it. For a contact, only message_sent, cv_sent, replied, call and note",
+    "For a job, all of these. The first ten set the job's stage, and rejected, no_response and not_relevant " +
+      "close it. cv_ready: the CV is prepared and not sent yet. connection_requested and connection_accepted: a LinkedIn " +
+      "connection request, which also sets the contact's linkedinStatus. For a contact, only message_sent, cv_sent, " +
+      "replied, call, note and the connection types",
   );
 
 const eventSchema = z.strictObject({ type: eventType, ...eventFields });
@@ -100,7 +102,8 @@ const jobFields = {
     "The company where the job itself is, only when its name is known. Never the company that only recruits",
   ),
   workplaceDescription: text.describe(
-    "When the workplace is not named: a short description from the post, such as 'ארגון ביטחוני'",
+    "When the workplace is not named: what the post says that it is, such as 'ארגון ביטחוני'. Leave out when it says " +
+      "nothing. Never write that it is unknown, or what the project is",
   ),
   recruiterCompanyName: text.describe(
     "The agency, outsourcing or other company that recruits for the workplace, when it is not the workplace",
@@ -111,7 +114,14 @@ const jobFields = {
   workMode: z.enum(WORK_MODES).nullish(),
   employmentScope: z.enum(EMPLOYMENT_SCOPES).nullish(),
   experienceLevel: text.describe("Such as '3+ שנים'"),
-  requirements: text.describe("The requirements and advantages, one per line"),
+  requirements: text.describe("Every requirement and advantage that the post lists, one per line. Always fill in when it lists any"),
+  fit: z
+    .enum(JOB_FITS)
+    .nullish()
+    .describe(
+      "How well the job fits the user. Only when the user said it or you gave them your opinion, with the reasons in " +
+        "notes. Leave out when it was not assessed",
+    ),
   notes: text.describe("Anything else that matters and has no field of its own"),
 };
 
@@ -190,8 +200,12 @@ export type AgentCompanyChanges = z.infer<typeof companyChangesSchema>;
 
 const taskFields = {
   messageText: text.describe("A message that the user can copy and send"),
-  jobId: id.nullish().describe("A task belongs to a job, to a contact or to neither"),
-  contactId: id.nullish(),
+  jobId: id.nullish().describe("The job that the task is about. It also shows on the job's contact"),
+  contactId: id.nullish().describe("Only when the task is not about a job. Never together with a jobId"),
+  dueTime: z
+    .string()
+    .nullish()
+    .describe("HH:MM, 24 hours, Israel time. Only when the user gave a time, and then not in the title"),
 };
 
 export const newTaskSchema = z.strictObject({ title: z.string(), dueDate: date, ...taskFields });

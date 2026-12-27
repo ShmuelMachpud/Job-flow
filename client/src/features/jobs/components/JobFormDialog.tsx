@@ -5,6 +5,7 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import { FormDialog } from '../../../shared/components/FormDialog.tsx'
 import { PickerField } from '../../../shared/components/PickerField.tsx'
+import { SelectField } from '../../../shared/components/SelectField.tsx'
 import { getToday } from '../../../shared/utils/date.ts'
 import { CompanyFormDialog } from '../../companies/components/CompanyFormDialog.tsx'
 import { useCompanies } from '../../companies/hooks/useCompanies.ts'
@@ -16,12 +17,15 @@ import { usePlatforms } from '../../platforms/hooks/usePlatforms.ts'
 import { SubmissionFields } from '../../submissions/components/SubmissionFields.tsx'
 import { isValidSubmission } from '../../submissions/utils/submissionForm.ts'
 import type { JobStage } from '../../timeline/types/timeline.types.ts'
-import type { NewJobInput } from '../types/jobs.types.ts'
+import type { JobFit, NewJobInput } from '../types/jobs.types.ts'
 import { getErrorText } from '../utils/jobErrors.ts'
 import { isValidOptionalUrl, toFirstEvent, toJobInput, type JobFormValues } from '../utils/jobForm.ts'
+import { FIT_LABELS } from '../utils/jobLabels.ts'
 import { JobCompanyFields, type JobCompanyField } from './JobCompanyFields.tsx'
 import { JobMoreFields } from './JobMoreFields.tsx'
 import { JobStageFields } from './JobStageFields.tsx'
+
+const FIT_OPTIONS: Record<JobFit | '', string> = { '': 'לא הוערך', ...FIT_LABELS }
 
 interface JobFormDialogProps {
   title: string
@@ -133,6 +137,12 @@ export function JobFormDialog({
           values={values.submission}
           showInvalid={showInvalidUrls}
           onChange={(submission) => change({ submission })}
+        />
+        <SelectField
+          label="התאמה"
+          value={values.fit}
+          labels={FIT_OPTIONS}
+          onChange={(fit) => change({ fit })}
         />
         {withStage && (
           <JobStageFields

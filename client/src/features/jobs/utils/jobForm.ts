@@ -8,7 +8,7 @@ import {
   toSubmission,
 } from '../../submissions/utils/submissionForm.ts'
 import type { JobStage, TimelineEventInput } from '../../timeline/types/timeline.types.ts'
-import type { EmploymentScope, Job, JobInput, WorkMode } from '../types/jobs.types.ts'
+import type { EmploymentScope, Job, JobFit, JobInput, WorkMode } from '../types/jobs.types.ts'
 
 // What the form's fields hold. An empty text means that there is no value.
 export interface JobFormValues {
@@ -32,6 +32,7 @@ export interface JobFormValues {
   requirements: string
   postText: string
   notes: string
+  fit: JobFit | ''
 }
 
 export const EMPTY_JOB_FORM: JobFormValues = {
@@ -52,6 +53,7 @@ export const EMPTY_JOB_FORM: JobFormValues = {
   requirements: '',
   postText: '',
   notes: '',
+  fit: '',
 }
 
 function toPickedItem(id: number | null, name: string | null): PickedItem | null {
@@ -77,6 +79,7 @@ export function getJobFormValues(job: Job): JobFormValues {
     requirements: job.requirements ?? '',
     postText: job.postText ?? '',
     notes: job.notes ?? '',
+    fit: job.fit ?? '',
   }
 }
 
@@ -130,6 +133,7 @@ export function toJobInput(values: JobFormValues): JobInput {
     requirements: values.requirements.trim() || null,
     postText: values.postText.trim() || null,
     notes: values.notes.trim() || null,
+    fit: values.fit || null,
   }
 }
 
@@ -147,7 +151,7 @@ export function toFirstEvent(
     date,
     note: null,
     ...toSubmission(cvSent ? values.submission : EMPTY_SUBMISSION),
-    cvId: cvSent ? (cv?.id ?? null) : null,
+    cvId: cvSent || stage === 'cv_ready' ? (cv?.id ?? null) : null,
   }
 }
 

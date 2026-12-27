@@ -3,6 +3,7 @@ import {
   readDate,
   readOptionalId,
   readOptionalText,
+  readOptionalTime,
   readText,
   toInputFields,
 } from "../../../shared/utils/inputFields.js";
@@ -17,6 +18,7 @@ export function parseTaskInput(body: unknown): TaskInput {
   const input = {
     title: readText(fields, "title", MAX_TITLE_LENGTH),
     dueDate: readDate(fields, "dueDate"),
+    dueTime: readOptionalTime(fields, "dueTime"),
     messageText: readOptionalText(fields, "messageText", MAX_MESSAGE_LENGTH),
     jobId: readOptionalId(fields, "jobId"),
     contactId: readOptionalId(fields, "contactId"),

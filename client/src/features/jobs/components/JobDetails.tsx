@@ -4,11 +4,12 @@ import { Detail, DetailList } from '../../../shared/components/DetailList.tsx'
 import { formatDate } from '../../../shared/utils/date.ts'
 import { SubmissionText } from '../../submissions/components/SubmissionText.tsx'
 import type { Job } from '../types/jobs.types.ts'
-import { EMPLOYMENT_SCOPE_LABELS, WORK_MODE_LABELS } from '../utils/jobLabels.ts'
+import { EMPLOYMENT_SCOPE_LABELS, FIT_LABELS, WORK_MODE_LABELS } from '../utils/jobLabels.ts'
 
 export function JobDetails({ job }: { job: Job }) {
   return (
     <DetailList>
+      <Detail label="התאמה">{job.fit && FIT_LABELS[job.fit]}</Detail>
       <Detail label="איש קשר">
         {job.contactName && (
           <Link component={RouterLink} to={`/contacts/${job.contactId}`}>

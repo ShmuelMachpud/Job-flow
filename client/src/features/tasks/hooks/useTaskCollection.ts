@@ -8,7 +8,11 @@ const collectionApi: CollectionApi<Task, TaskInput> = {
   create: tasksApi.createTask,
   update: tasksApi.updateTask,
   remove: tasksApi.deleteTask,
-  compare: (a, b) => a.dueDate.localeCompare(b.dueDate) || a.id - b.id,
+  // On each day, the ones with a time come first
+  compare: (a, b) =>
+    a.dueDate.localeCompare(b.dueDate) ||
+    (a.dueTime ?? '24:00').localeCompare(b.dueTime ?? '24:00') ||
+    a.id - b.id,
 }
 
 // Only for TasksProvider. Everything else uses useTasks, so that all of it shows the same tasks.

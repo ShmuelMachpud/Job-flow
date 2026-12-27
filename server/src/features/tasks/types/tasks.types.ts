@@ -2,6 +2,8 @@ export interface TaskInput {
   title: string;
   // YYYY-MM-DD
   dueDate: string;
+  // HH:MM in Israel time, or null for any time that day.
+  dueTime: string | null;
   // A message that is ready to be copied and sent.
   messageText: string | null;
   // A task belongs to a job, to a contact or to neither, and never to both.

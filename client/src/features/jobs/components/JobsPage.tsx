@@ -21,6 +21,8 @@ import { useJobs } from '../hooks/useJobs.ts'
 import { getErrorText } from '../utils/jobErrors.ts'
 import { EMPTY_JOB_FORM } from '../utils/jobForm.ts'
 import { isClosed } from '../utils/jobStatus.ts'
+import { FitChip } from './FitChip.tsx'
+import { FitFilter, type FitFilterValue } from './FitFilter.tsx'
 import { JobFormDialog } from './JobFormDialog.tsx'
 import { JobSummary } from './JobSummary.tsx'
 import { StageChip } from './StageChip.tsx'
@@ -30,11 +32,13 @@ export function JobsPage() {
   const navigate = useNavigate()
   const { state, retry, add } = useJobs()
   const [showClosed, setShowClosed] = useState(false)
+  const [fit, setFit] = useState<FitFilterValue>('all')
   const [adding, setAdding] = useState(false)
 
   const jobs = state.status === 'ready' ? state.items : []
   const closedCount = jobs.filter(isClosed).length
-  const shownJobs = jobs.filter((job) => isClosed(job) === showClosed)
+  const tabJobs = jobs.filter((job) => isClosed(job) === showClosed)
+  const shownJobs = tabJobs.filter((job) => fit === 'all' || (job.fit ?? 'none') === fit)
 
   const addButton = <AddButton label="משרה חדשה" onClick={() => setAdding(true)} />
 
@@ -75,10 +79,21 @@ export function JobsPage() {
         />
       )}
 
+      {/* Without any assessment there is nothing to filter by */}
+      {jobs.some((job) => job.fit !== null) && (
+        <FitFilter jobs={tabJobs} value={fit} onChange={setFit} />
+      )}
+
       {jobs.length > 0 && shownJobs.length === 0 && (
         <EmptyState
           icon={<WorkOutlinedIcon />}
-          title={showClosed ? 'אין משרות סגורות' : 'אין משרות פעילות'}
+          title={
+            tabJobs.length > 0
+              ? 'אין משרות בסינון הזה'
+              : showClosed
+                ? 'אין משרות סגורות'
+                : 'אין משרות פעילות'
+          }
         />
       )}
 
@@ -109,6 +124,11 @@ export function JobsPage() {
                       secondary={<JobSummary job={job} />}
                       sx={{ m: 0, minWidth: 0, overflowWrap: 'anywhere' }}
                     />
+                    {job.fit && (
+                      <Box sx={{ flexShrink: 0 }}>
+                        <FitChip fit={job.fit} />
+                      </Box>
+                    )}
                     {job.nextTaskDate && !showClosed && (
                       <Box sx={{ flexShrink: 0 }}>
                         <TaskDateChip date={job.nextTaskDate} withTitle />

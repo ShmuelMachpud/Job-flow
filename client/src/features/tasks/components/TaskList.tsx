@@ -126,6 +126,7 @@ export function TaskList({ groups, owner, onEventAdded }: TaskListProps) {
             note: dialog.task.messageText ?? '',
           }}
           recipient={dialog.task.contactName}
+          withConnection={dialog.task.jobContactId !== null}
           extraAction={{ label: 'סיום בלי רישום', run: () => finish(dialog.task, null) }}
           onSave={(event) => finish(dialog.task, event)}
           onClose={closeDialog}

@@ -9,7 +9,7 @@ import {
   listJobEvents,
   removeEvent,
 } from "../service/timeline.service.js";
-import { CONTACT_EVENT_TYPES, JOB_EVENT_TYPES } from "../types/timeline.types.js";
+import { CONTACT_EVENT_TYPES, JOB_RECORD_TYPES } from "../types/timeline.types.js";
 import { parseTimelineEventInput } from "../utils/timelineEventInput.js";
 
 export const getContactEvents: RequestHandler = async (req, res) => {
@@ -33,7 +33,7 @@ export const getJobEvents: RequestHandler = async (req, res) => {
 
 export const createJobEvent: RequestHandler = async (req, res) => {
   const jobId = parseId(req.params.jobId);
-  const input = parseTimelineEventInput(req.body, JOB_EVENT_TYPES);
+  const input = parseTimelineEventInput(req.body, JOB_RECORD_TYPES);
   const event = await addJobEvent(getAuthenticatedUser(res).id, jobId, input);
   res.status(201).json({ event });
 };

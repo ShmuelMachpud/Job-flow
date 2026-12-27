@@ -1,9 +1,21 @@
 import type { Submission } from "../../submissions/types/submissions.types.js";
 
-export const CONTACT_EVENT_TYPES = ["message_sent", "cv_sent", "replied", "call", "note"] as const;
+// A LinkedIn connection request that the user sent, and its approval. They set the contact's LinkedIn status.
+export const CONNECTION_EVENT_TYPES = ["connection_requested", "connection_accepted"] as const;
+export type ConnectionEventType = (typeof CONNECTION_EVENT_TYPES)[number];
+
+export const CONTACT_EVENT_TYPES = [
+  "message_sent",
+  "cv_sent",
+  "replied",
+  "call",
+  "note",
+  ...CONNECTION_EVENT_TYPES,
+] as const;
 
 // The events that set a job's stage, in the usual order. CLOSED_JOB_STAGES close the job.
 export const JOB_STAGES = [
+  "cv_ready",
   "message_sent",
   "cv_sent",
   "recruiter_call",
@@ -21,8 +33,10 @@ export const CLOSED_JOB_STAGES: readonly JobStage[] = ["rejected", "no_response"
 // The types after the stages are only recorded, and do not change the job's stage.
 export const JOB_EVENT_TYPES = [...JOB_STAGES, "replied", "call", "follow_up_sent", "note"] as const;
 
-// Includes every contact event type.
-export type EventType = (typeof JOB_EVENT_TYPES)[number];
+// What can be recorded on a job. A connection event is then added to the job's contact.
+export const JOB_RECORD_TYPES = [...JOB_EVENT_TYPES, ...CONNECTION_EVENT_TYPES] as const;
+
+export type EventType = (typeof JOB_RECORD_TYPES)[number];
 
 // The submission is how a CV or a message was sent. The other types do not have one.
 export interface TimelineEventInput extends Submission {
@@ -30,7 +44,7 @@ export interface TimelineEventInput extends Submission {
   // YYYY-MM-DD
   date: string;
   note: string | null;
-  // The CV that was sent. Only a 'cv_sent' event can have one.
+  // The CV that was sent, or that is ready to be. Only 'cv_sent' and 'cv_ready' events can have one.
   cvId: number | null;
 }
 

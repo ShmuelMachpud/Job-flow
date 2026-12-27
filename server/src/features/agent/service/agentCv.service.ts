@@ -19,7 +19,7 @@ export async function startCvUpload(userId: number, connectionId: number, body: 
       "-H 'Content-Type: application/octet-stream' --data-binary '@PATH_TO_THE_FILE'",
     next:
       "Run it where the file is, with the file's real path. It answers with the CV and its id, for the cvId of " +
-      "record_event or update_event. Do not say that the CV was added before that.",
+      "record_event: cv_ready when it is only prepared, cv_sent when it was sent. Do not say that the CV was added before that.",
     ifItCannotRun:
       `Give the user the file and this link, which opens the upload form with the name filled in: ${pageUrl} . ` +
       "Then get_overview shows the new CV's id. If the network blocked it, also tell them that on a paid Claude plan " +

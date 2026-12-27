@@ -1,5 +1,6 @@
 import type { JobInput } from "../../jobs/types/jobs.types.js";
 import type { AgentJobChanges, AgentNewJob } from "../types/agent.types.js";
+import { isUnknownText } from "../utils/unknownText.js";
 import type { RecordResolver } from "./recordResolver.js";
 
 type Workplace = Partial<Pick<JobInput, "companyId" | "companyName" | "viaCompanyId">>;
@@ -18,7 +19,7 @@ export async function resolveJobCompanies(
     fields.companyName = null;
   } else if (workplaceName !== undefined || workplaceDescription !== undefined) {
     fields.companyId = null;
-    fields.companyName = workplaceDescription ?? null;
+    fields.companyName = isUnknownText(workplaceDescription) ? null : (workplaceDescription ?? null);
   }
 
   if (recruiterCompanyName?.trim()) {

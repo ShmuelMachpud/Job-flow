@@ -13,6 +13,7 @@ import { RowActions } from '../../../shared/components/RowActions.tsx'
 import { formatDate } from '../../../shared/utils/date.ts'
 import { CvLink } from '../../cvs/components/CvLink.tsx'
 import { SubmissionText } from '../../submissions/components/SubmissionText.tsx'
+import type { PickedCv } from '../../cvs/types/cvs.types.ts'
 import type { Submission } from '../../submissions/types/submissions.types.ts'
 import { useTimeline } from '../hooks/useTimeline.ts'
 import type { TimelineEvent, TimelineOwner } from '../types/timeline.types.ts'
@@ -35,8 +36,17 @@ interface TimelineProps {
   submission?: Submission
   // Who a message about the job is probably to
   recipient?: string | null
+  // Whether the job has a contact, whose LinkedIn connection can be recorded here too
+  withConnection?: boolean
   // Runs after an event is added, edited or deleted
   onChange?: () => void
+}
+
+// The last CV that was prepared. The events come newest first
+function getReadyCv(events: TimelineEvent[]): PickedCv | null {
+  const event = events.find(({ type, cvId }) => type === 'cv_ready' && cvId !== null)
+  if (!event || event.cvId === null) return null
+  return { id: event.cvId, name: event.cvName ?? '', removed: event.cvRemoved }
 }
 
 export function Timeline({
@@ -46,6 +56,7 @@ export function Timeline({
   emptyText,
   submission,
   recipient,
+  withConnection,
   onChange,
 }: TimelineProps) {
   const { state, retry, add, edit, remove } = useTimeline(owner)
@@ -148,6 +159,8 @@ export function Timeline({
           event={null}
           submission={submission}
           recipient={recipient}
+          readyCv={state.status === 'ready' ? getReadyCv(state.items) : null}
+          withConnection={withConnection}
           onSave={async (input) => {
             await add(input)
             onChange?.()

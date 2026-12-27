@@ -12,7 +12,7 @@ interface JobStageFieldsProps {
   // Empty when the user has not applied yet
   stage: JobStage | ''
   date: string
-  // The CV that was sent, for the stage of a CV that was sent
+  // The CV that was sent or is ready, for these two stages
   cv: PickedCv | null
   onStageChange: (stage: JobStage | '') => void
   onDateChange: (date: string) => void
@@ -47,7 +47,9 @@ export function JobStageFields({
           slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2999-12-31' } }}
         />
       )}
-      {stage === 'cv_sent' && <CvField value={cv} onChange={onCvChange} />}
+      {(stage === 'cv_sent' || stage === 'cv_ready') && (
+        <CvField ready={stage === 'cv_ready'} value={cv} onChange={onCvChange} />
+      )}
     </>
   )
 }
