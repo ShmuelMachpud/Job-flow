@@ -17,6 +17,7 @@ const SELECT_JOB = `
          CASE WHEN pu.id IS NULL THEN j.url ELSE pu.url END AS url, j.submit_method AS "submitMethod",
          j.submit_to AS "submitTo",
          CASE WHEN pu.id IS NULL THEN j.published_by ELSE COALESCE(pc.name, pu.published_by) END AS "publishedBy",
+         pu.published_by_contact_id AS "publishedByContactId",
          to_char(CASE WHEN pu.id IS NULL THEN j.published_date ELSE pu.published_date END,
                  'YYYY-MM-DD') AS "publishedDate",
          j.location, j.work_mode AS "workMode", j.employment_scope AS "employmentScope",

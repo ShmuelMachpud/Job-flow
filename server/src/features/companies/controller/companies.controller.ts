@@ -4,6 +4,7 @@ import { getAuthenticatedUser } from "../../auth/middleware/requireAuth.js";
 import {
   addCompany,
   editCompany,
+  getCompany,
   listCompanies,
   removeCompany,
 } from "../service/companies.service.js";
@@ -12,6 +13,11 @@ import { parseCompanyInput } from "../utils/companyInput.js";
 export const getCompanies: RequestHandler = async (_req, res) => {
   const companies = await listCompanies(getAuthenticatedUser(res).id);
   res.json({ companies });
+};
+
+export const getCompanyById: RequestHandler = async (req, res) => {
+  const company = await getCompany(getAuthenticatedUser(res).id, parseId(req.params.id));
+  res.json({ company });
 };
 
 export const createCompany: RequestHandler = async (req, res) => {

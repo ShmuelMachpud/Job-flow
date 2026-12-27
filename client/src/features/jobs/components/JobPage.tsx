@@ -48,7 +48,7 @@ function JobPageContent({ id }: { id: string }) {
       subtitle={
         job && (
           <>
-            <JobSummary job={job} />
+            <JobSummary job={job} withLinks />
             <Box sx={{ mt: 1.5 }}>
               <StageChip job={job} />
             </Box>

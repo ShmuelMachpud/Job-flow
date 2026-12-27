@@ -13,6 +13,12 @@ export function listCompanies(userId: number): Promise<Company[]> {
   return findCompanies(userId);
 }
 
+export async function getCompany(userId: number, id: number): Promise<Company> {
+  const company = await findCompany(userId, id);
+  if (!company) throw companyNotFound();
+  return company;
+}
+
 export async function isOwnCompany(userId: number, id: number): Promise<boolean> {
   return (await findCompany(userId, id)) !== null;
 }

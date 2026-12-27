@@ -44,6 +44,8 @@ export interface Job extends JobInput {
   id: number;
   viaCompanyName: string | null;
   contactName: string | null;
+  // The contact that published the job's publication, or null when it was a page or a group.
+  publishedByContactId: number | null;
   platformName: string | null;
   // The last stage in the job's timeline, or null when the user has not applied yet.
   stage: JobStage | null;

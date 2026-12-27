@@ -4,6 +4,7 @@ import {
   createCompany,
   deleteCompany,
   getCompanies,
+  getCompanyById,
   updateCompany,
 } from "../controller/companies.controller.js";
 
@@ -13,5 +14,6 @@ companiesRouter.use(requireAuth);
 
 companiesRouter.get("/", getCompanies);
 companiesRouter.post("/", createCompany);
+companiesRouter.get("/:id", getCompanyById);
 companiesRouter.put("/:id", updateCompany);
 companiesRouter.delete("/:id", deleteCompany);
