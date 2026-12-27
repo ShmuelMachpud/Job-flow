@@ -17,23 +17,23 @@ export function JobCompanyFields({ values, companies, onChange, onAdd }: JobComp
   return (
     <>
       <PickerField
-        label="חברה"
+        label="מקום העבודה"
         value={values.company}
         items={companies}
         addLabel="הוספת חברה"
         loadErrorText="לא הצלחנו לטעון את החברות"
-        helperText="רק מקום העבודה עצמו. אם השם לא ידוע, מספיק תיאור, כמו ארגון ביטחוני."
+        helperText="החברה שבה תעבוד בפועל. אם השם לא ידוע, מספיק תיאור, כמו ארגון ביטחוני."
         onChange={(company) => onChange({ company })}
         onAdd={(name) => onAdd('company', name)}
         nameOption={{ label: 'רק תיאור', onPick: (company) => onChange({ company }) }}
       />
       <PickerField
-        label="דרך"
+        label="חברה מגייסת (אם יש)"
         value={values.viaCompany}
         items={companies}
         addLabel="הוספת חברה"
         loadErrorText="לא הצלחנו לטעון את החברות"
-        helperText="החברה שמגייסת או מפרסמת עבור מקום העבודה, אם יש כזאת"
+        helperText="סוכנות או חברה אחרת שמחפשת עובדים עבור מקום העבודה"
         onChange={(viaCompany) => onChange({ viaCompany })}
         onAdd={(name) => onAdd('viaCompany', name)}
       />
