@@ -6,6 +6,7 @@ import {
   savePublicationSource,
 } from "../../publications/service/publications.service.js";
 import { insertJobEvent } from "../../timeline/dal/timeline.dal.js";
+import { checkEventCv } from "../../timeline/helpers/checkEventCv.js";
 import type { TimelineEventInput } from "../../timeline/types/timeline.types.js";
 import { deleteJob, findJob, findJobs, insertJob, updateJob } from "../dal/jobs.dal.js";
 import { checkJobLinks } from "../helpers/checkJobLinks.js";
@@ -29,6 +30,7 @@ export async function addJob(
   firstEvent: TimelineEventInput | null,
 ): Promise<Job> {
   await checkLinks(userId, input);
+  if (firstEvent) await checkEventCv(userId, firstEvent);
   const id = await withTransaction(async (client) => {
     const jobId = await insertJob(client, userId, await linkPublication(client, userId, input));
     if (firstEvent) await insertJobEvent(userId, jobId, firstEvent, client);

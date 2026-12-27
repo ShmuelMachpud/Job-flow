@@ -35,6 +35,8 @@ export function FormDialog({
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
+    // React passes a submit up to the form that this dialog was opened from
+    event.stopPropagation()
     setSaving(true)
     setError(null)
     try {

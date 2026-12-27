@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
 import LogoutIcon from '@mui/icons-material/Logout'
 import Avatar from '@mui/material/Avatar'
 import Divider from '@mui/material/Divider'
@@ -8,6 +9,7 @@ import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Snackbar from '@mui/material/Snackbar'
 import Typography from '@mui/material/Typography'
+import { Link } from 'react-router'
 import type { User } from '../types/auth.types.ts'
 
 interface UserMenuProps {
@@ -64,6 +66,12 @@ export function UserMenu({ user, onSignOut }: UserMenuProps) {
           <bdi>{user.name}</bdi>
         </Typography>
         <Divider component="li" />
+        <MenuItem component={Link} to="/cvs" onClick={() => setAnchor(null)}>
+          <ListItemIcon>
+            <DescriptionOutlinedIcon fontSize="small" />
+          </ListItemIcon>
+          קורות החיים שלי
+        </MenuItem>
         <MenuItem onClick={() => void handleSignOut()}>
           <ListItemIcon>
             <LogoutIcon fontSize="small" />

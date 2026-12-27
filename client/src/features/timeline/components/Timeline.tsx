@@ -11,6 +11,7 @@ import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { RowActions } from '../../../shared/components/RowActions.tsx'
 import { formatDate } from '../../../shared/utils/date.ts'
+import { CvLink } from '../../cvs/components/CvLink.tsx'
 import { SubmissionText } from '../../submissions/components/SubmissionText.tsx'
 import type { Submission } from '../../submissions/types/submissions.types.ts'
 import { useTimeline } from '../hooks/useTimeline.ts'
@@ -115,6 +116,11 @@ export function Timeline({
                   {event.submitMethod && (
                     <Typography>
                       <SubmissionText submission={event} />
+                    </Typography>
+                  )}
+                  {event.cvId !== null && (
+                    <Typography>
+                      קובץ: <CvLink id={event.cvId} name={event.cvName ?? ''} />
                     </Typography>
                   )}
                   {event.note && (

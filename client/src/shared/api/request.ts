@@ -2,7 +2,8 @@ import { ApiError } from './apiError.ts'
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
 
-// Sends a request to the server and returns the JSON it answers with
+// Sends a request to the server and returns the JSON it answers with.
+// A body that is a file is sent as it is, and any other body as JSON.
 export async function requestJson<T>(
   method: Method,
   url: string,
@@ -21,12 +22,15 @@ async function send(
   url: string,
   { body, signal }: { body?: unknown; signal?: AbortSignal },
 ): Promise<Response> {
-  const res = await fetch(url, {
-    method,
-    signal,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
+  const res = await fetch(url, { method, signal, ...encodeBody(body) })
   if (!res.ok) throw new ApiError(res.status)
   return res
+}
+
+function encodeBody(body: unknown): Pick<RequestInit, 'headers' | 'body'> {
+  if (body === undefined) return {}
+  if (body instanceof Blob) {
+    return { headers: { 'Content-Type': 'application/octet-stream' }, body }
+  }
+  return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
 }

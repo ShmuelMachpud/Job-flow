@@ -8,6 +8,7 @@ import {
   insertJobEvent,
   updateEvent,
 } from "../dal/timeline.dal.js";
+import { checkEventCv } from "../helpers/checkEventCv.js";
 import {
   CONTACT_EVENT_TYPES,
   JOB_EVENT_TYPES,
@@ -25,6 +26,7 @@ export async function addContactEvent(
   contactId: number,
   input: TimelineEventInput,
 ): Promise<TimelineEvent> {
+  await checkEventCv(userId, input);
   const event = await insertContactEvent(userId, contactId, input);
   if (!event) throw new HttpError(404, "Contact not found");
   return event;
@@ -39,6 +41,7 @@ export async function addJobEvent(
   jobId: number,
   input: TimelineEventInput,
 ): Promise<TimelineEvent> {
+  await checkEventCv(userId, input);
   const event = await insertJobEvent(userId, jobId, input);
   if (!event) throw new HttpError(404, "Job not found");
   return event;
@@ -55,6 +58,7 @@ export async function editEvent(
 
   const allowedTypes = current.jobId === null ? CONTACT_EVENT_TYPES : JOB_EVENT_TYPES;
   const input = parseTimelineEventInput(body, allowedTypes);
+  await checkEventCv(userId, input);
   const event = await updateEvent(userId, id, input);
   if (!event) throw new HttpError(404, "Event not found");
   return event;

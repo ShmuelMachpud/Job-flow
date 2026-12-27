@@ -14,6 +14,7 @@ import { CompanyFormDialog } from '../../companies/components/CompanyFormDialog.
 import { useCompanies } from '../../companies/hooks/useCompanies.ts'
 import { ContactFormDialog } from '../../contacts/components/ContactFormDialog.tsx'
 import { useContacts } from '../../contacts/hooks/useContacts.ts'
+import type { PickedCv } from '../../cvs/types/cvs.types.ts'
 import {
   JobCompanyFields,
   type JobCompanyField,
@@ -92,6 +93,7 @@ export function PublicationFormDialog({
   const [job, setJob] = useState(EMPTY_JOB_FORM)
   const [stage, setStage] = useState<JobStage | ''>('')
   const [stageDate, setStageDate] = useState(getToday)
+  const [cv, setCv] = useState<PickedCv | null>(null)
   const [showMore, setShowMore] = useState(false)
   const [showInvalidSubmission, setShowInvalidSubmission] = useState(false)
   const changeJob = (changes: Partial<JobFormValues>) => {
@@ -149,7 +151,7 @@ export function PublicationFormDialog({
       job: withJob
         ? {
             ...toJobInput({ ...job, contact }),
-            firstEvent: toFirstEvent(job, stage, stageDate),
+            firstEvent: toFirstEvent(job, stage, stageDate, cv),
           }
         : null,
     })
@@ -283,8 +285,10 @@ export function PublicationFormDialog({
               <JobStageFields
                 stage={stage}
                 date={stageDate}
+                cv={cv}
                 onStageChange={setStage}
                 onDateChange={setStageDate}
+                onCvChange={setCv}
               />
               <TextField
                 label="תאריך לחזרה"
