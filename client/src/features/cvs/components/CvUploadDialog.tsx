@@ -10,13 +10,14 @@ import { CV_FILE_TYPES, getFileProblem, getNameFromFile } from '../utils/cvFile.
 import { CvNameField } from './CvNameField.tsx'
 
 interface CvUploadDialogProps {
+  initialName?: string
   onSave: (input: NewCvInput) => Promise<unknown>
   onClose: () => void
 }
 
-export function CvUploadDialog({ onSave, onClose }: CvUploadDialogProps) {
+export function CvUploadDialog({ initialName = '', onSave, onClose }: CvUploadDialogProps) {
   const [file, setFile] = useState<File | null>(null)
-  const [name, setName] = useState('')
+  const [name, setName] = useState(initialName)
   const problem = file && getFileProblem(file)
 
   const pickFile = (next: File) => {

@@ -61,6 +61,6 @@ function cvNotFound(): HttpError {
   return new HttpError(404, "CV not found");
 }
 
-function toNameTakenError(err: unknown): unknown {
+export function toNameTakenError(err: unknown): unknown {
   return isUniqueViolation(err) ? new HttpError(409, "A CV with this name already exists") : err;
 }
