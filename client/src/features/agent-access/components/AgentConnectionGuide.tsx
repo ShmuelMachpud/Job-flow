@@ -67,6 +67,10 @@ export function AgentConnectionGuide() {
         <li>לוחצים על Connect ומאשרים כאן את החיבור.</li>
         <li>שולחים ל-Claude תמונה או קישור של פרסום, ומבקשים לשמור.</li>
       </Stack>
+      <Typography sx={{ color: 'text.secondary', mt: 2 }}>
+        כדי ש-Claude יוכל גם להעלות לכאן קובץ קורות חיים בעצמו, במנוי בתשלום מוסיפים פעם אחת את{' '}
+        <bdi>{window.location.hostname}</bdi> בהגדרות של Claude, תחת Capabilities ואז Allowed websites.
+      </Typography>
     </Paper>
   )
 }

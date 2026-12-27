@@ -5,6 +5,7 @@ import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemText from '@mui/material/ListItemText'
 import Paper from '@mui/material/Paper'
+import { useSearchParams } from 'react-router'
 import { AddButton } from '../../../shared/components/AddButton.tsx'
 import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
 import { EmptyState } from '../../../shared/components/EmptyState.tsx'
@@ -24,8 +25,16 @@ type OpenDialog = { type: 'add' } | { type: 'edit'; cv: Cv } | { type: 'delete';
 
 export function CvsPage() {
   const { state, retry, add, edit, remove } = useCvs()
-  const [dialog, setDialog] = useState<OpenDialog | null>(null)
-  const closeDialog = () => setDialog(null)
+  // An agent that could not upload a file itself sends the user here, with the name it chose
+  const [searchParams, setSearchParams] = useSearchParams()
+  const suggestedName = searchParams.get('new')
+  const [dialog, setDialog] = useState<OpenDialog | null>(
+    suggestedName === null ? null : { type: 'add' },
+  )
+  const closeDialog = () => {
+    setDialog(null)
+    if (suggestedName !== null) setSearchParams({}, { replace: true })
+  }
 
   const addButton = <AddButton label="העלאת קובץ" onClick={() => setDialog({ type: 'add' })} />
 
@@ -81,7 +90,13 @@ export function CvsPage() {
         </Paper>
       )}
 
-      {dialog?.type === 'add' && <CvUploadDialog onSave={add} onClose={closeDialog} />}
+      {dialog?.type === 'add' && (
+        <CvUploadDialog
+          initialName={suggestedName ?? undefined}
+          onSave={add}
+          onClose={closeDialog}
+        />
+      )}
       {dialog?.type === 'edit' && (
         <CvRenameDialog
           cv={dialog.cv}

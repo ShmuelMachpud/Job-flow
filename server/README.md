@@ -161,6 +161,16 @@ with an agent on the same computer: `claude mcp add --transport http job-flow ht
 `types/agent.types.ts` and `tools/`, and the server refuses what must not happen: there is no tool that deletes, records
 that already exist are not added again, and each call saves everything or nothing.
 
+### Uploading a CV
+
+A file cannot pass through a tool, because the agent would have to write out its bytes. So `add_cv` answers with a
+command that sends the file to `POST /api/cv-uploads`. Its token adds one CV under one name to that user, works once and
+for 30 minutes, and ends when the agent is disconnected. A name that exists is refused, never replaced.
+
+Claude's code environment reaches only allowed sites. On a paid plan the user adds the site's host once, in Claude's
+**Settings > Capabilities > Allowed websites**. Otherwise Claude gives the user the file and a link to
+`/cvs?new=<name>`, which opens the upload form with the name filled in.
+
 `features/agent-access` lets agents in, with OAuth 2.1 on top of the regular sign-in:
 
 | Endpoint | What it does |

@@ -66,7 +66,7 @@ const eventFields = {
     .nullish()
     .describe("How a CV or a message was sent. A message has only linkedin_message, whatsapp_or_phone, email, other"),
   submitTo: text.describe("To which address or person it was sent. For website, a link"),
-  cvId: id.nullish().describe("Only for cv_sent: which CV was sent, from get_overview"),
+  cvId: id.nullish().describe("Only for cv_sent: which CV was sent, from get_overview or add_cv"),
 };
 
 const eventType = z
@@ -211,6 +211,13 @@ export const completeTaskSchema = z.strictObject({
     .describe("What to record in the timeline of the task's job or contact, such as message_sent"),
 });
 export type AgentTaskCompletion = z.infer<typeof completeTaskSchema>;
+
+export const newCvSchema = z.strictObject({
+  name: z
+    .string()
+    .describe("How the user will recognize this version, such as the company or the role it was made for"),
+  fileName: z.string().describe("The file's own name: a .pdf, .doc or .docx file of up to 5 MB"),
+});
 
 export const searchSchema = z.strictObject({
   terms: z

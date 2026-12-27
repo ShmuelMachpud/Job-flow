@@ -14,11 +14,16 @@ const SIGNATURES: Record<CvFileType, Buffer> = {
   docx: Buffer.from("504b0304", "hex"),
 };
 
-// Returns null when the file is not of an allowed type, or when its content does not match its name.
-export function detectFileType(fileName: string, content: Buffer): CvFileType | null {
+// Returns null when the file is not of an allowed type.
+export function getTypeFromName(fileName: string): CvFileType | null {
   const extension = path.extname(fileName).slice(1).toLowerCase();
   const types = Object.keys(SIGNATURES) as CvFileType[];
-  const type = types.find((item) => item === extension);
+  return types.find((item) => item === extension) ?? null;
+}
+
+// Also returns null when the content does not match the name.
+export function detectFileType(fileName: string, content: Buffer): CvFileType | null {
+  const type = getTypeFromName(fileName);
   if (!type) return null;
 
   // Some PDF files have a few bytes before it.

@@ -1,4 +1,4 @@
-import { pool } from "../../../shared/db/db.js";
+import { pool, type Queryable } from "../../../shared/db/db.js";
 import type { Cv, CvFile, NewCvInput } from "../types/cvs.types.js";
 
 // Every query filters by user_id, so that a user can only reach their own CVs.
@@ -33,8 +33,12 @@ export async function findCvFile(userId: number, id: number): Promise<CvFile | n
   return rows[0] ?? null;
 }
 
-export async function insertCv(userId: number, input: NewCvInput): Promise<Cv> {
-  const { rows } = await pool.query<Cv>(
+export async function insertCv(
+  userId: number,
+  input: NewCvInput,
+  db: Queryable = pool,
+): Promise<Cv> {
+  const { rows } = await db.query<Cv>(
     `INSERT INTO cvs (user_id, name, file_name, file_type, content)
      VALUES ($1, $2, $3, $4, $5)
      RETURNING ${CV_COLUMNS}`,
