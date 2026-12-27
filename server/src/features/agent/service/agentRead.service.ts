@@ -14,17 +14,19 @@ import { listContactEvents, listJobEvents } from "../../timeline/service/timelin
 import { CLOSED_JOB_STAGES } from "../../timeline/types/timeline.types.js";
 import type { AgentRecordRef } from "../types/agent.types.js";
 import { getLink } from "../utils/recordLinks.js";
+import { getContactReminder, isWithoutProfile, toNote } from "../utils/reminders.js";
 import { getToday } from "../../../shared/utils/today.js";
 
 const MAX_RESULTS = 20;
 const MAX_TEXT_PREVIEW = 200;
 
 export async function getOverview(userId: number) {
-  const [platforms, cvs, jobs, tasks] = await Promise.all([
+  const [platforms, cvs, jobs, tasks, contacts] = await Promise.all([
     listPlatforms(userId),
     listCvs(userId),
     listJobs(userId),
     listTasks(userId),
+    listContacts(userId),
   ]);
   return {
     today: getToday(),
@@ -34,6 +36,9 @@ export async function getOverview(userId: number) {
       .filter((job) => !CLOSED_JOB_STAGES.some((stage) => stage === job.stage))
       .map(summarizeJob),
     openTasks: tasks.filter((task) => task.doneDate === null),
+    contactsWithoutProfileLink: contacts
+      .filter(isWithoutProfile)
+      .map(({ id, name, email, phone }) => ({ id, name, email, phone })),
   };
 }
 
@@ -102,7 +107,13 @@ export async function getRecord(userId: number, { kind, id }: AgentRecordRef) {
         listTasks(userId),
       ]);
       const ownTasks = tasks.filter((task) => task.contactId === id || task.jobContactId === id);
-      return { link: getLink("contacts", id), contact, timeline, tasks: ownTasks };
+      return {
+        link: getLink("contacts", id),
+        contact,
+        timeline,
+        tasks: ownTasks,
+        ...toNote(getContactReminder([contact])),
+      };
     }
     case "publication":
       return {

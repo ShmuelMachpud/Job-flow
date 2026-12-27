@@ -11,8 +11,8 @@ export function registerReadTools(server: McpServer, userId: number): void {
     {
       title: "סקירה כללית",
       description:
-        "Today's date, the user's platforms and CVs, open jobs with their stage, and open tasks. Call it once before saving, " +
-        "and to answer what is open or what to do next.",
+        "Today's date, the user's platforms and CVs, open jobs with their stage, open tasks, and contacts " +
+        "whose LinkedIn link is missing. Call it once before saving, and to answer what is open or what to do next.",
       annotations,
     },
     () => toToolResult(() => getOverview(userId)),

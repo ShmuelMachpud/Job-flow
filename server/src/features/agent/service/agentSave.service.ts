@@ -20,6 +20,7 @@ import type {
   AgentNewPublication,
 } from "../types/agent.types.js";
 import { getLink } from "../utils/recordLinks.js";
+import { getContactReminder, getRequirementsReminder, toNote } from "../utils/reminders.js";
 import { isSameText } from "../utils/sameText.js";
 import { getToday } from "../../../shared/utils/today.js";
 
@@ -65,12 +66,15 @@ export async function savePublication(userId: number, input: AgentNewPublication
   });
 
   const publication = await getPublication(userId, id);
-  const savedJobs = await Promise.all(publication.jobs.map((job) => getJob(userId, job.id)));
+  const [savedJobs, savedContacts] = await Promise.all([
+    Promise.all(publication.jobs.map((job) => getJob(userId, job.id))),
+    Promise.all(publication.contacts.map((contact) => getContact(userId, contact.id))),
+  ]);
   return {
     link: getLink("publications", id),
     publication,
     alsoAdded: added,
-    ...getRequirementsReminder(savedJobs),
+    ...toNote(getRequirementsReminder(savedJobs), getContactReminder(savedContacts)),
   };
 }
 
@@ -89,11 +93,12 @@ export async function addJob(userId: number, { publicationId, ...job }: AgentAdd
     return { id: jobId, added: resolver.added };
   });
   const saved = await getJob(userId, id);
+  const contacts = saved.contactId === null ? [] : [await getContact(userId, saved.contactId)];
   return {
     link: getLink("jobs", id),
     job: saved,
     alsoAdded: added,
-    ...getRequirementsReminder([saved]),
+    ...toNote(getRequirementsReminder([saved]), getContactReminder(contacts)),
   };
 }
 
@@ -102,19 +107,12 @@ export async function addContact(userId: number, contact: AgentNewContact) {
     const resolver = await createRecordResolver(userId, db);
     return { id: await resolver.getContactId(contact), added: resolver.added };
   });
+  const saved = await getContact(userId, id);
   return {
     link: getLink("contacts", id),
-    contact: await getContact(userId, id),
+    contact: saved,
     alsoAdded: added.filter((record) => record.kind !== "contact"),
-  };
-}
-
-function getRequirementsReminder(jobs: Job[]): { note?: string } {
-  const missing = jobs.filter((job) => job.requirements === null);
-  if (missing.length === 0) return {};
-  const list = missing.map(({ id, role }) => `id ${id}, ${role}`).join("; ");
-  return {
-    note: `Saved without requirements: ${list}. If the post lists any, add them now with update_job`,
+    ...toNote(getContactReminder([saved])),
   };
 }
 
