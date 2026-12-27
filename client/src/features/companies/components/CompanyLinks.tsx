@@ -10,9 +10,9 @@ import { JobList } from '../../jobs/components/JobList.tsx'
 import { useJobs } from '../../jobs/hooks/useJobs.ts'
 import { getErrorText as getJobErrorText } from '../../jobs/utils/jobErrors.ts'
 import { putClosedLast } from '../../jobs/utils/relatedJobs.ts'
-import { getEmployeeNote, groupCompanyJobs } from '../utils/companyJobs.ts'
 
-// The company's employees and jobs
+// The company's employees and jobs. A job elsewhere that an employee only published is not the company's,
+// and shows on the employee's own page
 export function CompanyLinks({ companyId }: { companyId: number }) {
   const contacts = useContacts()
   const jobs = useJobs()
@@ -38,7 +38,10 @@ export function CompanyLinks({ companyId }: { companyId: number }) {
   }
 
   const employees = contacts.state.items.filter((contact) => contact.companyId === companyId)
-  const { atCompany, throughCompany } = groupCompanyJobs(jobs.state.items, companyId, employees)
+  const atCompany = jobs.state.items.filter((job) => job.companyId === companyId)
+  const recruitedFor = jobs.state.items.filter(
+    (job) => job.viaCompanyId === companyId && job.companyId !== companyId,
+  )
 
   return (
     <>
@@ -49,16 +52,10 @@ export function CompanyLinks({ companyId }: { companyId: number }) {
         {atCompany.length > 0 && <JobList jobs={putClosedLast(atCompany)} />}
       </Section>
       <Section
-        title="משרות שפורסמו דרך החברה"
-        description="משרות במקום אחר, שהחברה מגייסת אליהן או שקשורות לאחד העובדים שלה."
-        emptyText="אין משרות שפורסמו דרך החברה."
+        title="משרות שהחברה מגייסת אליהן"
+        emptyText="אין משרות במקומות אחרים שהחברה מגייסת אליהן."
       >
-        {throughCompany.length > 0 && (
-          <JobList
-            jobs={putClosedLast(throughCompany)}
-            getNote={(job) => getEmployeeNote(job, employees)}
-          />
-        )}
+        {recruitedFor.length > 0 && <JobList jobs={putClosedLast(recruitedFor)} />}
       </Section>
     </>
   )
@@ -66,21 +63,16 @@ export function CompanyLinks({ companyId }: { companyId: number }) {
 
 interface SectionProps {
   title: string
-  description?: string
-  // Shown instead of the description when there is nothing in the section
+  // Shown when there is nothing in the section
   emptyText: string
   children: ReactNode
 }
 
-function Section({ title, description, emptyText, children }: SectionProps) {
-  const text = children ? description : emptyText
+function Section({ title, emptyText, children }: SectionProps) {
   return (
     <Stack component="section" spacing={2}>
-      <div>
-        <Typography variant="h2">{title}</Typography>
-        {text && <Typography sx={{ color: 'text.secondary', mt: 0.5 }}>{text}</Typography>}
-      </div>
-      {children}
+      <Typography variant="h2">{title}</Typography>
+      {children || <Typography sx={{ color: 'text.secondary' }}>{emptyText}</Typography>}
     </Stack>
   )
 }
