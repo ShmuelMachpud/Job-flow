@@ -23,7 +23,8 @@ export function parseJobInput(body: unknown): JobInput {
   return {
     role: readText(fields, "role", MAX_TEXT_LENGTH),
     companyId: readOptionalId(fields, "companyId"),
-    clientName: readOptionalText(fields, "clientName", MAX_TEXT_LENGTH),
+    companyName: readOptionalText(fields, "companyName", MAX_TEXT_LENGTH),
+    viaCompanyId: readOptionalId(fields, "viaCompanyId"),
     contactId: readOptionalId(fields, "contactId"),
     publicationId: readOptionalId(fields, "publicationId"),
     platformId: readOptionalId(fields, "platformId"),

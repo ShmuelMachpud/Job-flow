@@ -11,6 +11,7 @@ interface CompanyFormDialogProps {
   company: Company | null
   // The name to start a new company with
   initialName?: string
+  initialType?: CompanyType
   onSave: (input: CompanyInput) => Promise<unknown>
   onClose: () => void
 }
@@ -18,11 +19,12 @@ interface CompanyFormDialogProps {
 export function CompanyFormDialog({
   company,
   initialName = '',
+  initialType = 'employer',
   onSave,
   onClose,
 }: CompanyFormDialogProps) {
   const [name, setName] = useState(company?.name ?? initialName)
-  const [type, setType] = useState<CompanyType>(company?.type ?? 'employer')
+  const [type, setType] = useState<CompanyType>(company?.type ?? initialType)
 
   const handleSubmit = async () => {
     await onSave({ name: name.trim(), type })

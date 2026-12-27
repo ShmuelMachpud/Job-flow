@@ -92,8 +92,12 @@ Each user sees and changes only their own. All of these need a signed-in user.
 
 | Endpoint | What it does |
 | --- | --- |
-| `GET`, `POST /api/jobs` and `GET`, `PUT`, `DELETE /api/jobs/:id` | Jobs. Only `role` is required. Optional: `companyId`, `clientName`, `contactId`, `publicationId`, `platformId`, `url`, `applyUrl`, `publishedBy`, `publishedDate`, `location`, `workMode`, `employmentScope`, `experienceLevel`, `requirements`, `postText`, `notes`, `followUpDate`. `PUT` replaces all of them. `POST` also takes a `firstEvent` for the job's timeline. Deleting a job deletes its timeline |
+| `GET`, `POST /api/jobs` and `GET`, `PUT`, `DELETE /api/jobs/:id` | Jobs. Only `role` is required. Optional: `companyId`, `companyName`, `viaCompanyId`, `contactId`, `publicationId`, `platformId`, `url`, `applyUrl`, `publishedBy`, `publishedDate`, `location`, `workMode`, `employmentScope`, `experienceLevel`, `requirements`, `postText`, `notes`, `followUpDate`. `PUT` replaces all of them. `POST` also takes a `firstEvent` for the job's timeline. Deleting a job deletes its timeline |
 | `GET`, `POST /api/timeline/jobs/:jobId` | A job's timeline, newest first: `type`, `date` and an optional `note` |
+
+A job's company is its workplace. When the workplace is not one of the user's companies, `companyId` is `null` and
+`companyName` is its name or a short description. With a `companyId`, `companyName` is ignored in the request.
+`viaCompanyId` is the agency or other company that recruits for the workplace.
 
 Every job with a platform has a publication, and takes `platformId`, `url`, `publishedBy`, `publishedDate` and `postText`
 from it. With a `publicationId`, those five are ignored in the request. With only a `platformId`, the job joins the

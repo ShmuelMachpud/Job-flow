@@ -1,12 +1,14 @@
-import type { PickedItem } from '../../../shared/components/PickerField.tsx'
+import type { PickedItem, PickedName } from '../../../shared/components/PickerField.tsx'
 import { normalizeUrl } from '../../../shared/utils/url.ts'
 import type { EmploymentScope, Job, JobInput, WorkMode } from '../types/jobs.types.ts'
 
 // What the form's fields hold. An empty text means that there is no value.
 export interface JobFormValues {
   role: string
-  company: PickedItem | null
-  clientName: string
+  // The workplace. Without an id, it is a name or a description that is not one of the companies.
+  company: PickedItem | PickedName | null
+  // The company that recruits for the workplace
+  viaCompany: PickedItem | null
   contact: PickedItem | null
   // When set, the platform, link, publisher, date and text belong to the publication
   publicationId: number | null
@@ -28,7 +30,7 @@ export interface JobFormValues {
 export const EMPTY_JOB_FORM: JobFormValues = {
   role: '',
   company: null,
-  clientName: '',
+  viaCompany: null,
   contact: null,
   publicationId: null,
   platform: null,
@@ -53,8 +55,8 @@ function toPickedItem(id: number | null, name: string | null): PickedItem | null
 export function getJobFormValues(job: Job): JobFormValues {
   return {
     role: job.role,
-    company: toPickedItem(job.companyId, job.companyName),
-    clientName: job.clientName ?? '',
+    company: job.companyName === null ? null : { id: job.companyId, name: job.companyName },
+    viaCompany: toPickedItem(job.viaCompanyId, job.viaCompanyName),
     contact: toPickedItem(job.contactId, job.contactName),
     publicationId: job.publicationId,
     platform: toPickedItem(job.platformId, job.platformName),
@@ -77,7 +79,7 @@ export function getJobFormValues(job: Job): JobFormValues {
 export function getSamePublicationValues(job: Job): JobFormValues {
   const {
     company,
-    clientName,
+    viaCompany,
     contact,
     publicationId,
     platform,
@@ -89,7 +91,7 @@ export function getSamePublicationValues(job: Job): JobFormValues {
   return {
     ...EMPTY_JOB_FORM,
     company,
-    clientName,
+    viaCompany,
     contact,
     publicationId,
     platform,
@@ -105,7 +107,8 @@ export function toJobInput(values: JobFormValues): JobInput {
   return {
     role: values.role.trim(),
     companyId: values.company?.id ?? null,
-    clientName: values.clientName.trim() || null,
+    companyName: values.company?.name ?? null,
+    viaCompanyId: values.viaCompany?.id ?? null,
     contactId: values.contact?.id ?? null,
     publicationId: values.publicationId,
     platformId: values.platform?.id ?? null,

@@ -16,6 +16,7 @@ import type { JobStage } from '../../timeline/types/timeline.types.ts'
 import type { NewJobInput } from '../types/jobs.types.ts'
 import { getErrorText } from '../utils/jobErrors.ts'
 import { isValidOptionalUrl, toJobInput, type JobFormValues } from '../utils/jobForm.ts'
+import { JobCompanyFields, type JobCompanyField } from './JobCompanyFields.tsx'
 import { JobMoreFields } from './JobMoreFields.tsx'
 import { JobStageFields } from './JobStageFields.tsx'
 
@@ -39,7 +40,7 @@ export function JobFormDialog({
   const contacts = useContacts()
   const platforms = usePlatforms()
   const [newItem, setNewItem] = useState<{
-    type: 'company' | 'contact' | 'platform'
+    type: JobCompanyField | 'contact' | 'platform'
     name: string
   } | null>(null)
   const closeNewItem = () => setNewItem(null)
@@ -87,14 +88,11 @@ export function JobFormDialog({
           autoFocus
           slotProps={{ htmlInput: { dir: 'auto', maxLength: 200 } }}
         />
-        <PickerField
-          label="חברה"
-          value={values.company}
-          items={companies.state}
-          addLabel="הוספת חברה"
-          loadErrorText="לא הצלחנו לטעון את החברות"
-          onChange={(company) => change({ company })}
-          onAdd={(name) => setNewItem({ type: 'company', name })}
+        <JobCompanyFields
+          values={values}
+          companies={companies.state}
+          onChange={change}
+          onAdd={(type, name) => setNewItem({ type, name })}
         />
         <PickerField
           label="איש קשר"
@@ -163,11 +161,12 @@ export function JobFormDialog({
       </FormDialog>
 
       {/* Outside the form, because React passes a submit in a dialog up to the form around it */}
-      {newItem?.type === 'company' && (
+      {(newItem?.type === 'company' || newItem?.type === 'viaCompany') && (
         <CompanyFormDialog
           company={null}
           initialName={newItem.name}
-          onSave={async (input) => change({ company: await companies.add(input) })}
+          initialType={newItem.type === 'viaCompany' ? 'agency' : 'employer'}
+          onSave={async (input) => change({ [newItem.type]: await companies.add(input) })}
           onClose={closeNewItem}
         />
       )}

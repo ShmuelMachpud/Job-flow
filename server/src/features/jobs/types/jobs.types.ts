@@ -8,9 +8,12 @@ export type EmploymentScope = (typeof EMPLOYMENT_SCOPES)[number];
 
 export interface JobInput {
   role: string;
+  // The workplace, and never the company that only recruits for it. companyId is null when the workplace is
+  // not one of the companies, and then companyName is its name or a short description.
   companyId: number | null;
-  // The real workplace, when the hiring company is an agency or an outsourcer.
-  clientName: string | null;
+  companyName: string | null;
+  // The agency, outsourcer or other company that recruits for the workplace.
+  viaCompanyId: number | null;
   contactId: number | null;
   // Where the job was found. Every job with a platform has a publication, and takes platformId, url,
   // publishedBy, publishedDate and postText from it.
@@ -34,7 +37,7 @@ export interface JobInput {
 
 export interface Job extends JobInput {
   id: number;
-  companyName: string | null;
+  viaCompanyName: string | null;
   contactName: string | null;
   platformName: string | null;
   // The last stage in the job's timeline, or null when the user has not applied yet.

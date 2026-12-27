@@ -30,13 +30,6 @@ export function JobMoreFields({
   return (
     <>
       <TextField
-        label="לקוח"
-        value={values.clientName}
-        onChange={(event) => onChange({ clientName: event.target.value })}
-        helperText="מקום העבודה בפועל, כשהחברה המגייסת היא סוכנות או מיקור חוץ"
-        slotProps={{ htmlInput: { dir: 'auto', maxLength: 200 } }}
-      />
-      <TextField
         label="מיקום"
         value={values.location}
         onChange={(event) => onChange({ location: event.target.value })}

@@ -9,8 +9,8 @@ import type { Job, JobInput } from "../types/jobs.types.js";
 // day it was added, so that closing the job before that date still closes it. The events' dates come from
 // the user's calendar, so that day is taken in the users' time zone.
 const SELECT_JOB = `
-  SELECT j.id, j.role, j.company_id AS "companyId", co.name AS "companyName",
-         j.client_name AS "clientName", j.contact_id AS "contactId", c.name AS "contactName",
+  SELECT j.id, j.role, j.company_id AS "companyId", COALESCE(co.name, j.client_name) AS "companyName",
+         j.via_company_id AS "viaCompanyId", via.name AS "viaCompanyName", j.contact_id AS "contactId", c.name AS "contactName",
          j.publication_id AS "publicationId", pu.platform_id AS "platformId", p.name AS "platformName",
          CASE WHEN pu.id IS NULL THEN j.url ELSE pu.url END AS url, j.apply_url AS "applyUrl",
          CASE WHEN pu.id IS NULL THEN j.published_by ELSE COALESCE(pc.name, pu.published_by) END AS "publishedBy",
@@ -23,6 +23,7 @@ const SELECT_JOB = `
          s.type AS stage, to_char(s.event_date, 'YYYY-MM-DD') AS "stageDate"
   FROM jobs j
   LEFT JOIN companies co ON co.id = j.company_id
+  LEFT JOIN companies via ON via.id = j.via_company_id
   LEFT JOIN contacts c ON c.id = j.contact_id
   LEFT JOIN publications pu ON pu.id = j.publication_id
   LEFT JOIN contacts pc ON pc.id = pu.published_by_contact_id
@@ -56,8 +57,8 @@ export async function insertJob(db: Queryable, userId: number, input: JobInput):
   const { rows } = await db.query<{ id: number }>(
     `INSERT INTO jobs (user_id, role, company_id, client_name, contact_id, publication_id, url, apply_url,
                        published_by, published_date, location, work_mode, employment_scope,
-                       experience_level, requirements, post_text, notes, follow_up_date)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+                       experience_level, requirements, post_text, notes, follow_up_date, via_company_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
      RETURNING id`,
     [userId, ...toColumnValues(input)],
   );
@@ -75,7 +76,7 @@ export async function updateJob(
      SET role = $3, company_id = $4, client_name = $5, contact_id = $6, publication_id = $7, url = $8,
          apply_url = $9, published_by = $10, published_date = $11, location = $12, work_mode = $13,
          employment_scope = $14, experience_level = $15, requirements = $16, post_text = $17,
-         notes = $18, follow_up_date = $19, updated_at = now()
+         notes = $18, follow_up_date = $19, via_company_id = $20, updated_at = now()
      WHERE user_id = $1 AND id = $2`,
     [userId, id, ...toColumnValues(input)],
   );
@@ -95,7 +96,8 @@ function toColumnValues(input: JobInput): unknown[] {
   return [
     input.role,
     input.companyId,
-    input.clientName,
+    // The name of one of the companies is not copied, so that it follows the company.
+    input.companyId === null ? input.companyName : null,
     input.contactId,
     input.publicationId,
     input.url,
@@ -110,5 +112,6 @@ function toColumnValues(input: JobInput): unknown[] {
     input.postText,
     input.notes,
     input.followUpDate,
+    input.viaCompanyId,
   ];
 }
