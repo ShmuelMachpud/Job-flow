@@ -32,7 +32,6 @@ export interface JobFormValues {
   requirements: string
   postText: string
   notes: string
-  followUpDate: string
 }
 
 export const EMPTY_JOB_FORM: JobFormValues = {
@@ -53,7 +52,6 @@ export const EMPTY_JOB_FORM: JobFormValues = {
   requirements: '',
   postText: '',
   notes: '',
-  followUpDate: '',
 }
 
 function toPickedItem(id: number | null, name: string | null): PickedItem | null {
@@ -79,7 +77,6 @@ export function getJobFormValues(job: Job): JobFormValues {
     requirements: job.requirements ?? '',
     postText: job.postText ?? '',
     notes: job.notes ?? '',
-    followUpDate: job.followUpDate ?? '',
   }
 }
 
@@ -133,7 +130,6 @@ export function toJobInput(values: JobFormValues): JobInput {
     requirements: values.requirements.trim() || null,
     postText: values.postText.trim() || null,
     notes: values.notes.trim() || null,
-    followUpDate: values.followUpDate || null,
   }
 }
 

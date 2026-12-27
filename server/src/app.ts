@@ -3,10 +3,12 @@ import { authRouter } from "./features/auth/router/auth.routes.js";
 import { companiesRouter } from "./features/companies/router/companies.routes.js";
 import { contactsRouter } from "./features/contacts/router/contacts.routes.js";
 import { cvsRouter } from "./features/cvs/router/cvs.routes.js";
+import { goalsRouter } from "./features/goals/router/goals.routes.js";
 import { healthRouter } from "./features/health/router/health.routes.js";
 import { jobsRouter } from "./features/jobs/router/jobs.routes.js";
 import { platformsRouter } from "./features/platforms/router/platforms.routes.js";
 import { publicationsRouter } from "./features/publications/router/publications.routes.js";
+import { tasksRouter } from "./features/tasks/router/tasks.routes.js";
 import { timelineRouter } from "./features/timeline/router/timeline.routes.js";
 import { usersRouter } from "./features/users/router/users.routes.js";
 import { config } from "./shared/config/config.js";
@@ -27,6 +29,8 @@ app.use("/api/contacts", contactsRouter);
 app.use("/api/jobs", jobsRouter);
 app.use("/api/cvs", cvsRouter);
 app.use("/api/timeline", timelineRouter);
+app.use("/api/tasks", tasksRouter);
+app.use("/api/goals", goalsRouter);
 
 // In development, Vite serves the client.
 if (config.isProduction) app.use(clientApp);

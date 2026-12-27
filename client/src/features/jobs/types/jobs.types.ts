@@ -30,7 +30,6 @@ export interface JobInput extends Submission {
   requirements: string | null
   postText: string | null
   notes: string | null
-  followUpDate: string | null
 }
 
 export interface NewJobInput extends JobInput {
@@ -46,4 +45,6 @@ export interface Job extends JobInput {
   // The last stage in the job's timeline, or null when the user has not applied yet
   stage: JobStage | null
   stageDate: string | null
+  // The nearest date of the job's open tasks
+  nextTaskDate: string | null
 }

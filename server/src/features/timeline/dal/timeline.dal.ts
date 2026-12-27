@@ -48,8 +48,9 @@ export async function insertContactEvent(
   userId: number,
   contactId: number,
   input: TimelineEventInput,
+  db: Queryable = pool,
 ): Promise<TimelineEvent | null> {
-  const { rows } = await pool.query<TimelineEvent>(
+  const { rows } = await db.query<TimelineEvent>(
     `INSERT INTO timeline_events (user_id, contact_id, type, event_date, note, submit_method, submit_to, cv_id)
      SELECT user_id, id, $3, $4, $5, $6, $7, $8 FROM contacts WHERE user_id = $1 AND id = $2
      RETURNING ${EVENT_COLUMNS}`,

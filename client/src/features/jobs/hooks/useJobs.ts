@@ -10,9 +10,9 @@ const collectionApi: CollectionApi<Job, NewJobInput> = {
   create: jobsApi.createJob,
   update: jobsApi.updateJob,
   remove: jobsApi.deleteJob,
-  // The nearest follow-up first, then the newest job
+  // The nearest task first, then the newest job
   compare: (a, b) =>
-    (a.followUpDate ?? NO_DATE).localeCompare(b.followUpDate ?? NO_DATE) || b.id - a.id,
+    (a.nextTaskDate ?? NO_DATE).localeCompare(b.nextTaskDate ?? NO_DATE) || b.id - a.id,
 }
 
 export function useJobs() {

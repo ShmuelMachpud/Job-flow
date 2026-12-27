@@ -229,7 +229,7 @@ export function PlatformPage() {
           }}
           onClose={closeDialog}
         >
-          למחוק את <bdi>{platform.name}</bdi>?
+          למחוק את <bdi>{platform.name}</bdi>? יעדים שקשורים לפלטפורמה יימחקו איתה.
         </DeleteDialog>
       )}
     </Page>

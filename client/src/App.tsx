@@ -18,6 +18,8 @@ import { TopBar } from './features/navigation/components/TopBar.tsx'
 import { PlatformPage } from './features/platforms/components/PlatformPage.tsx'
 import { PlatformsPage } from './features/platforms/components/PlatformsPage.tsx'
 import { PublicationPage } from './features/publications/components/PublicationPage.tsx'
+import { TasksPage } from './features/tasks/components/TasksPage.tsx'
+import { TasksProvider } from './features/tasks/components/TasksProvider.tsx'
 
 export default function App() {
   const { state, retry, signIn, signOut } = useAuth()
@@ -50,23 +52,26 @@ export default function App() {
   if (state.status === 'signed-out') return <LoginPage onSignIn={signIn} />
 
   return (
-    <Box sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
-      <TopBar userMenu={<UserMenu user={state.user} onSignOut={signOut} />} />
-      <Box component="main" sx={{ flexGrow: 1 }}>
-        <Routes>
-          <Route path="/jobs" element={<JobsPage />} />
-          <Route path="/jobs/:id" element={<JobPage />} />
-          <Route path="/contacts" element={<ContactsPage />} />
-          <Route path="/contacts/:id" element={<ContactPage />} />
-          <Route path="/companies" element={<CompaniesPage />} />
-          <Route path="/platforms" element={<PlatformsPage />} />
-          <Route path="/platforms/:id" element={<PlatformPage />} />
-          <Route path="/publications/:id" element={<PublicationPage />} />
-          <Route path="/cvs" element={<CvsPage />} />
-          <Route path="*" element={<Navigate to="/jobs" replace />} />
-        </Routes>
+    <TasksProvider>
+      <Box sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
+        <TopBar userMenu={<UserMenu user={state.user} onSignOut={signOut} />} />
+        <Box component="main" sx={{ flexGrow: 1 }}>
+          <Routes>
+            <Route path="/jobs" element={<JobsPage />} />
+            <Route path="/jobs/:id" element={<JobPage />} />
+            <Route path="/tasks" element={<TasksPage />} />
+            <Route path="/contacts" element={<ContactsPage />} />
+            <Route path="/contacts/:id" element={<ContactPage />} />
+            <Route path="/companies" element={<CompaniesPage />} />
+            <Route path="/platforms" element={<PlatformsPage />} />
+            <Route path="/platforms/:id" element={<PlatformPage />} />
+            <Route path="/publications/:id" element={<PublicationPage />} />
+            <Route path="/cvs" element={<CvsPage />} />
+            <Route path="*" element={<Navigate to="/jobs" replace />} />
+          </Routes>
+        </Box>
+        <BottomNav />
       </Box>
-      <BottomNav />
-    </Box>
+    </TasksProvider>
   )
 }

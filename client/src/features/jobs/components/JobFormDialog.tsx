@@ -144,13 +144,6 @@ export function JobFormDialog({
             onCvChange={setCv}
           />
         )}
-        <TextField
-          label="תאריך לחזרה"
-          type="date"
-          value={values.followUpDate}
-          onChange={(event) => change({ followUpDate: event.target.value })}
-          slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2999-12-31' } }}
-        />
         <Button
           onClick={() => setShowMore(!showMore)}
           aria-expanded={showMore}

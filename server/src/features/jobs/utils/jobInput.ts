@@ -40,7 +40,6 @@ export function parseJobInput(body: unknown): JobInput {
     requirements: readOptionalText(fields, "requirements", MAX_LONG_TEXT_LENGTH),
     postText: readOptionalText(fields, "postText", MAX_PUBLICATION_TEXT_LENGTH),
     notes: readOptionalText(fields, "notes", MAX_LONG_TEXT_LENGTH),
-    followUpDate: readOptionalDate(fields, "followUpDate"),
   };
 }
 
