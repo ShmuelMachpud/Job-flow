@@ -18,11 +18,11 @@ export interface ContactInput {
   email: string | null;
   linkedinUrl: string | null;
   linkedinStatus: LinkedinStatus;
-  // YYYY-MM-DD
-  followUpDate: string | null;
 }
 
 export interface Contact extends ContactInput {
   id: number;
   companyName: string | null;
+  // The nearest date of the open tasks of the contact and of their jobs, as YYYY-MM-DD.
+  nextTaskDate: string | null;
 }

@@ -102,6 +102,14 @@ export function readId(fields: InputFields, field: string): number {
   return required(readOptionalId(fields, field), field);
 }
 
+export function readPositiveInteger(fields: InputFields, field: string, max: number): number {
+  const value = fields[field];
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > max) {
+    throw new HttpError(400, `${field} must be a whole number from 1 to ${max}`);
+  }
+  return value;
+}
+
 // A missing value is false.
 export function readBoolean(fields: InputFields, field: string): boolean {
   const value = fields[field] ?? false;

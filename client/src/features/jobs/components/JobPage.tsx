@@ -5,13 +5,13 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
-import Stack from '@mui/material/Stack'
 import { useNavigate, useParams } from 'react-router'
 import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
-import { FollowUpChip } from '../../../shared/components/FollowUpChip.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { LongText } from '../../../shared/components/LongText.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
+import { TaskSection } from '../../tasks/components/TaskSection.tsx'
+import { useTasks } from '../../tasks/hooks/useTasks.ts'
 import { Timeline } from '../../timeline/components/Timeline.tsx'
 import { createJob, deleteJob } from '../api/jobs.api.ts'
 import { useJob } from '../hooks/useJob.ts'
@@ -35,6 +35,9 @@ function JobPageContent({ id }: { id: string }) {
   const { state, retry, refresh, edit } = useJob(id)
   const [dialog, setDialog] = useState<'edit' | 'same-publication' | 'delete' | null>(null)
   const closeDialog = () => setDialog(null)
+  const tasks = useTasks()
+  // Grows when a task is recorded in the timeline, which then loads again
+  const [timelineVersion, setTimelineVersion] = useState(0)
 
   const job = state.status === 'ready' ? state.job : null
 
@@ -46,10 +49,9 @@ function JobPageContent({ id }: { id: string }) {
         job && (
           <>
             <JobSummary job={job} />
-            <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, mt: 1.5 }}>
+            <Box sx={{ mt: 1.5 }}>
               <StageChip job={job} />
-              {job.followUpDate && !isClosed(job) && <FollowUpChip date={job.followUpDate} />}
-            </Stack>
+            </Box>
           </>
         )
       }
@@ -96,7 +98,15 @@ function JobPageContent({ id }: { id: string }) {
       {state.status === 'ready' && (
         <>
           <JobDetails job={state.job} />
+          <TaskSection
+            owner={{ type: 'job', id: state.job.id, name: state.job.role }}
+            onEventAdded={() => {
+              setTimelineVersion((version) => version + 1)
+              void refresh()
+            }}
+          />
           <Timeline
+            key={timelineVersion}
             owner={{ type: 'job', id: state.job.id }}
             title="ציר זמן"
             addLabel="עדכון"
@@ -122,7 +132,11 @@ function JobPageContent({ id }: { id: string }) {
             <JobFormDialog
               title="עריכת משרה"
               initialValues={getJobFormValues(state.job)}
-              onSave={(input) => edit(state.job.id, input)}
+              onSave={async (input) => {
+                await edit(state.job.id, input)
+                // They show the job's name and contact
+                void tasks.refresh()
+              }}
               onClose={closeDialog}
             />
           )}
@@ -144,11 +158,12 @@ function JobPageContent({ id }: { id: string }) {
               getErrorText={getErrorText}
               onDelete={async () => {
                 await deleteJob(state.job.id)
+                void tasks.refresh()
                 await navigate('/jobs', { replace: true })
               }}
               onClose={closeDialog}
             >
-              למחוק את <bdi>{state.job.role}</bdi> ואת ציר הזמן שלה?
+              למחוק את <bdi>{state.job.role}</bdi> ואת ציר הזמן והמשימות שלה?
             </DeleteDialog>
           )}
         </>

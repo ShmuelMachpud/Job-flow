@@ -48,7 +48,6 @@ export function ContactFormDialog({
   const [linkedinStatus, setLinkedinStatus] = useState<LinkedinStatus>(
     contact?.linkedinStatus ?? 'not_connected',
   )
-  const [followUpDate, setFollowUpDate] = useState(contact?.followUpDate ?? '')
 
   const handleSubmit = async () => {
     const typedEmail = email.trim()
@@ -69,7 +68,6 @@ export function ContactFormDialog({
       email: typedEmail || null,
       linkedinUrl: normalizedUrl,
       linkedinStatus,
-      followUpDate: followUpDate || null,
     })
     return true
   }
@@ -144,13 +142,6 @@ export function ContactFormDialog({
           value={linkedinStatus}
           labels={LINKEDIN_STATUS_LABELS}
           onChange={setLinkedinStatus}
-        />
-        <TextField
-          label="תאריך לחזרה"
-          type="date"
-          value={followUpDate}
-          onChange={(event) => setFollowUpDate(event.target.value)}
-          slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2999-12-31' } }}
         />
       </FormDialog>
       {/* Outside the contact's form, because React passes a submit in a dialog up to the form around it */}

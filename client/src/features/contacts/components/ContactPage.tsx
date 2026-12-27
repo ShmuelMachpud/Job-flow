@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import { useNavigate, useParams } from 'react-router'
 import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
-import { FollowUpChip } from '../../../shared/components/FollowUpChip.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
+import { TaskSection } from '../../tasks/components/TaskSection.tsx'
+import { useTasks } from '../../tasks/hooks/useTasks.ts'
 import { Timeline } from '../../timeline/components/Timeline.tsx'
 import { ContactPublications } from '../../publications/components/ContactPublications.tsx'
 import { deleteContact } from '../api/contacts.api.ts'
@@ -26,6 +26,9 @@ export function ContactPage() {
   const closeDialog = () => setDialog(null)
   // Grows when the history changes, because the publications show the contact's last event
   const [historyVersion, setHistoryVersion] = useState(0)
+  const tasks = useTasks()
+  // Grows when a task is recorded in the timeline, which then loads again
+  const [timelineVersion, setTimelineVersion] = useState(0)
 
   const contact = state.status === 'ready' ? state.contact : null
 
@@ -35,14 +38,7 @@ export function ContactPage() {
       title={contact && <bdi>{contact.name}</bdi>}
       subtitle={
         contact && (
-          <>
-            <ContactSummary contact={contact} />
-            {contact.followUpDate && (
-              <Box sx={{ mt: 1.5 }}>
-                <FollowUpChip date={contact.followUpDate} />
-              </Box>
-            )}
-          </>
+          <ContactSummary contact={contact} />
         )
       }
       actions={
@@ -80,19 +76,31 @@ export function ContactPage() {
       {state.status === 'ready' && (
         <>
           <ContactDetails contact={state.contact} />
+          <TaskSection
+            owner={{ type: 'contact', id: state.contact.id, name: state.contact.name }}
+            onEventAdded={() => {
+              setTimelineVersion((version) => version + 1)
+              setHistoryVersion((version) => version + 1)
+            }}
+          />
           <Timeline
+            key={`timeline-${timelineVersion}`}
             owner={{ type: 'contact', id: state.contact.id }}
             title="היסטוריה"
             addLabel="הוספה"
             emptyText="עוד אין כאן כלום. אפשר לרשום הודעה, שיחה או קורות חיים שנשלחו."
             onChange={() => setHistoryVersion((version) => version + 1)}
           />
-          <ContactPublications key={historyVersion} contactId={state.contact.id} />
+          <ContactPublications key={`publications-${historyVersion}`} contactId={state.contact.id} />
 
           {dialog === 'edit' && (
             <ContactFormDialog
               contact={state.contact}
-              onSave={(input) => edit(state.contact.id, input)}
+              onSave={async (input) => {
+                await edit(state.contact.id, input)
+                // They show the contact's name
+                void tasks.refresh()
+              }}
               onClose={closeDialog}
             />
           )}
@@ -102,11 +110,12 @@ export function ContactPage() {
               getErrorText={getErrorText}
               onDelete={async () => {
                 await deleteContact(state.contact.id)
+                void tasks.refresh()
                 await navigate('/contacts', { replace: true })
               }}
               onClose={closeDialog}
             >
-              למחוק את <bdi>{state.contact.name}</bdi> ואת ההיסטוריה שלו? המשרות
+              למחוק את <bdi>{state.contact.name}</bdi> ואת ההיסטוריה והמשימות שלו? המשרות
               המקושרות יישארו, בלי איש קשר.
             </DeleteDialog>
           )}

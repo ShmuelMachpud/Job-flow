@@ -1,7 +1,6 @@
 import { HttpError } from "../../../shared/errors/httpError.js";
 import {
   readOptionalChoice,
-  readOptionalDate,
   readOptionalId,
   readOptionalText,
   readOptionalUrl,
@@ -27,7 +26,6 @@ export function parseContactInput(body: unknown): ContactInput {
     linkedinUrl: readOptionalUrl(fields, "linkedinUrl"),
     linkedinStatus:
       readOptionalChoice(fields, "linkedinStatus", LINKEDIN_STATUSES) ?? "not_connected",
-    followUpDate: readOptionalDate(fields, "followUpDate"),
   };
 }
 

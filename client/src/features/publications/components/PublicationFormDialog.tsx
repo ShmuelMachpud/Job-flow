@@ -290,13 +290,6 @@ export function PublicationFormDialog({
                 onDateChange={setStageDate}
                 onCvChange={setCv}
               />
-              <TextField
-                label="תאריך לחזרה"
-                type="date"
-                value={job.followUpDate}
-                onChange={(event) => changeJob({ followUpDate: event.target.value })}
-                slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2999-12-31' } }}
-              />
               {dateField}
               <JobMoreFields
                 values={job}

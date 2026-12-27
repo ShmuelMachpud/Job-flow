@@ -10,10 +10,10 @@ import Paper from '@mui/material/Paper'
 import { Link } from 'react-router'
 import { AddButton } from '../../../shared/components/AddButton.tsx'
 import { EmptyState } from '../../../shared/components/EmptyState.tsx'
-import { FollowUpChip } from '../../../shared/components/FollowUpChip.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { Monogram } from '../../../shared/components/Monogram.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
+import { TaskDateChip } from '../../tasks/components/TaskDateChip.tsx'
 import { useContacts } from '../hooks/useContacts.ts'
 import { getErrorText } from '../utils/contactErrors.ts'
 import { ContactFormDialog } from './ContactFormDialog.tsx'
@@ -81,7 +81,7 @@ export function ContactsPage() {
                       secondary={<ContactSummary contact={contact} />}
                       sx={{ m: 0, minWidth: 0, overflowWrap: 'anywhere' }}
                     />
-                    {contact.followUpDate && <FollowUpChip date={contact.followUpDate} />}
+                    {contact.nextTaskDate && <TaskDateChip date={contact.nextTaskDate} withTitle />}
                   </Box>
                 </ListItemButton>
               </ListItem>

@@ -56,6 +56,11 @@ export function useCollection<T extends { id: number }, Input, Changes = Input>(
     await refresh()
   }
 
+  // Shows an item that was changed on the server in some other way than edit
+  const replace = (updated: T) => {
+    change((items) => items.map((item) => (item.id === updated.id ? updated : item)))
+  }
+
   const add = async (input: Input): Promise<T> => {
     const created = await api.create(input)
     change((items) => [...items, created])
@@ -64,7 +69,7 @@ export function useCollection<T extends { id: number }, Input, Changes = Input>(
 
   const edit = async (id: number, input: Changes): Promise<T> => {
     const updated = await api.update(id, input)
-    change((items) => items.map((item) => (item.id === id ? updated : item)))
+    replace(updated)
     return updated
   }
 
@@ -73,5 +78,5 @@ export function useCollection<T extends { id: number }, Input, Changes = Input>(
     change((items) => items.filter((item) => item.id !== id))
   }
 
-  return { state, retry, refresh, add, edit, remove }
+  return { state, retry, refresh, add, edit, replace, remove }
 }

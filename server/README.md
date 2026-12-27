@@ -82,7 +82,7 @@ Dates are `YYYY-MM-DD`.
 | Endpoint | What it does |
 | --- | --- |
 | `GET`, `POST /api/companies` and `PUT`, `DELETE /api/companies/:id` | Companies: `name` (unique per user) and `type` (`employer` or `recruiter`). Deleting a company keeps its contacts and jobs |
-| `GET`, `POST /api/contacts` and `GET`, `PUT`, `DELETE /api/contacts/:id` | Contacts. Only `name` is required. Optional: `companyId`, `jobTitle`, `type`, `phone`, `email`, `linkedinUrl`, `linkedinStatus`, `followUpDate`. Deleting a contact deletes its own history, and keeps its jobs |
+| `GET`, `POST /api/contacts` and `GET`, `PUT`, `DELETE /api/contacts/:id` | Contacts. Only `name` is required. Optional: `companyId`, `jobTitle`, `type`, `phone`, `email`, `linkedinUrl`, `linkedinStatus`. Deleting a contact deletes its own history and tasks, and keeps its jobs |
 | `GET`, `POST /api/timeline/contacts/:contactId` | A contact's history, newest first: `type`, `date` and an optional `note`. The list also holds the events of the contact's jobs |
 | `PUT`, `DELETE /api/timeline/:id` | Edits or deletes one event |
 
@@ -92,7 +92,7 @@ Each user sees and changes only their own. All of these need a signed-in user.
 
 | Endpoint | What it does |
 | --- | --- |
-| `GET`, `POST /api/jobs` and `GET`, `PUT`, `DELETE /api/jobs/:id` | Jobs. Only `role` is required. Optional: `companyId`, `companyName`, `viaCompanyId`, `contactId`, `publicationId`, `platformId`, `url`, `submitMethod`, `submitTo`, `publishedBy`, `publishedDate`, `location`, `workMode`, `employmentScope`, `experienceLevel`, `requirements`, `postText`, `notes`, `followUpDate`. `PUT` replaces all of them. `POST` also takes a `firstEvent` for the job's timeline. Deleting a job deletes its timeline |
+| `GET`, `POST /api/jobs` and `GET`, `PUT`, `DELETE /api/jobs/:id` | Jobs. Only `role` is required. Optional: `companyId`, `companyName`, `viaCompanyId`, `contactId`, `publicationId`, `platformId`, `url`, `submitMethod`, `submitTo`, `publishedBy`, `publishedDate`, `location`, `workMode`, `employmentScope`, `experienceLevel`, `requirements`, `postText`, `notes`. `PUT` replaces all of them. `POST` also takes a `firstEvent` for the job's timeline. Deleting a job deletes its timeline and tasks |
 | `GET`, `POST /api/timeline/jobs/:jobId` | A job's timeline, newest first: `type`, `date` and an optional `note` |
 
 A job's company is its workplace. When the workplace is not one of the user's companies, `companyId` is `null` and
@@ -111,6 +111,26 @@ To change it, add an event. A `message_sent` event sets the stage only when the 
 
 The allowed values are in each feature's `types` folder. A new value also needs a migration, because the database
 checks them too.
+
+## Tasks and goals
+
+A task is done once, by a date. A goal repeats every day or week, and its progress is counted from the timeline. Each
+user sees and changes only their own. All of these need a signed-in user.
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET`, `POST /api/tasks` and `PUT`, `DELETE /api/tasks/:id` | Tasks: `title`, `dueDate`, and optionally `messageText` (a message ready to be sent) and a `jobId` or a `contactId`, but not both. `PUT` replaces all of them |
+| `POST /api/tasks/:id/done` | Marks a task as done. With an `event`, also adds it to the timeline of the task's job or contact. Answers 409 when the task is already done |
+| `POST /api/tasks/:id/reopen` | Opens it again. An event that was added stays |
+| `GET`, `POST /api/goals` and `PUT`, `DELETE /api/goals/:id` | Goals: `action` (`cv_sent`, `message_sent`, `recruiter_call` or `interview`), `target`, `period` (`day` or `week`) and an optional `platformId` |
+
+Jobs and contacts have a read-only `nextTaskDate`: the nearest date of their open tasks. A contact's includes the tasks of
+their jobs.
+
+A goal's read-only `done` counts the events of the current day or week. Weeks start on Sunday, days follow Israel time, and
+an event with a future date counts when its day comes. `message_sent` includes `follow_up_sent`. With a platform, a job's
+event counts by the platform of the job's publication, and a contact's event by the platforms of the publications that the
+contact published or is linked to. Deleting a platform deletes its goals.
 
 ## CVs
 

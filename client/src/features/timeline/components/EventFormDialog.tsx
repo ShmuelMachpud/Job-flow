@@ -26,10 +26,14 @@ interface EventFormDialogProps {
   ownerType: TimelineOwner['type']
   // The event to edit, or null to add a new one
   event: TimelineEvent | null
+  title?: string
+  // What to start a new event with. An empty type makes the user choose.
+  initial?: { type: EventType | ''; note: string }
   // How a CV is submitted, to start a new 'cv_sent' event with
   submission?: Submission
   // Who a new message is probably to
   recipient?: string | null
+  extraAction?: { label: string; run: () => Promise<void> }
   onSave: (input: TimelineEventInput) => Promise<void>
   onClose: () => void
 }
@@ -41,17 +45,20 @@ function isMessage(type: EventType): boolean {
 export function EventFormDialog({
   ownerType,
   event,
+  title = event ? 'עריכת רישום' : 'רישום חדש',
+  initial,
   submission,
   recipient = null,
+  extraAction,
   onSave,
   onClose,
 }: EventFormDialogProps) {
   // A job's event can move its stage, so the user has to choose the type
   const [type, setType] = useState<EventType | ''>(
-    event?.type ?? (ownerType === 'job' ? '' : 'message_sent'),
+    event?.type ?? initial?.type ?? (ownerType === 'job' ? '' : 'message_sent'),
   )
   const [date, setDate] = useState(event?.date ?? getToday())
-  const [note, setNote] = useState(event?.note ?? '')
+  const [note, setNote] = useState(event?.note ?? initial?.note ?? '')
   const [sent, setSent] = useState(() => {
     const initial = event?.type === 'cv_sent' ? event : submission
     return initial ? getSubmissionValues(initial) : EMPTY_SUBMISSION
@@ -88,10 +95,11 @@ export function EventFormDialog({
 
   return (
     <FormDialog
-      title={event ? 'עריכת רישום' : 'רישום חדש'}
+      title={title}
       canSave={type !== '' && date !== '' && (!noteRequired || note.trim() !== '')}
       getErrorText={getErrorText}
       onSubmit={handleSubmit}
+      extraAction={extraAction}
       onClose={onClose}
     >
       <EventTypeField ownerType={ownerType} value={type} onChange={setType} />

@@ -13,10 +13,10 @@ import Tabs from '@mui/material/Tabs'
 import { Link, useNavigate } from 'react-router'
 import { AddButton } from '../../../shared/components/AddButton.tsx'
 import { EmptyState } from '../../../shared/components/EmptyState.tsx'
-import { FollowUpChip } from '../../../shared/components/FollowUpChip.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { Monogram } from '../../../shared/components/Monogram.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
+import { TaskDateChip } from '../../tasks/components/TaskDateChip.tsx'
 import { useJobs } from '../hooks/useJobs.ts'
 import { getErrorText } from '../utils/jobErrors.ts'
 import { EMPTY_JOB_FORM } from '../utils/jobForm.ts'
@@ -109,9 +109,9 @@ export function JobsPage() {
                       secondary={<JobSummary job={job} />}
                       sx={{ m: 0, minWidth: 0, overflowWrap: 'anywhere' }}
                     />
-                    {job.followUpDate && !showClosed && (
+                    {job.nextTaskDate && !showClosed && (
                       <Box sx={{ flexShrink: 0 }}>
-                        <FollowUpChip date={job.followUpDate} />
+                        <TaskDateChip date={job.nextTaskDate} withTitle />
                       </Box>
                     )}
                     <Stack

@@ -24,6 +24,10 @@ export async function getJob(userId: number, id: number): Promise<Job> {
   return job;
 }
 
+export async function isOwnJob(userId: number, id: number): Promise<boolean> {
+  return (await findJob(userId, id)) !== null;
+}
+
 export async function addJob(
   userId: number,
   input: JobInput,

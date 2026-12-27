@@ -22,8 +22,10 @@ const SELECT_JOB = `
          j.location, j.work_mode AS "workMode", j.employment_scope AS "employmentScope",
          j.experience_level AS "experienceLevel", j.requirements,
          CASE WHEN pu.id IS NULL THEN j.post_text ELSE pu.text END AS "postText", j.notes,
-         to_char(j.follow_up_date, 'YYYY-MM-DD') AS "followUpDate",
-         s.type AS stage, to_char(s.event_date, 'YYYY-MM-DD') AS "stageDate"
+         s.type AS stage, to_char(s.event_date, 'YYYY-MM-DD') AS "stageDate",
+         (SELECT to_char(min(t.due_date), 'YYYY-MM-DD')
+          FROM tasks t
+          WHERE t.job_id = j.id AND t.done_at IS NULL) AS "nextTaskDate"
   FROM jobs j
   LEFT JOIN companies co ON co.id = j.company_id
   LEFT JOIN companies via ON via.id = j.via_company_id
@@ -60,8 +62,8 @@ export async function insertJob(db: Queryable, userId: number, input: JobInput):
   const { rows } = await db.query<{ id: number }>(
     `INSERT INTO jobs (user_id, role, company_id, client_name, contact_id, publication_id, url, submit_method,
                        published_by, published_date, location, work_mode, employment_scope,
-                       experience_level, requirements, post_text, notes, follow_up_date, via_company_id, submit_to)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
+                       experience_level, requirements, post_text, notes, via_company_id, submit_to)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
      RETURNING id`,
     [userId, ...toColumnValues(input)],
   );
@@ -79,7 +81,7 @@ export async function updateJob(
      SET role = $3, company_id = $4, client_name = $5, contact_id = $6, publication_id = $7, url = $8,
          submit_method = $9, published_by = $10, published_date = $11, location = $12, work_mode = $13,
          employment_scope = $14, experience_level = $15, requirements = $16, post_text = $17,
-         notes = $18, follow_up_date = $19, via_company_id = $20, submit_to = $21,
+         notes = $18, via_company_id = $19, submit_to = $20,
          updated_at = now()
      WHERE user_id = $1 AND id = $2`,
     [userId, id, ...toColumnValues(input)],
@@ -115,7 +117,6 @@ function toColumnValues(input: JobInput): unknown[] {
     input.requirements,
     input.postText,
     input.notes,
-    input.followUpDate,
     input.viaCompanyId,
     input.submitTo,
   ];
