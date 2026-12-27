@@ -1,9 +1,11 @@
+import type { Submission } from '../../submissions/types/submissions.types.ts'
 import type { JobStage, TimelineEventInput } from '../../timeline/types/timeline.types.ts'
 
 export type WorkMode = 'office' | 'hybrid' | 'remote'
 export type EmploymentScope = 'full_time' | 'part_time'
 
-export interface JobInput {
+// The submission is how to apply
+export interface JobInput extends Submission {
   role: string
   // The workplace, and never the company that only recruits for it. companyId is null when the workplace is
   // not one of the companies, and then companyName is its name or a short description
@@ -17,7 +19,6 @@ export interface JobInput {
   publicationId: number | null
   platformId: number | null
   url: string | null
-  applyUrl: string | null
   // The person, page or group that published the job
   publishedBy: string | null
   // Dates are YYYY-MM-DD

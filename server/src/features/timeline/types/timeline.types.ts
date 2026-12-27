@@ -1,3 +1,5 @@
+import type { Submission } from "../../submissions/types/submissions.types.js";
+
 export const CONTACT_EVENT_TYPES = ["message_sent", "cv_sent", "replied", "call", "note"] as const;
 
 // The events that set a job's stage, in the usual order. CLOSED_JOB_STAGES close the job.
@@ -22,7 +24,8 @@ export const JOB_EVENT_TYPES = [...JOB_STAGES, "replied", "call", "follow_up_sen
 // Includes every contact event type.
 export type EventType = (typeof JOB_EVENT_TYPES)[number];
 
-export interface TimelineEventInput {
+// The submission is how a CV or a message was sent. The other types do not have one.
+export interface TimelineEventInput extends Submission {
   type: EventType;
   // YYYY-MM-DD
   date: string;

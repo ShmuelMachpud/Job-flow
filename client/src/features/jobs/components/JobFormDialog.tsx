@@ -12,10 +12,12 @@ import { ContactFormDialog } from '../../contacts/components/ContactFormDialog.t
 import { useContacts } from '../../contacts/hooks/useContacts.ts'
 import { PlatformFormDialog } from '../../platforms/components/PlatformFormDialog.tsx'
 import { usePlatforms } from '../../platforms/hooks/usePlatforms.ts'
+import { SubmissionFields } from '../../submissions/components/SubmissionFields.tsx'
+import { isValidSubmission } from '../../submissions/utils/submissionForm.ts'
 import type { JobStage } from '../../timeline/types/timeline.types.ts'
 import type { NewJobInput } from '../types/jobs.types.ts'
 import { getErrorText } from '../utils/jobErrors.ts'
-import { isValidOptionalUrl, toJobInput, type JobFormValues } from '../utils/jobForm.ts'
+import { isValidOptionalUrl, toFirstEvent, toJobInput, type JobFormValues } from '../utils/jobForm.ts'
 import { JobCompanyFields, type JobCompanyField } from './JobCompanyFields.tsx'
 import { JobMoreFields } from './JobMoreFields.tsx'
 import { JobStageFields } from './JobStageFields.tsx'
@@ -58,15 +60,13 @@ export function JobFormDialog({
   const urlInvalid = showInvalidUrls && !isValidOptionalUrl(values.url)
 
   const handleSubmit = async () => {
-    const applyUrlOk = isValidOptionalUrl(values.applyUrl)
-    if (!applyUrlOk) setShowMore(true)
-    if (!applyUrlOk || !isValidOptionalUrl(values.url)) {
+    if (!isValidSubmission(values.submission) || !isValidOptionalUrl(values.url)) {
       setShowInvalidUrls(true)
       return false
     }
     await onSave({
       ...toJobInput(values),
-      firstEvent: stage ? { type: stage, date: stageDate, note: null } : null,
+      firstEvent: toFirstEvent(values, stage, stageDate),
     })
     return true
   }
@@ -126,6 +126,12 @@ export function JobFormDialog({
             />
           </>
         )}
+        <SubmissionFields
+          label="איך מגישים"
+          values={values.submission}
+          showInvalid={showInvalidUrls}
+          onChange={(submission) => change({ submission })}
+        />
         {withStage && (
           <JobStageFields
             stage={stage}
@@ -153,7 +159,6 @@ export function JobFormDialog({
             <JobMoreFields
               values={values}
               withPublication={values.publicationId !== null}
-              showInvalidUrl={showInvalidUrls}
               onChange={change}
             />
           </Stack>

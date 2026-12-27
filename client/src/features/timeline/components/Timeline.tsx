@@ -11,6 +11,8 @@ import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { RowActions } from '../../../shared/components/RowActions.tsx'
 import { formatDate } from '../../../shared/utils/date.ts'
+import { SubmissionText } from '../../submissions/components/SubmissionText.tsx'
+import type { Submission } from '../../submissions/types/submissions.types.ts'
 import { useTimeline } from '../hooks/useTimeline.ts'
 import type { TimelineEvent, TimelineOwner } from '../types/timeline.types.ts'
 import { EVENT_TYPE_LABELS } from '../utils/eventLabels.ts'
@@ -28,11 +30,23 @@ interface TimelineProps {
   title: string
   addLabel: string
   emptyText: string
+  // How to apply for the job, which a new 'cv_sent' event starts with
+  submission?: Submission
+  // Who a message about the job is probably to
+  recipient?: string | null
   // Runs after an event is added, edited or deleted
   onChange?: () => void
 }
 
-export function Timeline({ owner, title, addLabel, emptyText, onChange }: TimelineProps) {
+export function Timeline({
+  owner,
+  title,
+  addLabel,
+  emptyText,
+  submission,
+  recipient,
+  onChange,
+}: TimelineProps) {
   const { state, retry, add, edit, remove } = useTimeline(owner)
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const closeDialog = () => setDialog(null)
@@ -98,6 +112,11 @@ export function Timeline({ owner, title, addLabel, emptyText, onChange }: Timeli
                       </Link>
                     )}
                   </Stack>
+                  {event.submitMethod && (
+                    <Typography>
+                      <SubmissionText submission={event} />
+                    </Typography>
+                  )}
                   {event.note && (
                     <Typography dir="auto" sx={{ color: 'text.secondary', whiteSpace: 'pre-line' }}>
                       {event.note}
@@ -121,6 +140,8 @@ export function Timeline({ owner, title, addLabel, emptyText, onChange }: Timeli
         <EventFormDialog
           ownerType={owner.type}
           event={null}
+          submission={submission}
+          recipient={recipient}
           onSave={async (input) => {
             await add(input)
             onChange?.()
@@ -132,6 +153,8 @@ export function Timeline({ owner, title, addLabel, emptyText, onChange }: Timeli
         <EventFormDialog
           ownerType={dialog.event.jobId === null ? 'contact' : 'job'}
           event={dialog.event}
+          submission={submission}
+          recipient={recipient}
           onSave={async (input) => {
             await edit(dialog.event.id, input)
             onChange?.()

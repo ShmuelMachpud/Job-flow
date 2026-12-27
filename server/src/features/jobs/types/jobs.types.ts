@@ -1,3 +1,4 @@
+import type { Submission } from "../../submissions/types/submissions.types.js";
 import type { JobStage } from "../../timeline/types/timeline.types.js";
 
 export const WORK_MODES = ["office", "hybrid", "remote"] as const;
@@ -6,7 +7,8 @@ export type WorkMode = (typeof WORK_MODES)[number];
 export const EMPLOYMENT_SCOPES = ["full_time", "part_time"] as const;
 export type EmploymentScope = (typeof EMPLOYMENT_SCOPES)[number];
 
-export interface JobInput {
+// The submission is how to apply.
+export interface JobInput extends Submission {
   role: string;
   // The workplace, and never the company that only recruits for it. companyId is null when the workplace is
   // not one of the companies, and then companyName is its name or a short description.
@@ -20,7 +22,6 @@ export interface JobInput {
   publicationId: number | null;
   platformId: number | null;
   url: string | null;
-  applyUrl: string | null;
   // The person, page or group that published the job.
   publishedBy: string | null;
   // Dates are YYYY-MM-DD.

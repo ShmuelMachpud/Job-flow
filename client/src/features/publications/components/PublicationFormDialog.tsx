@@ -22,11 +22,13 @@ import { JobMoreFields } from '../../jobs/components/JobMoreFields.tsx'
 import { JobStageFields } from '../../jobs/components/JobStageFields.tsx'
 import {
   EMPTY_JOB_FORM,
-  isValidOptionalUrl,
+  toFirstEvent,
   toJobInput,
   type JobFormValues,
 } from '../../jobs/utils/jobForm.ts'
 import { usePlatforms } from '../../platforms/hooks/usePlatforms.ts'
+import { SubmissionFields } from '../../submissions/components/SubmissionFields.tsx'
+import { isValidSubmission } from '../../submissions/utils/submissionForm.ts'
 import type { JobStage } from '../../timeline/types/timeline.types.ts'
 import type {
   NewPublicationInput,
@@ -91,7 +93,7 @@ export function PublicationFormDialog({
   const [stage, setStage] = useState<JobStage | ''>('')
   const [stageDate, setStageDate] = useState(getToday)
   const [showMore, setShowMore] = useState(false)
-  const [showInvalidUrls, setShowInvalidUrls] = useState(false)
+  const [showInvalidSubmission, setShowInvalidSubmission] = useState(false)
   const changeJob = (changes: Partial<JobFormValues>) => {
     setJob((current) => ({ ...current, ...changes }))
   }
@@ -124,11 +126,11 @@ export function PublicationFormDialog({
 
   const handleSubmit = async () => {
     const source = readSource(text, url)
-    const applyUrlOk = !withJob || isValidOptionalUrl(job.applyUrl)
+    const submissionOk = !withJob || isValidSubmission(job.submission)
     setUrlInvalid(!source)
-    setShowInvalidUrls(!applyUrlOk)
-    if (!applyUrlOk) setShowMore(true)
-    if (!source || !applyUrlOk) return false
+    setShowInvalidSubmission(!submissionOk)
+    if (!submissionOk) setShowMore(true)
+    if (!source || !submissionOk) return false
 
     const alreadySaved = findSaved?.(source.url, source.text)
     if (alreadySaved) {
@@ -148,7 +150,7 @@ export function PublicationFormDialog({
       job: withJob
         ? {
             ...toJobInput({ ...job, contact }),
-            firstEvent: stage ? { type: stage, date: stageDate, note: null } : null,
+            firstEvent: toFirstEvent(job, stage, stageDate),
           }
         : null,
     })
@@ -260,6 +262,12 @@ export function PublicationFormDialog({
         {withJob && (
           <Collapse in={showMore} unmountOnExit>
             <Stack spacing={2} sx={{ pt: 1 }}>
+              <SubmissionFields
+                label="איך מגישים"
+                values={job.submission}
+                showInvalid={showInvalidSubmission}
+                onChange={(submission) => changeJob({ submission })}
+              />
               <JobStageFields
                 stage={stage}
                 date={stageDate}
@@ -276,7 +284,6 @@ export function PublicationFormDialog({
               <JobMoreFields
                 values={job}
                 withPublication
-                showInvalidUrl={showInvalidUrls}
                 onChange={changeJob}
               />
             </Stack>

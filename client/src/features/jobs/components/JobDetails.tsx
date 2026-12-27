@@ -2,6 +2,7 @@ import Link from '@mui/material/Link'
 import { Link as RouterLink } from 'react-router'
 import { Detail, DetailList } from '../../../shared/components/DetailList.tsx'
 import { formatDate } from '../../../shared/utils/date.ts'
+import { SubmissionText } from '../../submissions/components/SubmissionText.tsx'
 import type { Job } from '../types/jobs.types.ts'
 import { EMPLOYMENT_SCOPE_LABELS, WORK_MODE_LABELS } from '../utils/jobLabels.ts'
 
@@ -32,8 +33,8 @@ export function JobDetails({ job }: { job: Job }) {
       <Detail label="קישור למשרה">
         {job.url && <ExternalLink url={job.url} text="לאתר" />}
       </Detail>
-      <Detail label="קישור להגשה">
-        {job.applyUrl && <ExternalLink url={job.applyUrl} text="להגשה" />}
+      <Detail label="איך מגישים">
+        {job.submitMethod && <SubmissionText submission={job} />}
       </Detail>
       <Detail label="פורסם על ידי">{job.publishedBy && <bdi>{job.publishedBy}</bdi>}</Detail>
       <Detail label="תאריך פרסום">{job.publishedDate && formatDate(job.publishedDate)}</Detail>

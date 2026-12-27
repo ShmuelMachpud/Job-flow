@@ -11,6 +11,7 @@ import {
   MAX_PUBLICATION_TEXT_LENGTH,
   MAX_PUBLISHED_BY_LENGTH,
 } from "../../publications/utils/publicationInput.js";
+import { readSubmission } from "../../submissions/utils/submissionInput.js";
 import { JOB_EVENT_TYPES, type TimelineEventInput } from "../../timeline/types/timeline.types.js";
 import { parseTimelineEventInput } from "../../timeline/utils/timelineEventInput.js";
 import { EMPLOYMENT_SCOPES, WORK_MODES, type JobInput } from "../types/jobs.types.js";
@@ -29,7 +30,7 @@ export function parseJobInput(body: unknown): JobInput {
     publicationId: readOptionalId(fields, "publicationId"),
     platformId: readOptionalId(fields, "platformId"),
     url: readOptionalUrl(fields, "url"),
-    applyUrl: readOptionalUrl(fields, "applyUrl"),
+    ...readSubmission(fields),
     publishedBy: readOptionalText(fields, "publishedBy", MAX_PUBLISHED_BY_LENGTH),
     publishedDate: readOptionalDate(fields, "publishedDate"),
     location: readOptionalText(fields, "location", MAX_TEXT_LENGTH),
