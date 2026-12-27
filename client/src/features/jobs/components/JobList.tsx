@@ -16,20 +16,13 @@ import { JobSummary } from './JobSummary.tsx'
 import { StageChip } from './StageChip.tsx'
 import { StageRoute } from './StageRoute.tsx'
 
-interface JobListProps {
-  jobs: Job[]
-  // Another line about a job, or null for none
-  getNote?: (job: Job) => string | null
-}
-
 // Each row opens the job's page
-export function JobList({ jobs, getNote }: JobListProps) {
+export function JobList({ jobs }: { jobs: Job[] }) {
   return (
     <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
       <List disablePadding>
         {jobs.map((job, index) => {
           const closed = isClosed(job)
-          const note = getNote?.(job)
           return (
             <ListItem key={job.id} disablePadding divider={index < jobs.length - 1}>
               <ListItemButton
@@ -51,16 +44,7 @@ export function JobList({ jobs, getNote }: JobListProps) {
                 >
                   <ListItemText
                     primary={<bdi>{job.role}</bdi>}
-                    secondary={
-                      <>
-                        <JobSummary job={job} />
-                        {note && (
-                          <Box component="span" sx={{ display: 'block' }}>
-                            {note}
-                          </Box>
-                        )}
-                      </>
-                    }
+                    secondary={<JobSummary job={job} />}
                     sx={{ m: 0, minWidth: 0, overflowWrap: 'anywhere' }}
                   />
                   {job.fit && (
