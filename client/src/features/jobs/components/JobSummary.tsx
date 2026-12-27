@@ -5,7 +5,7 @@ import type { Job } from '../types/jobs.types.ts'
 export function JobSummary({ job }: { job: Job }) {
   const parts = [
     job.companyName,
-    job.viaCompanyName && `דרך ${job.viaCompanyName}`,
+    job.viaCompanyName && `מגייסת: ${job.viaCompanyName}`,
     job.location,
   ].filter((part) => part !== null)
 
