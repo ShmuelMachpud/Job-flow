@@ -1,4 +1,4 @@
-import { pool } from "../../../shared/db/db.js";
+import { pool, type Queryable } from "../../../shared/db/db.js";
 import type { Company, CompanyInput } from "../types/companies.types.js";
 
 // Every query filters by user_id, so that a user can only reach their own companies.
@@ -19,8 +19,12 @@ export async function findCompany(userId: number, id: number): Promise<Company |
   return rows[0] ?? null;
 }
 
-export async function insertCompany(userId: number, input: CompanyInput): Promise<Company> {
-  const { rows } = await pool.query<Company>(
+export async function insertCompany(
+  userId: number,
+  input: CompanyInput,
+  db: Queryable = pool,
+): Promise<Company> {
+  const { rows } = await db.query<Company>(
     "INSERT INTO companies (user_id, name, type) VALUES ($1, $2, $3) RETURNING id, name, type",
     [userId, input.name, input.type],
   );

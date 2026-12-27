@@ -1,4 +1,4 @@
-import { pool } from "../../../shared/db/db.js";
+import { pool, type Queryable } from "../../../shared/db/db.js";
 import type { Platform, PlatformInput } from "../types/platforms.types.js";
 
 // Every query filters by user_id, so that a user can only reach their own platforms.
@@ -19,8 +19,12 @@ export async function findPlatform(userId: number, id: number): Promise<Platform
   return rows[0] ?? null;
 }
 
-export async function insertPlatform(userId: number, input: PlatformInput): Promise<Platform> {
-  const { rows } = await pool.query<Platform>(
+export async function insertPlatform(
+  userId: number,
+  input: PlatformInput,
+  db: Queryable = pool,
+): Promise<Platform> {
+  const { rows } = await db.query<Platform>(
     "INSERT INTO platforms (user_id, name, url) VALUES ($1, $2, $3) RETURNING id, name, url",
     [userId, input.name, input.url],
   );

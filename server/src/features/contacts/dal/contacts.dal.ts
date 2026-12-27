@@ -1,4 +1,4 @@
-import { pool } from "../../../shared/db/db.js";
+import { pool, type Queryable } from "../../../shared/db/db.js";
 import type { Contact, ContactInput } from "../types/contacts.types.js";
 
 // Every query filters by user_id, so that a user can only reach their own contacts.
@@ -32,8 +32,12 @@ export async function findContact(userId: number, id: number): Promise<Contact |
 }
 
 // Returns the new contact's id.
-export async function insertContact(userId: number, input: ContactInput): Promise<number> {
-  const { rows } = await pool.query<{ id: number }>(
+export async function insertContact(
+  userId: number,
+  input: ContactInput,
+  db: Queryable = pool,
+): Promise<number> {
+  const { rows } = await db.query<{ id: number }>(
     `INSERT INTO contacts (user_id, name, company_id, job_title, type, phone, email, linkedin_url,
                            linkedin_status)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)

@@ -9,7 +9,7 @@ cp .env.example .env       # then set VITE_GOOGLE_CLIENT_ID
 npm run dev
 ```
 
-Open http://localhost:5173. Requests to `/api` are forwarded to the server at `http://localhost:3000`.
+Open http://localhost:5173. Requests to `/api`, and those of AI agents to `/mcp` and `/.well-known`, are forwarded to the server at `http://localhost:3000`.
 To use another address, change `API_PROXY_TARGET` in `.env`.
 The [server README](../server/README.md#signing-in-with-google) explains how to get the Google client ID.
 

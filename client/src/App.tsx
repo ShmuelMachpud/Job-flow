@@ -3,7 +3,9 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Container from '@mui/material/Container'
-import { Navigate, Route, Routes } from 'react-router'
+import { Navigate, Route, Routes, useMatch } from 'react-router'
+import { AgentsPage } from './features/agent-access/components/AgentsPage.tsx'
+import { ConnectAgentPage } from './features/agent-access/components/ConnectAgentPage.tsx'
 import { LoginPage } from './features/auth/components/LoginPage.tsx'
 import { UserMenu } from './features/auth/components/UserMenu.tsx'
 import { useAuth } from './features/auth/hooks/useAuth.ts'
@@ -23,6 +25,8 @@ import { TasksProvider } from './features/tasks/components/TasksProvider.tsx'
 
 export default function App() {
   const { state, retry, signIn, signOut } = useAuth()
+  // The server's metadata.ts sends agents to this address
+  const isConnectingAgent = useMatch('/connect-agent') !== null
 
   if (state.status === 'loading') {
     return (
@@ -51,6 +55,8 @@ export default function App() {
 
   if (state.status === 'signed-out') return <LoginPage onSignIn={signIn} />
 
+  if (isConnectingAgent) return <ConnectAgentPage userEmail={state.user.email} />
+
   return (
     <TasksProvider>
       <Box sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
@@ -67,6 +73,7 @@ export default function App() {
             <Route path="/platforms/:id" element={<PlatformPage />} />
             <Route path="/publications/:id" element={<PublicationPage />} />
             <Route path="/cvs" element={<CvsPage />} />
+            <Route path="/agents" element={<AgentsPage />} />
             <Route path="*" element={<Navigate to="/jobs" replace />} />
           </Routes>
         </Box>
