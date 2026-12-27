@@ -1,0 +1,161 @@
+import { withTransaction, type Queryable } from "../../../shared/db/db.js";
+import { HttpError } from "../../../shared/errors/httpError.js";
+import { getContact } from "../../contacts/service/contacts.service.js";
+import { findJobs, insertJob } from "../../jobs/dal/jobs.dal.js";
+import { getJob } from "../../jobs/service/jobs.service.js";
+import type { Job } from "../../jobs/types/jobs.types.js";
+import { parseFirstEvent, parseJobInput } from "../../jobs/utils/jobInput.js";
+import { findPublications, insertPublication } from "../../publications/dal/publications.dal.js";
+import { getPublication } from "../../publications/service/publications.service.js";
+import type { PublicationInput } from "../../publications/types/publications.types.js";
+import { parsePublicationInput } from "../../publications/utils/publicationInput.js";
+import { insertJobEvent } from "../../timeline/dal/timeline.dal.js";
+import { checkEventCv } from "../../timeline/helpers/checkEventCv.js";
+import { resolveJobCompanies } from "../helpers/jobInput.js";
+import { createRecordResolver, type RecordResolver } from "../helpers/recordResolver.js";
+import type {
+  AgentAddJob,
+  AgentNewContact,
+  AgentNewJob,
+  AgentNewPublication,
+} from "../types/agent.types.js";
+import { getLink } from "../utils/recordLinks.js";
+import { isSameText } from "../utils/sameText.js";
+import { getToday } from "../utils/today.js";
+
+// Everything that one call adds is saved together, or not at all.
+
+export async function savePublication(userId: number, input: AgentNewPublication) {
+  const { platformName, publisherName, publisher, contact, jobs = [], ...fields } = input;
+  if (input.type === "job" && jobs.length === 0) {
+    throw new HttpError(400, "A publication of type job needs its jobs");
+  }
+  if (input.type !== "job" && jobs.length > 0) {
+    throw new HttpError(400, "A publication with jobs must have type job");
+  }
+  if (input.type === "contact" && !publisher && !contact) {
+    throw new HttpError(400, "A publication of type contact needs a publisher or a contact");
+  }
+
+  const { id, added } = await withTransaction(async (db) => {
+    const resolver = await createRecordResolver(userId, db);
+    // First, so that a company that recruits is not added as a workplace because of a contact who works there.
+    const jobCompanies = [];
+    for (const job of jobs) jobCompanies.push(await resolveJobCompanies(resolver, job));
+
+    const publisherId = publisher ? await resolver.getContactId(publisher) : null;
+    // As in the client, the publisher is the one to contact when the post names nobody else.
+    const contactId = contact ? await resolver.getContactId(contact) : publisherId;
+    const publication = parsePublicationInput({
+      ...fields,
+      platformId: await resolver.getPlatformId(platformName),
+      publishedBy: publisherName,
+      publishedByContactId: publisherId,
+      contactId,
+    });
+    await checkNewPublication(userId, publication);
+
+    const publicationId = await insertPublication(userId, publication, db);
+    const existingJobs = await findJobs(userId);
+    for (const [index, job] of jobs.entries()) {
+      const links = { ...jobCompanies[index], publicationId, contactId };
+      await insertNewJob(db, userId, resolver, existingJobs, job, links);
+    }
+    return { id: publicationId, added: resolver.added };
+  });
+
+  const publication = await getPublication(userId, id);
+  return { link: getLink("publications", id), publication, alsoAdded: added };
+}
+
+export async function addJob(userId: number, { publicationId, ...job }: AgentAddJob) {
+  const publication =
+    publicationId === undefined ? null : await getPublication(userId, publicationId);
+
+  const { id, added } = await withTransaction(async (db) => {
+    const resolver = await createRecordResolver(userId, db);
+    const links = {
+      ...(await resolveJobCompanies(resolver, job)),
+      publicationId: publication?.id ?? null,
+      contactId: publication?.contactId ?? publication?.publishedByContactId ?? null,
+    };
+    const jobId = await insertNewJob(db, userId, resolver, await findJobs(userId), job, links);
+    return { id: jobId, added: resolver.added };
+  });
+  return { link: getLink("jobs", id), job: await getJob(userId, id), alsoAdded: added };
+}
+
+export async function addContact(userId: number, contact: AgentNewContact) {
+  const { id, added } = await withTransaction(async (db) => {
+    const resolver = await createRecordResolver(userId, db);
+    return { id: await resolver.getContactId(contact), added: resolver.added };
+  });
+  return {
+    link: getLink("contacts", id),
+    contact: await getContact(userId, id),
+    alsoAdded: added.filter((record) => record.kind !== "contact"),
+  };
+}
+
+type JobLinks = Awaited<ReturnType<typeof resolveJobCompanies>> & {
+  publicationId: number | null;
+  // For a job that does not name its own contact.
+  contactId: number | null;
+};
+
+async function insertNewJob(
+  db: Queryable,
+  userId: number,
+  resolver: RecordResolver,
+  existingJobs: Job[],
+  job: AgentNewJob,
+  links: JobLinks,
+): Promise<number> {
+  const contactId = job.contact ? await resolver.getContactId(job.contact) : links.contactId;
+  const input = parseJobInput({ ...job, ...links, contactId });
+  if (!job.isNew) checkNewJob(existingJobs, job);
+
+  const jobId = await insertJob(db, userId, input);
+  const firstEvent = parseFirstEvent({
+    firstEvent: job.firstEvent && { date: getToday(), ...job.firstEvent },
+  });
+  if (firstEvent) {
+    await checkEventCv(userId, firstEvent);
+    await insertJobEvent(userId, jobId, firstEvent, db);
+  }
+  return jobId;
+}
+
+// The same job is often published more than once, and the agent may have missed it when it searched.
+function checkNewJob(existingJobs: Job[], job: AgentNewJob): void {
+  const workplace = job.workplaceName?.trim() ? job.workplaceName : job.workplaceDescription;
+  const existing = existingJobs.find(
+    (other) =>
+      isSameText(other.role, job.role) &&
+      isSameText(other.companyName, workplace) &&
+      isSameText(other.viaCompanyName, job.recruiterCompanyName),
+  );
+  if (!existing) return;
+  throw new HttpError(
+    409,
+    `Nothing was saved. The job ${existing.role} at the same company already exists (id ${existing.id}, ` +
+      `${getLink("jobs", existing.id)}). If it is the same job, use update_job. If it is a different one, send isNew: true`,
+  );
+}
+
+async function checkNewPublication(
+  userId: number,
+  { platformId, url, text }: PublicationInput,
+): Promise<void> {
+  const existing = (await findPublications(userId)).find(
+    (other) =>
+      other.platformId === platformId &&
+      ((url !== null && other.url === url) || (text !== null && isSameText(other.text, text))),
+  );
+  if (!existing) return;
+  throw new HttpError(
+    409,
+    `Nothing was saved. This publication already exists (id ${existing.id}, ` +
+      `${getLink("publications", existing.id)}). Use update_publication, add_job or update_job to complete it`,
+  );
+}

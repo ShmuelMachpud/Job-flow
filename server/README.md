@@ -147,6 +147,35 @@ The versions of the user's CV. Each user sees and changes only their own. All of
 A `cv_sent` event takes an optional `cvId`, and answers with `cvName` and `cvRemoved` too. The files are in the
 database, because the disk of a free Render service is erased on every deploy.
 
+## AI agents
+
+An AI agent such as Claude can work with the system for a user: they send it a picture or a link of a post, and it saves
+the publication with its jobs, contacts and companies. It connects over [MCP](https://modelcontextprotocol.io) at `/mcp`.
+
+To connect Claude, add `https://<the site>/mcp` as a custom connector in
+[Claude](https://claude.ai/customize/connectors), and approve it on the page that opens. The user sees their connected
+agents, and can disconnect them, under `/agents`. Claude's servers cannot reach `localhost`, so a local run works only
+with an agent on the same computer: `claude mcp add --transport http job-flow http://localhost:5173/mcp`.
+
+`features/agent` holds what an agent can do. The rules it works by are in `utils/instructions.ts`, in the descriptions in
+`types/agent.types.ts` and `tools/`, and the server refuses what must not happen: there is no tool that deletes, records
+that already exist are not added again, and each call saves everything or nothing.
+
+`features/agent-access` lets agents in, with OAuth 2.1 on top of the regular sign-in:
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server` | Tell an agent where to ask for access |
+| `POST /api/oauth/register` | Gives an agent a client ID. Nothing is saved: the ID holds the agent's name and callback addresses |
+| `GET`, `POST /api/oauth/authorization` | For the approval page, `/connect-agent`. Need a signed-in user |
+| `POST /api/oauth/token` | Exchanges the approval's code, or a refresh token, for tokens |
+| `GET /api/agent-connections` and `DELETE /api/agent-connections/:id` | The user's agents. Deleting one ends its access at once |
+
+An access token lasts an hour, and a connection ends after 90 days without use. Only Claude and programs on the user's
+own computer can connect. To let in another agent, add its callback address in `agent-access/utils/redirectUri.ts`.
+
+The site's own address comes from `RENDER_EXTERNAL_URL`, which Render sets. With a custom domain, set `PUBLIC_URL`.
+
 ## Deploying to Render
 
 One Render web service runs this server, which also serves the built client, so the page and `/api` share one address

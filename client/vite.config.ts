@@ -4,6 +4,7 @@ import { defineConfig, loadEnv } from 'vite'
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, import.meta.dirname, '')
+  const server = env.API_PROXY_TARGET || 'http://localhost:3000'
 
   return {
     plugins: [react()],
@@ -12,7 +13,10 @@ export default defineConfig(({ mode }) => {
       headers: { 'Referrer-Policy': 'no-referrer-when-downgrade' },
       // The browser calls /api on the client's own origin, so the server needs no CORS setup.
       proxy: {
-        '/api': env.API_PROXY_TARGET || 'http://localhost:3000',
+        '/api': server,
+        // For AI agents
+        '/mcp': server,
+        '/.well-known': server,
       },
     },
   }

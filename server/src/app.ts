@@ -1,4 +1,10 @@
 import express from "express";
+import { agentRouter } from "./features/agent/router/agent.routes.js";
+import {
+  agentConnectionsRouter,
+  oauthRouter,
+  wellKnownRouter,
+} from "./features/agent-access/router/agentAccess.routes.js";
 import { authRouter } from "./features/auth/router/auth.routes.js";
 import { companiesRouter } from "./features/companies/router/companies.routes.js";
 import { contactsRouter } from "./features/contacts/router/contacts.routes.js";
@@ -31,6 +37,12 @@ app.use("/api/cvs", cvsRouter);
 app.use("/api/timeline", timelineRouter);
 app.use("/api/tasks", tasksRouter);
 app.use("/api/goals", goalsRouter);
+app.use("/api/agent-connections", agentConnectionsRouter);
+app.use("/api/oauth", oauthRouter);
+
+// For AI agents, such as Claude
+app.use("/.well-known", wellKnownRouter);
+app.use("/mcp", agentRouter);
 
 // In development, Vite serves the client.
 if (config.isProduction) app.use(clientApp);
