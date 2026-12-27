@@ -1,5 +1,7 @@
 import TextField from '@mui/material/TextField'
 import { SelectField } from '../../../shared/components/SelectField.tsx'
+import { CvField } from '../../cvs/components/CvField.tsx'
+import type { PickedCv } from '../../cvs/types/cvs.types.ts'
 import type { JobStage } from '../../timeline/types/timeline.types.ts'
 import { JOB_STAGE_LABELS } from '../../timeline/utils/eventLabels.ts'
 import { NOT_APPLIED_LABEL } from '../utils/jobLabels.ts'
@@ -10,12 +12,22 @@ interface JobStageFieldsProps {
   // Empty when the user has not applied yet
   stage: JobStage | ''
   date: string
+  // The CV that was sent, for the stage of a CV that was sent
+  cv: PickedCv | null
   onStageChange: (stage: JobStage | '') => void
   onDateChange: (date: string) => void
+  onCvChange: (cv: PickedCv | null) => void
 }
 
 // The stage that a new job is already in
-export function JobStageFields({ stage, date, onStageChange, onDateChange }: JobStageFieldsProps) {
+export function JobStageFields({
+  stage,
+  date,
+  cv,
+  onStageChange,
+  onDateChange,
+  onCvChange,
+}: JobStageFieldsProps) {
   return (
     <>
       <SelectField
@@ -35,6 +47,7 @@ export function JobStageFields({ stage, date, onStageChange, onDateChange }: Job
           slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2999-12-31' } }}
         />
       )}
+      {stage === 'cv_sent' && <CvField value={cv} onChange={onCvChange} />}
     </>
   )
 }

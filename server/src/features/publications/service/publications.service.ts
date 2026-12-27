@@ -8,6 +8,7 @@ import type { Job } from "../../jobs/types/jobs.types.js";
 import { toPublishedJob } from "../../jobs/utils/publishedJob.js";
 import { isOwnPlatform } from "../../platforms/service/platforms.service.js";
 import { insertJobEvent } from "../../timeline/dal/timeline.dal.js";
+import { checkEventCv } from "../../timeline/helpers/checkEventCv.js";
 import {
   completeMatchingPublication,
   deletePublication,
@@ -49,6 +50,7 @@ export async function addPublication(
 ): Promise<Publication> {
   await checkLinks(userId, input);
   if (job) await checkJobLinks(userId, job.input);
+  if (job?.firstEvent) await checkEventCv(userId, job.firstEvent);
   const id = await withTransaction(async (client) => {
     const publicationId = await insertPublication(userId, input, client);
     if (job) {

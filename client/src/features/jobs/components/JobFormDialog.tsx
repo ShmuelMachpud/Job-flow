@@ -10,6 +10,7 @@ import { CompanyFormDialog } from '../../companies/components/CompanyFormDialog.
 import { useCompanies } from '../../companies/hooks/useCompanies.ts'
 import { ContactFormDialog } from '../../contacts/components/ContactFormDialog.tsx'
 import { useContacts } from '../../contacts/hooks/useContacts.ts'
+import type { PickedCv } from '../../cvs/types/cvs.types.ts'
 import { PlatformFormDialog } from '../../platforms/components/PlatformFormDialog.tsx'
 import { usePlatforms } from '../../platforms/hooks/usePlatforms.ts'
 import { SubmissionFields } from '../../submissions/components/SubmissionFields.tsx'
@@ -50,6 +51,7 @@ export function JobFormDialog({
   const [values, setValues] = useState(initialValues)
   const [stage, setStage] = useState<JobStage | ''>('')
   const [stageDate, setStageDate] = useState(getToday)
+  const [cv, setCv] = useState<PickedCv | null>(null)
   const [showMore, setShowMore] = useState(false)
   const [showInvalidUrls, setShowInvalidUrls] = useState(false)
 
@@ -66,7 +68,7 @@ export function JobFormDialog({
     }
     await onSave({
       ...toJobInput(values),
-      firstEvent: toFirstEvent(values, stage, stageDate),
+      firstEvent: toFirstEvent(values, stage, stageDate, cv),
     })
     return true
   }
@@ -136,8 +138,10 @@ export function JobFormDialog({
           <JobStageFields
             stage={stage}
             date={stageDate}
+            cv={cv}
             onStageChange={setStage}
             onDateChange={setStageDate}
+            onCvChange={setCv}
           />
         )}
         <TextField

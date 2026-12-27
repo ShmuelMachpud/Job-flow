@@ -10,6 +10,7 @@ import { useAuth } from './features/auth/hooks/useAuth.ts'
 import { CompaniesPage } from './features/companies/components/CompaniesPage.tsx'
 import { ContactPage } from './features/contacts/components/ContactPage.tsx'
 import { ContactsPage } from './features/contacts/components/ContactsPage.tsx'
+import { CvsPage } from './features/cvs/components/CvsPage.tsx'
 import { JobPage } from './features/jobs/components/JobPage.tsx'
 import { JobsPage } from './features/jobs/components/JobsPage.tsx'
 import { BottomNav } from './features/navigation/components/BottomNav.tsx'
@@ -61,6 +62,7 @@ export default function App() {
           <Route path="/platforms" element={<PlatformsPage />} />
           <Route path="/platforms/:id" element={<PlatformPage />} />
           <Route path="/publications/:id" element={<PublicationPage />} />
+          <Route path="/cvs" element={<CvsPage />} />
           <Route path="*" element={<Navigate to="/jobs" replace />} />
         </Routes>
       </Box>

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 
-export interface CollectionApi<T, Input> {
+// Changes is what editing an item takes, when it is not the same as for a new one
+export interface CollectionApi<T, Input, Changes = Input> {
   fetchAll: (signal?: AbortSignal) => Promise<T[]>
   create: (input: Input) => Promise<T>
-  update: (id: number, input: Input) => Promise<T>
+  update: (id: number, input: Changes) => Promise<T>
   remove: (id: number) => Promise<void>
   compare: (a: T, b: T) => number
 }
@@ -13,8 +14,8 @@ export type CollectionState<T> =
   | { status: 'error'; error: unknown }
   | { status: 'ready'; items: T[] }
 
-async function load<T, Input>(
-  api: CollectionApi<T, Input>,
+async function load<T, Input, Changes>(
+  api: CollectionApi<T, Input, Changes>,
   signal?: AbortSignal,
 ): Promise<CollectionState<T>> {
   try {
@@ -26,7 +27,9 @@ async function load<T, Input>(
 
 // Loads a list from the server and keeps it up to date as items change.
 // The api must be the same object on every render, because a new one loads the list again.
-export function useCollection<T extends { id: number }, Input>(api: CollectionApi<T, Input>) {
+export function useCollection<T extends { id: number }, Input, Changes = Input>(
+  api: CollectionApi<T, Input, Changes>,
+) {
   const [state, setState] = useState<CollectionState<T>>({ status: 'loading' })
 
   useEffect(() => {
@@ -59,7 +62,7 @@ export function useCollection<T extends { id: number }, Input>(api: CollectionAp
     return created
   }
 
-  const edit = async (id: number, input: Input): Promise<T> => {
+  const edit = async (id: number, input: Changes): Promise<T> => {
     const updated = await api.update(id, input)
     change((items) => items.map((item) => (item.id === id ? updated : item)))
     return updated

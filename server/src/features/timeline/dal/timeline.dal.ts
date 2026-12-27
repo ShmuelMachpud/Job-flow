@@ -6,7 +6,9 @@ import type { TimelineEvent, TimelineEventInput } from "../types/timeline.types.
 const EVENT_COLUMNS = `id, contact_id AS "contactId", job_id AS "jobId",
   (SELECT role FROM jobs WHERE jobs.id = job_id) AS "jobRole", type,
   to_char(event_date, 'YYYY-MM-DD') AS date, note,
-  submit_method AS "submitMethod", submit_to AS "submitTo"`;
+  submit_method AS "submitMethod", submit_to AS "submitTo", cv_id AS "cvId",
+  (SELECT name FROM cvs WHERE cvs.id = cv_id) AS "cvName",
+  EXISTS (SELECT 1 FROM cvs WHERE cvs.id = cv_id AND removed_at IS NOT NULL) AS "cvRemoved"`;
 
 // Also returns the events of the jobs that are linked to the contact.
 export async function findContactEvents(
@@ -48,10 +50,10 @@ export async function insertContactEvent(
   input: TimelineEventInput,
 ): Promise<TimelineEvent | null> {
   const { rows } = await pool.query<TimelineEvent>(
-    `INSERT INTO timeline_events (user_id, contact_id, type, event_date, note, submit_method, submit_to)
-     SELECT user_id, id, $3, $4, $5, $6, $7 FROM contacts WHERE user_id = $1 AND id = $2
+    `INSERT INTO timeline_events (user_id, contact_id, type, event_date, note, submit_method, submit_to, cv_id)
+     SELECT user_id, id, $3, $4, $5, $6, $7, $8 FROM contacts WHERE user_id = $1 AND id = $2
      RETURNING ${EVENT_COLUMNS}`,
-    [userId, contactId, input.type, input.date, input.note, input.submitMethod, input.submitTo],
+    [userId, contactId, ...toColumnValues(input)],
   );
   return rows[0] ?? null;
 }
@@ -64,10 +66,10 @@ export async function insertJobEvent(
   db: Queryable = pool,
 ): Promise<TimelineEvent | null> {
   const { rows } = await db.query<TimelineEvent>(
-    `INSERT INTO timeline_events (user_id, job_id, type, event_date, note, submit_method, submit_to)
-     SELECT user_id, id, $3, $4, $5, $6, $7 FROM jobs WHERE user_id = $1 AND id = $2
+    `INSERT INTO timeline_events (user_id, job_id, type, event_date, note, submit_method, submit_to, cv_id)
+     SELECT user_id, id, $3, $4, $5, $6, $7, $8 FROM jobs WHERE user_id = $1 AND id = $2
      RETURNING ${EVENT_COLUMNS}`,
-    [userId, jobId, input.type, input.date, input.note, input.submitMethod, input.submitTo],
+    [userId, jobId, ...toColumnValues(input)],
   );
   return rows[0] ?? null;
 }
@@ -79,10 +81,10 @@ export async function updateEvent(
 ): Promise<TimelineEvent | null> {
   const { rows } = await pool.query<TimelineEvent>(
     `UPDATE timeline_events SET type = $3, event_date = $4, note = $5, submit_method = $6,
-       submit_to = $7, updated_at = now()
+       submit_to = $7, cv_id = $8, updated_at = now()
      WHERE user_id = $1 AND id = $2
      RETURNING ${EVENT_COLUMNS}`,
-    [userId, id, input.type, input.date, input.note, input.submitMethod, input.submitTo],
+    [userId, id, ...toColumnValues(input)],
   );
   return rows[0] ?? null;
 }
@@ -93,4 +95,9 @@ export async function deleteEvent(userId: number, id: number): Promise<boolean> 
     [userId, id],
   );
   return rowCount === 1;
+}
+
+// In the column order that the inserts and updateEvent use.
+function toColumnValues(input: TimelineEventInput): unknown[] {
+  return [input.type, input.date, input.note, input.submitMethod, input.submitTo, input.cvId];
 }

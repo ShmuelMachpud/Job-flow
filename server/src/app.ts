@@ -2,6 +2,7 @@ import express from "express";
 import { authRouter } from "./features/auth/router/auth.routes.js";
 import { companiesRouter } from "./features/companies/router/companies.routes.js";
 import { contactsRouter } from "./features/contacts/router/contacts.routes.js";
+import { cvsRouter } from "./features/cvs/router/cvs.routes.js";
 import { healthRouter } from "./features/health/router/health.routes.js";
 import { jobsRouter } from "./features/jobs/router/jobs.routes.js";
 import { platformsRouter } from "./features/platforms/router/platforms.routes.js";
@@ -24,6 +25,7 @@ app.use("/api/publications", publicationsRouter);
 app.use("/api/companies", companiesRouter);
 app.use("/api/contacts", contactsRouter);
 app.use("/api/jobs", jobsRouter);
+app.use("/api/cvs", cvsRouter);
 app.use("/api/timeline", timelineRouter);
 
 // In development, Vite serves the client.

@@ -1,5 +1,6 @@
 import type { PickedItem, PickedName } from '../../../shared/components/PickerField.tsx'
 import { normalizeUrl } from '../../../shared/utils/url.ts'
+import type { PickedCv } from '../../cvs/types/cvs.types.ts'
 import type { SubmissionValues } from '../../submissions/types/submissions.types.ts'
 import {
   EMPTY_SUBMISSION,
@@ -141,10 +142,17 @@ export function toFirstEvent(
   values: JobFormValues,
   stage: JobStage | '',
   date: string,
+  cv: PickedCv | null,
 ): TimelineEventInput | null {
   if (stage === '') return null
-  const submission = stage === 'cv_sent' ? values.submission : EMPTY_SUBMISSION
-  return { type: stage, date, note: null, ...toSubmission(submission) }
+  const cvSent = stage === 'cv_sent'
+  return {
+    type: stage,
+    date,
+    note: null,
+    ...toSubmission(cvSent ? values.submission : EMPTY_SUBMISSION),
+    cvId: cvSent ? (cv?.id ?? null) : null,
+  }
 }
 
 export function isValidOptionalUrl(text: string): boolean {

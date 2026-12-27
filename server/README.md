@@ -112,6 +112,21 @@ To change it, add an event. A `message_sent` event sets the stage only when the 
 The allowed values are in each feature's `types` folder. A new value also needs a migration, because the database
 checks them too.
 
+## CVs
+
+The versions of the user's CV. Each user sees and changes only their own. All of these need a signed-in user.
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/cvs` | The user's CVs, newest first, without the files |
+| `POST /api/cvs?name=...&fileName=...` | Adds a CV. The body is the file itself, sent as `application/octet-stream`: a PDF or Word file of up to 5 MB. Names are unique per user |
+| `PUT /api/cvs/:id` | Renames it. A new file is a new CV |
+| `GET /api/cvs/:id/file` | The file |
+| `DELETE /api/cvs/:id` | Takes the CV off the list. If it was already sent, its file stays until the last event that points to it is deleted |
+
+A `cv_sent` event takes an optional `cvId`, and answers with `cvName` and `cvRemoved` too. The files are in the
+database, because the disk of a free Render service is erased on every deploy.
+
 ## Deploying to Render
 
 One Render web service runs this server, which also serves the built client, so the page and `/api` share one address

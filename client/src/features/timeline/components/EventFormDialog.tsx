@@ -2,6 +2,8 @@ import { useState } from 'react'
 import TextField from '@mui/material/TextField'
 import { FormDialog } from '../../../shared/components/FormDialog.tsx'
 import { getToday } from '../../../shared/utils/date.ts'
+import { CvField } from '../../cvs/components/CvField.tsx'
+import type { PickedCv } from '../../cvs/types/cvs.types.ts'
 import { MessageFields } from '../../submissions/components/MessageFields.tsx'
 import { SubmissionFields } from '../../submissions/components/SubmissionFields.tsx'
 import type { Submission } from '../../submissions/types/submissions.types.ts'
@@ -59,6 +61,11 @@ export function EventFormDialog({
       ? getSubmissionValues(event)
       : { ...EMPTY_SUBMISSION, submitTo: recipient ?? '' },
   )
+  const [cv, setCv] = useState<PickedCv | null>(() =>
+    event && event.cvId !== null
+      ? { id: event.cvId, name: event.cvName ?? '', removed: event.cvRemoved }
+      : null,
+  )
   const [showInvalid, setShowInvalid] = useState(false)
   const noteRequired = type === 'note'
 
@@ -69,7 +76,13 @@ export function EventFormDialog({
       setShowInvalid(true)
       return false
     }
-    await onSave({ type, date, note: note.trim() || null, ...toSubmission(sentValues) })
+    await onSave({
+      type,
+      date,
+      note: note.trim() || null,
+      ...toSubmission(sentValues),
+      cvId: type === 'cv_sent' ? (cv?.id ?? null) : null,
+    })
     return true
   }
 
@@ -91,12 +104,15 @@ export function EventFormDialog({
         slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2999-12-31' } }}
       />
       {type === 'cv_sent' && (
-        <SubmissionFields
-          label="איך נשלחו"
-          values={sent}
-          showInvalid={showInvalid}
-          onChange={setSent}
-        />
+        <>
+          <SubmissionFields
+            label="איך נשלחו"
+            values={sent}
+            showInvalid={showInvalid}
+            onChange={setSent}
+          />
+          <CvField value={cv} onChange={setCv} />
+        </>
       )}
       {type !== '' && isMessage(type) && (
         <MessageFields

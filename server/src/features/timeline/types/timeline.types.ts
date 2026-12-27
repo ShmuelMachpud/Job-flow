@@ -30,6 +30,8 @@ export interface TimelineEventInput extends Submission {
   // YYYY-MM-DD
   date: string;
   note: string | null;
+  // The CV that was sent. Only a 'cv_sent' event can have one.
+  cvId: number | null;
 }
 
 // Belongs to a contact or to a job, never to both.
@@ -38,4 +40,7 @@ export interface TimelineEvent extends TimelineEventInput {
   contactId: number | null;
   jobId: number | null;
   jobRole: string | null;
+  cvName: string | null;
+  // Whether the CV is no longer in the user's list. Its file can still be opened.
+  cvRemoved: boolean;
 }
