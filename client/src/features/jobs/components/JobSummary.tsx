@@ -1,11 +1,11 @@
 import { Fragment } from 'react'
 import type { Job } from '../types/jobs.types.ts'
 
-// Company, client and location, without the ones that are missing
+// Workplace, recruiting company and location, without the ones that are missing
 export function JobSummary({ job }: { job: Job }) {
   const parts = [
     job.companyName,
-    job.clientName && `לקוח: ${job.clientName}`,
+    job.viaCompanyName && `דרך ${job.viaCompanyName}`,
     job.location,
   ].filter((part) => part !== null)
 

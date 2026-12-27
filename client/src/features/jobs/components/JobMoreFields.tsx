@@ -1,7 +1,7 @@
 import TextField from '@mui/material/TextField'
 import { SelectField } from '../../../shared/components/SelectField.tsx'
 import type { EmploymentScope, WorkMode } from '../types/jobs.types.ts'
-import { isValidOptionalUrl, type JobFormValues } from '../utils/jobForm.ts'
+import type { JobFormValues } from '../utils/jobForm.ts'
 import { EMPLOYMENT_SCOPE_LABELS, WORK_MODE_LABELS } from '../utils/jobLabels.ts'
 
 const WORK_MODE_OPTIONS: Record<WorkMode | '', string> = { '': 'לא נבחר', ...WORK_MODE_LABELS }
@@ -14,7 +14,6 @@ interface JobMoreFieldsProps {
   values: JobFormValues
   // Hides the publisher, the date and the text, which belong to the publication
   withPublication: boolean
-  showInvalidUrl: boolean
   onChange: (changes: Partial<JobFormValues>) => void
 }
 
@@ -22,20 +21,10 @@ interface JobMoreFieldsProps {
 export function JobMoreFields({
   values,
   withPublication,
-  showInvalidUrl,
   onChange,
 }: JobMoreFieldsProps) {
-  const applyUrlInvalid = showInvalidUrl && !isValidOptionalUrl(values.applyUrl)
-
   return (
     <>
-      <TextField
-        label="לקוח"
-        value={values.clientName}
-        onChange={(event) => onChange({ clientName: event.target.value })}
-        helperText="מקום העבודה בפועל, כשהחברה המגייסת היא סוכנות או מיקור חוץ"
-        slotProps={{ htmlInput: { dir: 'auto', maxLength: 200 } }}
-      />
       <TextField
         label="מיקום"
         value={values.location}
@@ -59,14 +48,6 @@ export function JobMoreFields({
         value={values.experienceLevel}
         onChange={(event) => onChange({ experienceLevel: event.target.value })}
         slotProps={{ htmlInput: { dir: 'auto', maxLength: 200 } }}
-      />
-      <TextField
-        label="קישור להגשה"
-        value={values.applyUrl}
-        onChange={(event) => onChange({ applyUrl: event.target.value })}
-        error={applyUrlInvalid}
-        helperText={applyUrlInvalid ? 'הקישור לא תקין' : undefined}
-        slotProps={{ htmlInput: { dir: 'ltr', inputMode: 'url', maxLength: 1900 } }}
       />
       {!withPublication && (
         <>

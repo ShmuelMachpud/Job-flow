@@ -2,6 +2,15 @@ import { useState } from 'react'
 import TextField from '@mui/material/TextField'
 import { FormDialog } from '../../../shared/components/FormDialog.tsx'
 import { getToday } from '../../../shared/utils/date.ts'
+import { MessageFields } from '../../submissions/components/MessageFields.tsx'
+import { SubmissionFields } from '../../submissions/components/SubmissionFields.tsx'
+import type { Submission } from '../../submissions/types/submissions.types.ts'
+import {
+  EMPTY_SUBMISSION,
+  getSubmissionValues,
+  isValidSubmission,
+  toSubmission,
+} from '../../submissions/utils/submissionForm.ts'
 import type {
   EventType,
   TimelineEvent,
@@ -15,22 +24,52 @@ interface EventFormDialogProps {
   ownerType: TimelineOwner['type']
   // The event to edit, or null to add a new one
   event: TimelineEvent | null
+  // How a CV is submitted, to start a new 'cv_sent' event with
+  submission?: Submission
+  // Who a new message is probably to
+  recipient?: string | null
   onSave: (input: TimelineEventInput) => Promise<void>
   onClose: () => void
 }
 
-export function EventFormDialog({ ownerType, event, onSave, onClose }: EventFormDialogProps) {
+function isMessage(type: EventType): boolean {
+  return type === 'message_sent' || type === 'follow_up_sent'
+}
+
+export function EventFormDialog({
+  ownerType,
+  event,
+  submission,
+  recipient = null,
+  onSave,
+  onClose,
+}: EventFormDialogProps) {
   // A job's event can move its stage, so the user has to choose the type
   const [type, setType] = useState<EventType | ''>(
     event?.type ?? (ownerType === 'job' ? '' : 'message_sent'),
   )
   const [date, setDate] = useState(event?.date ?? getToday())
   const [note, setNote] = useState(event?.note ?? '')
+  const [sent, setSent] = useState(() => {
+    const initial = event?.type === 'cv_sent' ? event : submission
+    return initial ? getSubmissionValues(initial) : EMPTY_SUBMISSION
+  })
+  const [message, setMessage] = useState(() =>
+    event && isMessage(event.type)
+      ? getSubmissionValues(event)
+      : { ...EMPTY_SUBMISSION, submitTo: recipient ?? '' },
+  )
+  const [showInvalid, setShowInvalid] = useState(false)
   const noteRequired = type === 'note'
 
   const handleSubmit = async () => {
     if (type === '') return false
-    await onSave({ type, date, note: note.trim() || null })
+    const sentValues = type === 'cv_sent' ? sent : isMessage(type) ? message : EMPTY_SUBMISSION
+    if (!isValidSubmission(sentValues)) {
+      setShowInvalid(true)
+      return false
+    }
+    await onSave({ type, date, note: note.trim() || null, ...toSubmission(sentValues) })
     return true
   }
 
@@ -51,8 +90,23 @@ export function EventFormDialog({ ownerType, event, onSave, onClose }: EventForm
         required
         slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2999-12-31' } }}
       />
+      {type === 'cv_sent' && (
+        <SubmissionFields
+          label="איך נשלחו"
+          values={sent}
+          showInvalid={showInvalid}
+          onChange={setSent}
+        />
+      )}
+      {type !== '' && isMessage(type) && (
+        <MessageFields
+          values={message}
+          hideRecipient={ownerType === 'contact'}
+          onChange={setMessage}
+        />
+      )}
       <TextField
-        label="פירוט"
+        label={type !== '' && isMessage(type) ? 'תוכן ההודעה' : 'פירוט'}
         value={note}
         onChange={(e) => setNote(e.target.value)}
         required={noteRequired}

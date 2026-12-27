@@ -1,4 +1,4 @@
-export const COMPANY_TYPES = ["employer", "agency", "outsourcing"] as const;
+export const COMPANY_TYPES = ["employer", "recruiter"] as const;
 export type CompanyType = (typeof COMPANY_TYPES)[number];
 
 export interface CompanyInput {

@@ -1,20 +1,24 @@
+import type { Submission } from '../../submissions/types/submissions.types.ts'
 import type { JobStage, TimelineEventInput } from '../../timeline/types/timeline.types.ts'
 
 export type WorkMode = 'office' | 'hybrid' | 'remote'
 export type EmploymentScope = 'full_time' | 'part_time'
 
-export interface JobInput {
+// The submission is how to apply
+export interface JobInput extends Submission {
   role: string
+  // The workplace, and never the company that only recruits for it. companyId is null when the workplace is
+  // not one of the companies, and then companyName is its name or a short description
   companyId: number | null
-  // The real workplace, when the hiring company is an agency or an outsourcer
-  clientName: string | null
+  companyName: string | null
+  // The agency, outsourcer or other company that recruits for the workplace
+  viaCompanyId: number | null
   contactId: number | null
   // Where the job was found. Every job with a platform has a publication, and takes platformId, url,
   // publishedBy, publishedDate and postText from it.
   publicationId: number | null
   platformId: number | null
   url: string | null
-  applyUrl: string | null
   // The person, page or group that published the job
   publishedBy: string | null
   // Dates are YYYY-MM-DD
@@ -36,7 +40,7 @@ export interface NewJobInput extends JobInput {
 
 export interface Job extends JobInput {
   id: number
-  companyName: string | null
+  viaCompanyName: string | null
   contactName: string | null
   platformName: string | null
   // The last stage in the job's timeline, or null when the user has not applied yet

@@ -1,18 +1,27 @@
-import type { PickedItem } from '../../../shared/components/PickerField.tsx'
+import type { PickedItem, PickedName } from '../../../shared/components/PickerField.tsx'
 import { normalizeUrl } from '../../../shared/utils/url.ts'
+import type { SubmissionValues } from '../../submissions/types/submissions.types.ts'
+import {
+  EMPTY_SUBMISSION,
+  getSubmissionValues,
+  toSubmission,
+} from '../../submissions/utils/submissionForm.ts'
+import type { JobStage, TimelineEventInput } from '../../timeline/types/timeline.types.ts'
 import type { EmploymentScope, Job, JobInput, WorkMode } from '../types/jobs.types.ts'
 
 // What the form's fields hold. An empty text means that there is no value.
 export interface JobFormValues {
   role: string
-  company: PickedItem | null
-  clientName: string
+  // The workplace. Without an id, it is a name or a description that is not one of the companies.
+  company: PickedItem | PickedName | null
+  // The company that recruits for the workplace
+  viaCompany: PickedItem | null
   contact: PickedItem | null
   // When set, the platform, link, publisher, date and text belong to the publication
   publicationId: number | null
   platform: PickedItem | null
   url: string
-  applyUrl: string
+  submission: SubmissionValues
   publishedBy: string
   publishedDate: string
   location: string
@@ -28,12 +37,12 @@ export interface JobFormValues {
 export const EMPTY_JOB_FORM: JobFormValues = {
   role: '',
   company: null,
-  clientName: '',
+  viaCompany: null,
   contact: null,
   publicationId: null,
   platform: null,
   url: '',
-  applyUrl: '',
+  submission: EMPTY_SUBMISSION,
   publishedBy: '',
   publishedDate: '',
   location: '',
@@ -53,13 +62,13 @@ function toPickedItem(id: number | null, name: string | null): PickedItem | null
 export function getJobFormValues(job: Job): JobFormValues {
   return {
     role: job.role,
-    company: toPickedItem(job.companyId, job.companyName),
-    clientName: job.clientName ?? '',
+    company: job.companyName === null ? null : { id: job.companyId, name: job.companyName },
+    viaCompany: toPickedItem(job.viaCompanyId, job.viaCompanyName),
     contact: toPickedItem(job.contactId, job.contactName),
     publicationId: job.publicationId,
     platform: toPickedItem(job.platformId, job.platformName),
     url: job.url ?? '',
-    applyUrl: job.applyUrl ?? '',
+    submission: getSubmissionValues(job),
     publishedBy: job.publishedBy ?? '',
     publishedDate: job.publishedDate ?? '',
     location: job.location ?? '',
@@ -77,11 +86,12 @@ export function getJobFormValues(job: Job): JobFormValues {
 export function getSamePublicationValues(job: Job): JobFormValues {
   const {
     company,
-    clientName,
+    viaCompany,
     contact,
     publicationId,
     platform,
     url,
+    submission,
     publishedBy,
     publishedDate,
     postText,
@@ -89,11 +99,12 @@ export function getSamePublicationValues(job: Job): JobFormValues {
   return {
     ...EMPTY_JOB_FORM,
     company,
-    clientName,
+    viaCompany,
     contact,
     publicationId,
     platform,
     url,
+    submission,
     publishedBy,
     publishedDate,
     postText,
@@ -105,12 +116,13 @@ export function toJobInput(values: JobFormValues): JobInput {
   return {
     role: values.role.trim(),
     companyId: values.company?.id ?? null,
-    clientName: values.clientName.trim() || null,
+    companyName: values.company?.name ?? null,
+    viaCompanyId: values.viaCompany?.id ?? null,
     contactId: values.contact?.id ?? null,
     publicationId: values.publicationId,
     platformId: values.platform?.id ?? null,
     url: normalizeUrl(values.url.trim()),
-    applyUrl: normalizeUrl(values.applyUrl.trim()),
+    ...toSubmission(values.submission),
     publishedBy: values.publishedBy.trim() || null,
     publishedDate: values.publishedDate || null,
     location: values.location.trim() || null,
@@ -122,6 +134,17 @@ export function toJobInput(values: JobFormValues): JobInput {
     notes: values.notes.trim() || null,
     followUpDate: values.followUpDate || null,
   }
+}
+
+// The first event of a new job. A CV that was already sent went the way that the job says.
+export function toFirstEvent(
+  values: JobFormValues,
+  stage: JobStage | '',
+  date: string,
+): TimelineEventInput | null {
+  if (stage === '') return null
+  const submission = stage === 'cv_sent' ? values.submission : EMPTY_SUBMISSION
+  return { type: stage, date, note: null, ...toSubmission(submission) }
 }
 
 export function isValidOptionalUrl(text: string): boolean {

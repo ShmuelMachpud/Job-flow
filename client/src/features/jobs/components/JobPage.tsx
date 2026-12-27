@@ -101,6 +101,9 @@ function JobPageContent({ id }: { id: string }) {
             title="ציר זמן"
             addLabel="עדכון"
             emptyText="עוד אין כאן כלום. רושמים כאן כל מה שקרה, והשלב מתעדכן בהתאם."
+            submission={state.job}
+            // The publisher, when the job has no contact
+            recipient={state.job.contactName ?? state.job.publishedBy}
             onChange={() => void refresh()}
           />
 

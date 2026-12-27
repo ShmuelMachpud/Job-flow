@@ -26,6 +26,7 @@ interface PickerFieldProps<T extends PickedItem> {
   // Such as "הוספת חברה", shown before the typed name
   addLabel: string
   loadErrorText: string
+  helperText?: string
   // Set when two items can have the same name, so that a name in the list can be added again
   allowSameName?: boolean
   // Tells apart items with the same name
@@ -47,6 +48,7 @@ export function PickerField<T extends PickedItem>({
   items,
   addLabel,
   loadErrorText,
+  helperText,
   allowSameName = false,
   getDetail,
   onChange,
@@ -124,7 +126,7 @@ export function PickerField<T extends PickedItem>({
           {...params}
           label={label}
           error={items.status === 'error'}
-          helperText={items.status === 'error' ? loadErrorText : undefined}
+          helperText={items.status === 'error' ? loadErrorText : helperText}
           placeholder="בחירה מהרשימה או שם חדש"
         />
       )}

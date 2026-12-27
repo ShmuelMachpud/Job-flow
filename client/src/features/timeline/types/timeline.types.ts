@@ -1,3 +1,5 @@
+import type { Submission } from '../../submissions/types/submissions.types.ts'
+
 export type ContactEventType = 'message_sent' | 'cv_sent' | 'replied' | 'call' | 'note'
 
 // The events that set a job's stage
@@ -14,7 +16,8 @@ export type JobStage =
 
 export type EventType = JobStage | ContactEventType | 'follow_up_sent'
 
-export interface TimelineEventInput {
+// The submission is how a CV or a message was sent. The other types do not have one
+export interface TimelineEventInput extends Submission {
   type: EventType
   // YYYY-MM-DD
   date: string

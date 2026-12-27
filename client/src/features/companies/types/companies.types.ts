@@ -1,4 +1,4 @@
-export type CompanyType = 'employer' | 'agency' | 'outsourcing'
+export type CompanyType = 'employer' | 'recruiter'
 
 export interface CompanyInput {
   name: string

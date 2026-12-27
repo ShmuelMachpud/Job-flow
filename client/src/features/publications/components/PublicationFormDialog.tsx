@@ -14,15 +14,21 @@ import { CompanyFormDialog } from '../../companies/components/CompanyFormDialog.
 import { useCompanies } from '../../companies/hooks/useCompanies.ts'
 import { ContactFormDialog } from '../../contacts/components/ContactFormDialog.tsx'
 import { useContacts } from '../../contacts/hooks/useContacts.ts'
+import {
+  JobCompanyFields,
+  type JobCompanyField,
+} from '../../jobs/components/JobCompanyFields.tsx'
 import { JobMoreFields } from '../../jobs/components/JobMoreFields.tsx'
 import { JobStageFields } from '../../jobs/components/JobStageFields.tsx'
 import {
   EMPTY_JOB_FORM,
-  isValidOptionalUrl,
+  toFirstEvent,
   toJobInput,
   type JobFormValues,
 } from '../../jobs/utils/jobForm.ts'
 import { usePlatforms } from '../../platforms/hooks/usePlatforms.ts'
+import { SubmissionFields } from '../../submissions/components/SubmissionFields.tsx'
+import { isValidSubmission } from '../../submissions/utils/submissionForm.ts'
 import type { JobStage } from '../../timeline/types/timeline.types.ts'
 import type {
   NewPublicationInput,
@@ -65,7 +71,7 @@ export function PublicationFormDialog({
   const companies = useCompanies()
   const platforms = usePlatforms()
   const [newItem, setNewItem] = useState<{
-    field: 'publisher' | 'contact' | 'company'
+    field: 'publisher' | 'contact' | JobCompanyField
     name: string
   } | null>(null)
   const closeNewItem = () => setNewItem(null)
@@ -87,7 +93,7 @@ export function PublicationFormDialog({
   const [stage, setStage] = useState<JobStage | ''>('')
   const [stageDate, setStageDate] = useState(getToday)
   const [showMore, setShowMore] = useState(false)
-  const [showInvalidUrls, setShowInvalidUrls] = useState(false)
+  const [showInvalidSubmission, setShowInvalidSubmission] = useState(false)
   const changeJob = (changes: Partial<JobFormValues>) => {
     setJob((current) => ({ ...current, ...changes }))
   }
@@ -120,11 +126,11 @@ export function PublicationFormDialog({
 
   const handleSubmit = async () => {
     const source = readSource(text, url)
-    const applyUrlOk = !withJob || isValidOptionalUrl(job.applyUrl)
+    const submissionOk = !withJob || isValidSubmission(job.submission)
     setUrlInvalid(!source)
-    setShowInvalidUrls(!applyUrlOk)
-    if (!applyUrlOk) setShowMore(true)
-    if (!source || !applyUrlOk) return false
+    setShowInvalidSubmission(!submissionOk)
+    if (!submissionOk) setShowMore(true)
+    if (!source || !submissionOk) return false
 
     const alreadySaved = findSaved?.(source.url, source.text)
     if (alreadySaved) {
@@ -144,7 +150,7 @@ export function PublicationFormDialog({
       job: withJob
         ? {
             ...toJobInput({ ...job, contact }),
-            firstEvent: stage ? { type: stage, date: stageDate, note: null } : null,
+            firstEvent: toFirstEvent(job, stage, stageDate),
           }
         : null,
     })
@@ -206,14 +212,11 @@ export function PublicationFormDialog({
               onChange={(event) => changeJob({ role: event.target.value })}
               slotProps={{ htmlInput: { dir: 'auto', maxLength: 200 } }}
             />
-            <PickerField
-              label="חברה"
-              value={job.company}
-              items={companies.state}
-              addLabel="הוספת חברה"
-              loadErrorText="לא הצלחנו לטעון את החברות"
-              onChange={(company) => changeJob({ company })}
-              onAdd={(name) => setNewItem({ field: 'company', name })}
+            <JobCompanyFields
+              values={job}
+              companies={companies.state}
+              onChange={changeJob}
+              onAdd={(field, name) => setNewItem({ field, name })}
             />
           </>
         )}
@@ -259,6 +262,12 @@ export function PublicationFormDialog({
         {withJob && (
           <Collapse in={showMore} unmountOnExit>
             <Stack spacing={2} sx={{ pt: 1 }}>
+              <SubmissionFields
+                label="איך מגישים"
+                values={job.submission}
+                showInvalid={showInvalidSubmission}
+                onChange={(submission) => changeJob({ submission })}
+              />
               <JobStageFields
                 stage={stage}
                 date={stageDate}
@@ -275,7 +284,6 @@ export function PublicationFormDialog({
               <JobMoreFields
                 values={job}
                 withPublication
-                showInvalidUrl={showInvalidUrls}
                 onChange={changeJob}
               />
             </Stack>
@@ -292,15 +300,16 @@ export function PublicationFormDialog({
         )}
       </FormDialog>
       {/* Outside the form, because React passes a submit in a dialog up to the form around it */}
-      {newItem?.field === 'company' && (
+      {(newItem?.field === 'company' || newItem?.field === 'viaCompany') && (
         <CompanyFormDialog
           company={null}
           initialName={newItem.name}
-          onSave={async (input) => changeJob({ company: await companies.add(input) })}
+          initialType={newItem.field === 'viaCompany' ? 'recruiter' : 'employer'}
+          onSave={async (input) => changeJob({ [newItem.field]: await companies.add(input) })}
           onClose={closeNewItem}
         />
       )}
-      {newItem && newItem.field !== 'company' && (
+      {(newItem?.field === 'publisher' || newItem?.field === 'contact') && (
         <ContactFormDialog
           contact={null}
           initialName={newItem.name}
