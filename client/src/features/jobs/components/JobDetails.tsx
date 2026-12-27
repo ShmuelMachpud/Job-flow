@@ -37,7 +37,15 @@ export function JobDetails({ job }: { job: Job }) {
       <Detail label="איך מגישים">
         {job.submitMethod && <SubmissionText submission={job} />}
       </Detail>
-      <Detail label="פורסם על ידי">{job.publishedBy && <bdi>{job.publishedBy}</bdi>}</Detail>
+      <Detail label="פורסם על ידי">
+        {job.publishedByContactId ? (
+          <Link component={RouterLink} to={`/contacts/${job.publishedByContactId}`}>
+            <bdi>{job.publishedBy}</bdi>
+          </Link>
+        ) : (
+          job.publishedBy && <bdi>{job.publishedBy}</bdi>
+        )}
+      </Detail>
       <Detail label="תאריך פרסום">{job.publishedDate && formatDate(job.publishedDate)}</Detail>
       <Detail label="מאיפה עובדים">{job.workMode && WORK_MODE_LABELS[job.workMode]}</Detail>
       <Detail label="היקף">

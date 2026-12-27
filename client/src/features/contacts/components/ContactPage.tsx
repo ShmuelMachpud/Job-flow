@@ -7,6 +7,7 @@ import { useNavigate, useParams } from 'react-router'
 import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
+import { useJobs } from '../../jobs/hooks/useJobs.ts'
 import { TaskSection } from '../../tasks/components/TaskSection.tsx'
 import { useTasks } from '../../tasks/hooks/useTasks.ts'
 import { Timeline } from '../../timeline/components/Timeline.tsx'
@@ -16,6 +17,7 @@ import { useContact } from '../hooks/useContact.ts'
 import { getErrorText } from '../utils/contactErrors.ts'
 import { ContactDetails } from './ContactDetails.tsx'
 import { ContactFormDialog } from './ContactFormDialog.tsx'
+import { ContactJobs } from './ContactJobs.tsx'
 import { ContactSummary } from './ContactSummary.tsx'
 
 export function ContactPage() {
@@ -27,6 +29,7 @@ export function ContactPage() {
   // Grows when the history changes, because the publications show the contact's last event
   const [historyVersion, setHistoryVersion] = useState(0)
   const tasks = useTasks()
+  const jobs = useJobs()
   // Grows when something else adds to the timeline, which then loads again
   const [timelineVersion, setTimelineVersion] = useState(0)
 
@@ -38,7 +41,7 @@ export function ContactPage() {
       title={contact && <bdi>{contact.name}</bdi>}
       subtitle={
         contact && (
-          <ContactSummary contact={contact} />
+          <ContactSummary contact={contact} withLink />
         )
       }
       actions={
@@ -76,12 +79,14 @@ export function ContactPage() {
       {state.status === 'ready' && (
         <>
           <ContactDetails contact={state.contact} />
+          <ContactJobs contactId={state.contact.id} state={jobs.state} onRetry={jobs.retry} />
           <TaskSection
             owner={{ type: 'contact', id: state.contact.id, name: state.contact.name }}
             onEventAdded={() => {
               setTimelineVersion((version) => version + 1)
               setHistoryVersion((version) => version + 1)
               void refresh()
+              void jobs.refresh()
             }}
           />
           <Timeline
@@ -94,6 +99,8 @@ export function ContactPage() {
               setHistoryVersion((version) => version + 1)
               // A connection event changes the LinkedIn status
               void refresh()
+              // The history holds the events of the jobs, which set their stages
+              void jobs.refresh()
             }}
           />
           <ContactPublications key={`publications-${historyVersion}`} contactId={state.contact.id} />

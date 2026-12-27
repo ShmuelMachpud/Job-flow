@@ -8,6 +8,12 @@ export async function fetchCompanies(signal?: AbortSignal): Promise<Company[]> {
   return body.companies
 }
 
+export async function fetchCompany(id: string, signal?: AbortSignal): Promise<Company> {
+  const url = `${BASE_URL}/${encodeURIComponent(id)}`
+  const body = await requestJson<{ company: Company }>('GET', url, { signal })
+  return body.company
+}
+
 export async function createCompany(input: CompanyInput): Promise<Company> {
   const body = await requestJson<{ company: Company }>('POST', BASE_URL, { body: input })
   return body.company
