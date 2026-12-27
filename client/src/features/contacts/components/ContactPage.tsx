@@ -21,13 +21,13 @@ import { ContactSummary } from './ContactSummary.tsx'
 export function ContactPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  const { state, retry, edit } = useContact(id)
+  const { state, retry, refresh, edit } = useContact(id)
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
   const closeDialog = () => setDialog(null)
   // Grows when the history changes, because the publications show the contact's last event
   const [historyVersion, setHistoryVersion] = useState(0)
   const tasks = useTasks()
-  // Grows when a task is recorded in the timeline, which then loads again
+  // Grows when something else adds to the timeline, which then loads again
   const [timelineVersion, setTimelineVersion] = useState(0)
 
   const contact = state.status === 'ready' ? state.contact : null
@@ -81,6 +81,7 @@ export function ContactPage() {
             onEventAdded={() => {
               setTimelineVersion((version) => version + 1)
               setHistoryVersion((version) => version + 1)
+              void refresh()
             }}
           />
           <Timeline
@@ -89,7 +90,11 @@ export function ContactPage() {
             title="היסטוריה"
             addLabel="הוספה"
             emptyText="עוד אין כאן כלום. אפשר לרשום הודעה, שיחה או קורות חיים שנשלחו."
-            onChange={() => setHistoryVersion((version) => version + 1)}
+            onChange={() => {
+              setHistoryVersion((version) => version + 1)
+              // A connection event changes the LinkedIn status
+              void refresh()
+            }}
           />
           <ContactPublications key={`publications-${historyVersion}`} contactId={state.contact.id} />
 
@@ -98,6 +103,9 @@ export function ContactPage() {
               contact={state.contact}
               onSave={async (input) => {
                 await edit(state.contact.id, input)
+                // A new LinkedIn status can be recorded there
+                setTimelineVersion((version) => version + 1)
+                setHistoryVersion((version) => version + 1)
                 // They show the contact's name
                 void tasks.refresh()
               }}

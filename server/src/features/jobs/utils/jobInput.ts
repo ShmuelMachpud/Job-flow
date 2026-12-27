@@ -12,9 +12,9 @@ import {
   MAX_PUBLISHED_BY_LENGTH,
 } from "../../publications/utils/publicationInput.js";
 import { readSubmission } from "../../submissions/utils/submissionInput.js";
-import { JOB_EVENT_TYPES, type TimelineEventInput } from "../../timeline/types/timeline.types.js";
+import { JOB_RECORD_TYPES, type TimelineEventInput } from "../../timeline/types/timeline.types.js";
 import { parseTimelineEventInput } from "../../timeline/utils/timelineEventInput.js";
-import { EMPLOYMENT_SCOPES, WORK_MODES, type JobInput } from "../types/jobs.types.js";
+import { EMPLOYMENT_SCOPES, JOB_FITS, WORK_MODES, type JobInput } from "../types/jobs.types.js";
 
 const MAX_TEXT_LENGTH = 200;
 const MAX_LONG_TEXT_LENGTH = 5000;
@@ -40,6 +40,7 @@ export function parseJobInput(body: unknown): JobInput {
     requirements: readOptionalText(fields, "requirements", MAX_LONG_TEXT_LENGTH),
     postText: readOptionalText(fields, "postText", MAX_PUBLICATION_TEXT_LENGTH),
     notes: readOptionalText(fields, "notes", MAX_LONG_TEXT_LENGTH),
+    fit: readOptionalChoice(fields, "fit", JOB_FITS),
   };
 }
 
@@ -47,5 +48,5 @@ export function parseJobInput(body: unknown): JobInput {
 export function parseFirstEvent(body: unknown): TimelineEventInput | null {
   const { firstEvent } = toInputFields(body);
   if (firstEvent === undefined || firstEvent === null) return null;
-  return parseTimelineEventInput(firstEvent, JOB_EVENT_TYPES);
+  return parseTimelineEventInput(firstEvent, JOB_RECORD_TYPES);
 }

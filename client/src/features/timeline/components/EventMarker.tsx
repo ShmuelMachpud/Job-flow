@@ -5,14 +5,18 @@ import CloseIcon from '@mui/icons-material/Close'
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
 import EditNoteIcon from '@mui/icons-material/EditNote'
 import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined'
+import FilePresentOutlinedIcon from '@mui/icons-material/FilePresentOutlined'
 import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined'
+import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined'
 import MailOutlinedIcon from '@mui/icons-material/MailOutlined'
+import PersonAddOutlinedIcon from '@mui/icons-material/PersonAddOutlined'
 import ReplyIcon from '@mui/icons-material/Reply'
 import Box from '@mui/material/Box'
 import type { EventType } from '../types/timeline.types.ts'
 import { JOB_STAGE_LABELS } from '../utils/eventLabels.ts'
 
 const ICONS: Record<EventType, SvgIconComponent> = {
+  cv_ready: FilePresentOutlinedIcon,
   message_sent: MailOutlinedIcon,
   cv_sent: DescriptionOutlinedIcon,
   recruiter_call: CallOutlinedIcon,
@@ -26,6 +30,8 @@ const ICONS: Record<EventType, SvgIconComponent> = {
   call: CallOutlinedIcon,
   follow_up_sent: MailOutlinedIcon,
   note: EditNoteIcon,
+  connection_requested: PersonAddOutlinedIcon,
+  connection_accepted: HowToRegOutlinedIcon,
 }
 
 interface EventMarkerProps {

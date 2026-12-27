@@ -114,6 +114,7 @@ function JobPageContent({ id }: { id: string }) {
             submission={state.job}
             // The publisher, when the job has no contact
             recipient={state.job.contactName ?? state.job.publishedBy}
+            withConnection={state.job.contactId !== null}
             onChange={() => void refresh()}
           />
 
@@ -134,6 +135,8 @@ function JobPageContent({ id }: { id: string }) {
               initialValues={getJobFormValues(state.job)}
               onSave={async (input) => {
                 await edit(state.job.id, input)
+                // It shows the contact's connection too
+                setTimelineVersion((version) => version + 1)
                 // They show the job's name and contact
                 void tasks.refresh()
               }}

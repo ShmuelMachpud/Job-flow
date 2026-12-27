@@ -27,9 +27,12 @@ export function useContact(id: string) {
     return () => controller.abort()
   }, [id])
 
+  // Loads the contact again while the page stays as it is
+  const refresh = async () => setState(await loadContact(id))
+
   const retry = async () => {
     setState({ status: 'loading' })
-    setState(await loadContact(id))
+    await refresh()
   }
 
   const edit = async (contactId: number, input: ContactInput) => {
@@ -37,5 +40,5 @@ export function useContact(id: string) {
     setState({ status: 'ready', contact })
   }
 
-  return { state, retry, edit }
+  return { state, retry, refresh, edit }
 }

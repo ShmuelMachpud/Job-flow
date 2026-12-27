@@ -83,7 +83,7 @@ Dates are `YYYY-MM-DD`.
 | --- | --- |
 | `GET`, `POST /api/companies` and `PUT`, `DELETE /api/companies/:id` | Companies: `name` (unique per user) and `type` (`employer` or `recruiter`). Deleting a company keeps its contacts and jobs |
 | `GET`, `POST /api/contacts` and `GET`, `PUT`, `DELETE /api/contacts/:id` | Contacts. Only `name` is required. Optional: `companyId`, `jobTitle`, `type`, `phone`, `email`, `linkedinUrl`, `linkedinStatus`. Deleting a contact deletes its own history and tasks, and keeps its jobs |
-| `GET`, `POST /api/timeline/contacts/:contactId` | A contact's history, newest first: `type`, `date` and an optional `note`. The list also holds the events of the contact's jobs |
+| `GET`, `POST /api/timeline/contacts/:contactId` | A contact's history, newest first: `type`, `date` and an optional `note`. The list also holds the events of the contact's jobs. `connection_requested` and `connection_accepted` set the contact's `linkedinStatus`, and moving `linkedinStatus` a step forward adds them |
 | `PUT`, `DELETE /api/timeline/:id` | Edits or deletes one event |
 
 ## Jobs
@@ -92,8 +92,8 @@ Each user sees and changes only their own. All of these need a signed-in user.
 
 | Endpoint | What it does |
 | --- | --- |
-| `GET`, `POST /api/jobs` and `GET`, `PUT`, `DELETE /api/jobs/:id` | Jobs. Only `role` is required. Optional: `companyId`, `companyName`, `viaCompanyId`, `contactId`, `publicationId`, `platformId`, `url`, `submitMethod`, `submitTo`, `publishedBy`, `publishedDate`, `location`, `workMode`, `employmentScope`, `experienceLevel`, `requirements`, `postText`, `notes`. `PUT` replaces all of them. `POST` also takes a `firstEvent` for the job's timeline. Deleting a job deletes its timeline and tasks |
-| `GET`, `POST /api/timeline/jobs/:jobId` | A job's timeline, newest first: `type`, `date` and an optional `note` |
+| `GET`, `POST /api/jobs` and `GET`, `PUT`, `DELETE /api/jobs/:id` | Jobs. Only `role` is required. Optional: `companyId`, `companyName`, `viaCompanyId`, `contactId`, `publicationId`, `platformId`, `url`, `submitMethod`, `submitTo`, `publishedBy`, `publishedDate`, `location`, `workMode`, `employmentScope`, `experienceLevel`, `requirements`, `postText`, `notes`, `fit` (`good`, `borderline` or `poor`). `PUT` replaces all of them. `POST` also takes a `firstEvent` for the job's timeline. Deleting a job deletes its timeline and tasks |
+| `GET`, `POST /api/timeline/jobs/:jobId` | A job's timeline, newest first: `type`, `date` and an optional `note`. It also shows the LinkedIn connection events of the job's contact, and one that is added here is saved on the contact |
 
 A job's company is its workplace. When the workplace is not one of the user's companies, `companyId` is `null` and
 `companyName` is its name or a short description. With a `companyId`, `companyName` is ignored in the request.
@@ -107,7 +107,7 @@ from it. With a `publicationId`, those five are ignored in the request. With onl
 publication that has the same link or text, or gets a new one.
 
 A job's `stage` is read-only: it is the type of the last stage event in its timeline, or `null` before the first one.
-To change it, add an event. A `message_sent` event sets the stage only when the job has no other stage event. An event with a future date, such as a planned interview, counts from the day it was added.
+To change it, add an event. A `cv_ready` or `message_sent` event sets the stage only when the job has no other stage event. An event with a future date, such as a planned interview, counts from the day it was added.
 
 The allowed values are in each feature's `types` folder. A new value also needs a migration, because the database
 checks them too.
@@ -119,7 +119,7 @@ user sees and changes only their own. All of these need a signed-in user.
 
 | Endpoint | What it does |
 | --- | --- |
-| `GET`, `POST /api/tasks` and `PUT`, `DELETE /api/tasks/:id` | Tasks: `title`, `dueDate`, and optionally `messageText` (a message ready to be sent) and a `jobId` or a `contactId`, but not both. `PUT` replaces all of them |
+| `GET`, `POST /api/tasks` and `PUT`, `DELETE /api/tasks/:id` | Tasks: `title`, `dueDate`, and optionally `dueTime` (`HH:MM`, Israel time), `messageText` (a message ready to be sent) and a `jobId` or a `contactId`, but not both. `PUT` replaces all of them |
 | `POST /api/tasks/:id/done` | Marks a task as done. With an `event`, also adds it to the timeline of the task's job or contact. Answers 409 when the task is already done |
 | `POST /api/tasks/:id/reopen` | Opens it again. An event that was added stays |
 | `GET`, `POST /api/goals` and `PUT`, `DELETE /api/goals/:id` | Goals: `action` (`cv_sent`, `message_sent`, `recruiter_call` or `interview`), `target`, `period` (`day` or `week`) and an optional `platformId` |
@@ -144,7 +144,7 @@ The versions of the user's CV. Each user sees and changes only their own. All of
 | `GET /api/cvs/:id/file` | The file |
 | `DELETE /api/cvs/:id` | Takes the CV off the list. If it was already sent, its file stays until the last event that points to it is deleted |
 
-A `cv_sent` event takes an optional `cvId`, and answers with `cvName` and `cvRemoved` too. The files are in the
+`cv_sent` and `cv_ready` events take an optional `cvId`, and answer with `cvName` and `cvRemoved` too. The files are in the
 database, because the disk of a free Render service is erased on every deploy.
 
 ## AI agents

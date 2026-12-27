@@ -3,6 +3,7 @@ import type { JobStage, TimelineEventInput } from '../../timeline/types/timeline
 
 export type WorkMode = 'office' | 'hybrid' | 'remote'
 export type EmploymentScope = 'full_time' | 'part_time'
+export type JobFit = 'good' | 'borderline' | 'poor'
 
 // The submission is how to apply
 export interface JobInput extends Submission {
@@ -30,6 +31,8 @@ export interface JobInput extends Submission {
   requirements: string | null
   postText: string | null
   notes: string | null
+  // How well the job fits the user, or null when it was not assessed yet
+  fit: JobFit | null
 }
 
 export interface NewJobInput extends JobInput {

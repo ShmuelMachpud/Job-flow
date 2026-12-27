@@ -9,8 +9,8 @@ import { findPublications, insertPublication } from "../../publications/dal/publ
 import { getPublication } from "../../publications/service/publications.service.js";
 import type { PublicationInput } from "../../publications/types/publications.types.js";
 import { parsePublicationInput } from "../../publications/utils/publicationInput.js";
-import { insertJobEvent } from "../../timeline/dal/timeline.dal.js";
 import { checkEventCv } from "../../timeline/helpers/checkEventCv.js";
+import { recordJobEvent } from "../../timeline/service/timeline.service.js";
 import { resolveJobCompanies } from "../helpers/jobInput.js";
 import { createRecordResolver, type RecordResolver } from "../helpers/recordResolver.js";
 import type {
@@ -21,7 +21,7 @@ import type {
 } from "../types/agent.types.js";
 import { getLink } from "../utils/recordLinks.js";
 import { isSameText } from "../utils/sameText.js";
-import { getToday } from "../utils/today.js";
+import { getToday } from "../../../shared/utils/today.js";
 
 // Everything that one call adds is saved together, or not at all.
 
@@ -65,7 +65,13 @@ export async function savePublication(userId: number, input: AgentNewPublication
   });
 
   const publication = await getPublication(userId, id);
-  return { link: getLink("publications", id), publication, alsoAdded: added };
+  const savedJobs = await Promise.all(publication.jobs.map((job) => getJob(userId, job.id)));
+  return {
+    link: getLink("publications", id),
+    publication,
+    alsoAdded: added,
+    ...getRequirementsReminder(savedJobs),
+  };
 }
 
 export async function addJob(userId: number, { publicationId, ...job }: AgentAddJob) {
@@ -82,7 +88,13 @@ export async function addJob(userId: number, { publicationId, ...job }: AgentAdd
     const jobId = await insertNewJob(db, userId, resolver, await findJobs(userId), job, links);
     return { id: jobId, added: resolver.added };
   });
-  return { link: getLink("jobs", id), job: await getJob(userId, id), alsoAdded: added };
+  const saved = await getJob(userId, id);
+  return {
+    link: getLink("jobs", id),
+    job: saved,
+    alsoAdded: added,
+    ...getRequirementsReminder([saved]),
+  };
 }
 
 export async function addContact(userId: number, contact: AgentNewContact) {
@@ -94,6 +106,15 @@ export async function addContact(userId: number, contact: AgentNewContact) {
     link: getLink("contacts", id),
     contact: await getContact(userId, id),
     alsoAdded: added.filter((record) => record.kind !== "contact"),
+  };
+}
+
+function getRequirementsReminder(jobs: Job[]): { note?: string } {
+  const missing = jobs.filter((job) => job.requirements === null);
+  if (missing.length === 0) return {};
+  const list = missing.map(({ id, role }) => `id ${id}, ${role}`).join("; ");
+  return {
+    note: `Saved without requirements: ${list}. If the post lists any, add them now with update_job`,
   };
 }
 
@@ -121,7 +142,7 @@ async function insertNewJob(
   });
   if (firstEvent) {
     await checkEventCv(userId, firstEvent);
-    await insertJobEvent(userId, jobId, firstEvent, db);
+    await recordJobEvent(userId, jobId, firstEvent, db);
   }
   return jobId;
 }

@@ -7,8 +7,8 @@ import { checkJobLinks } from "../../jobs/helpers/checkJobLinks.js";
 import type { Job } from "../../jobs/types/jobs.types.js";
 import { toPublishedJob } from "../../jobs/utils/publishedJob.js";
 import { isOwnPlatform } from "../../platforms/service/platforms.service.js";
-import { insertJobEvent } from "../../timeline/dal/timeline.dal.js";
 import { checkEventCv } from "../../timeline/helpers/checkEventCv.js";
+import { recordJobEvent } from "../../timeline/service/timeline.service.js";
 import {
   completeMatchingPublication,
   deletePublication,
@@ -55,7 +55,7 @@ export async function addPublication(
     const publicationId = await insertPublication(userId, input, client);
     if (job) {
       const jobId = await insertJob(client, userId, toPublishedJob(job.input, publicationId));
-      if (job.firstEvent) await insertJobEvent(userId, jobId, job.firstEvent, client);
+      if (job.firstEvent) await recordJobEvent(userId, jobId, job.firstEvent, client);
     }
     return publicationId;
   });

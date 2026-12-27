@@ -1,9 +1,19 @@
 import type { Submission } from '../../submissions/types/submissions.types.ts'
 
-export type ContactEventType = 'message_sent' | 'cv_sent' | 'replied' | 'call' | 'note'
+// A LinkedIn connection request that the user sent, and its approval. They set the contact's LinkedIn status.
+export type ConnectionEventType = 'connection_requested' | 'connection_accepted'
+
+export type ContactEventType =
+  | 'message_sent'
+  | 'cv_sent'
+  | 'replied'
+  | 'call'
+  | 'note'
+  | ConnectionEventType
 
 // The events that set a job's stage
 export type JobStage =
+  | 'cv_ready'
   | 'message_sent'
   | 'cv_sent'
   | 'recruiter_call'
@@ -22,11 +32,11 @@ export interface TimelineEventInput extends Submission {
   // YYYY-MM-DD
   date: string
   note: string | null
-  // The CV that was sent. Only a 'cv_sent' event can have one
+  // The CV that was sent, or that is ready to be. Only 'cv_sent' and 'cv_ready' events can have one
   cvId: number | null
 }
 
-// Belongs to a contact or to a job, never to both
+// Belongs to a contact or to a job, never to both. A job's timeline also has its contact's connection events
 export interface TimelineEvent extends TimelineEventInput {
   id: number
   contactId: number | null

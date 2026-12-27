@@ -1,20 +1,24 @@
+import { withTransaction, type Queryable } from "../../../shared/db/db.js";
 import { HttpError } from "../../../shared/errors/httpError.js";
 import {
   deleteEvent,
   findContactEvents,
   findEvent,
+  findJobContactId,
   findJobEvents,
   insertContactEvent,
   insertJobEvent,
   updateEvent,
 } from "../dal/timeline.dal.js";
 import { checkEventCv } from "../helpers/checkEventCv.js";
+import { applyConnectionEvent, revertConnectionEvent } from "../helpers/connectionStatus.js";
 import {
   CONTACT_EVENT_TYPES,
   JOB_EVENT_TYPES,
   type TimelineEvent,
   type TimelineEventInput,
 } from "../types/timeline.types.js";
+import { isConnectionEvent } from "../utils/connectionEvent.js";
 import { parseTimelineEventInput } from "../utils/timelineEventInput.js";
 
 export function listContactEvents(userId: number, contactId: number): Promise<TimelineEvent[]> {
@@ -27,8 +31,19 @@ export async function addContactEvent(
   input: TimelineEventInput,
 ): Promise<TimelineEvent> {
   await checkEventCv(userId, input);
-  const event = await insertContactEvent(userId, contactId, input);
+  return withTransaction((db) => recordContactEvent(userId, contactId, input, db));
+}
+
+// Part of a larger change. The caller checks the event's CV first.
+export async function recordContactEvent(
+  userId: number,
+  contactId: number,
+  input: TimelineEventInput,
+  db: Queryable,
+): Promise<TimelineEvent> {
+  const event = await insertContactEvent(userId, contactId, input, db);
   if (!event) throw new HttpError(404, "Contact not found");
+  await applyConnectionEvent(db, userId, event);
   return event;
 }
 
@@ -42,7 +57,25 @@ export async function addJobEvent(
   input: TimelineEventInput,
 ): Promise<TimelineEvent> {
   await checkEventCv(userId, input);
-  const event = await insertJobEvent(userId, jobId, input);
+  return withTransaction((db) => recordJobEvent(userId, jobId, input, db));
+}
+
+// Part of a larger change. The caller checks the event's CV first.
+export async function recordJobEvent(
+  userId: number,
+  jobId: number,
+  input: TimelineEventInput,
+  db: Queryable,
+): Promise<TimelineEvent> {
+  // A connection is with a person, so it stays in their history also without the job.
+  if (isConnectionEvent(input.type)) {
+    const contactId = await findJobContactId(userId, jobId, db);
+    if (contactId === null) {
+      throw new HttpError(400, "A connection event needs a job that has a contact");
+    }
+    return recordContactEvent(userId, contactId, input, db);
+  }
+  const event = await insertJobEvent(userId, jobId, input, db);
   if (!event) throw new HttpError(404, "Job not found");
   return event;
 }
@@ -59,11 +92,23 @@ export async function editEvent(
   const allowedTypes = current.jobId === null ? CONTACT_EVENT_TYPES : JOB_EVENT_TYPES;
   const input = parseTimelineEventInput(body, allowedTypes);
   await checkEventCv(userId, input);
-  const event = await updateEvent(userId, id, input);
-  if (!event) throw new HttpError(404, "Event not found");
-  return event;
+  return withTransaction(async (db) => {
+    const event = await updateEvent(userId, id, input, db);
+    if (!event) throw new HttpError(404, "Event not found");
+    if (event.type !== current.type) {
+      await revertConnectionEvent(db, userId, current);
+      await applyConnectionEvent(db, userId, event);
+    }
+    return event;
+  });
 }
 
 export async function removeEvent(userId: number, id: number): Promise<void> {
-  if (!(await deleteEvent(userId, id))) throw new HttpError(404, "Event not found");
+  const current = await findEvent(userId, id);
+  await withTransaction(async (db) => {
+    if (!current || !(await deleteEvent(userId, id, db))) {
+      throw new HttpError(404, "Event not found");
+    }
+    await revertConnectionEvent(db, userId, current);
+  });
 }

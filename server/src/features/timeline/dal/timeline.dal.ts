@@ -1,4 +1,5 @@
 import { pool, type Queryable } from "../../../shared/db/db.js";
+import { CONNECTION_EVENT_TYPES } from "../types/timeline.types.js";
 import type { TimelineEvent, TimelineEventInput } from "../types/timeline.types.js";
 
 // Every query filters by user_id, so that a user can only reach their own events.
@@ -25,12 +26,14 @@ export async function findContactEvents(
   return rows;
 }
 
+// Also returns the connection events of the job's contact.
 export async function findJobEvents(userId: number, jobId: number): Promise<TimelineEvent[]> {
   const { rows } = await pool.query<TimelineEvent>(
     `SELECT ${EVENT_COLUMNS} FROM timeline_events
-     WHERE user_id = $1 AND job_id = $2
+     WHERE user_id = $1
+       AND (job_id = $2 OR (contact_id = (SELECT contact_id FROM jobs WHERE jobs.id = $2) AND type = ANY ($3)))
      ORDER BY event_date DESC, id DESC`,
-    [userId, jobId],
+    [userId, jobId, CONNECTION_EVENT_TYPES],
   );
   return rows;
 }
@@ -41,6 +44,19 @@ export async function findEvent(userId: number, id: number): Promise<TimelineEve
     [userId, id],
   );
   return rows[0] ?? null;
+}
+
+// Returns null when the user has no such job, or when the job has no contact.
+export async function findJobContactId(
+  userId: number,
+  jobId: number,
+  db: Queryable,
+): Promise<number | null> {
+  const { rows } = await db.query<{ contactId: number | null }>(
+    `SELECT contact_id AS "contactId" FROM jobs WHERE user_id = $1 AND id = $2`,
+    [userId, jobId],
+  );
+  return rows[0]?.contactId ?? null;
 }
 
 // Returns null when the user has no such contact.
@@ -79,8 +95,9 @@ export async function updateEvent(
   userId: number,
   id: number,
   input: TimelineEventInput,
+  db: Queryable = pool,
 ): Promise<TimelineEvent | null> {
-  const { rows } = await pool.query<TimelineEvent>(
+  const { rows } = await db.query<TimelineEvent>(
     `UPDATE timeline_events SET type = $3, event_date = $4, note = $5, submit_method = $6,
        submit_to = $7, cv_id = $8, updated_at = now()
      WHERE user_id = $1 AND id = $2
@@ -90,8 +107,12 @@ export async function updateEvent(
   return rows[0] ?? null;
 }
 
-export async function deleteEvent(userId: number, id: number): Promise<boolean> {
-  const { rowCount } = await pool.query(
+export async function deleteEvent(
+  userId: number,
+  id: number,
+  db: Queryable = pool,
+): Promise<boolean> {
+  const { rowCount } = await db.query(
     "DELETE FROM timeline_events WHERE user_id = $1 AND id = $2",
     [userId, id],
   );

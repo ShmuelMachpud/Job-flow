@@ -57,8 +57,8 @@ export function registerSaveTools(server: McpServer, userId: number): void {
     {
       title: "רישום בציר הזמן",
       description:
-        "Records something that happened with a job or a contact: a CV or a message that the user sent, an answer, a call, an " +
-        "interview, a rejection. This is how a job's stage changes. Only records: nothing is sent.",
+        "Records something that happened with a job or a contact: a CV that is ready, a CV, a message or a LinkedIn " +
+        "connection request that the user sent, an answer, a call, an interview, a rejection. This is how a job's stage changes. Only records: nothing is sent.",
       inputSchema: newEventSchema,
       annotations,
     },
@@ -69,7 +69,8 @@ export function registerSaveTools(server: McpServer, userId: number): void {
     "add_task",
     {
       title: "הוספת משימה",
-      description: "Adds something that the user has to do by a date, such as writing to a recruiter.",
+      description: "Adds something that the user has to do by a date, such as writing to a recruiter. " +
+        "Link it to the job that it is about.",
       inputSchema: newTaskSchema,
       annotations,
     },

@@ -56,7 +56,7 @@ export function TaskItem({
           sx={{ flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.5, mt: 0.75 }}
         >
           {task.doneDate === null ? (
-            <TaskDateChip date={task.dueDate} />
+            <TaskDateChip date={task.dueDate} time={task.dueTime} />
           ) : (
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
               בוצעה ב-{formatDate(task.doneDate)}

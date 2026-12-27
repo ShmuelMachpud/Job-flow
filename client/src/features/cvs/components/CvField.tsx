@@ -8,12 +8,14 @@ import { CvUploadDialog } from './CvUploadDialog.tsx'
 const UPLOAD = 'upload'
 
 interface CvFieldProps {
+  // Whether the CV is only ready, and was not sent yet
+  ready?: boolean
   value: PickedCv | null
   onChange: (cv: PickedCv | null) => void
 }
 
-// Picks which CV was sent, or uploads a new one
-export function CvField({ value, onChange }: CvFieldProps) {
+// Picks which CV was sent or is ready, or uploads a new one
+export function CvField({ ready = false, value, onChange }: CvFieldProps) {
   const { state, add } = useCvs()
   const [uploading, setUploading] = useState(false)
 
@@ -35,7 +37,7 @@ export function CvField({ value, onChange }: CvFieldProps) {
     <>
       <TextField
         select
-        label="איזה קובץ נשלח"
+        label={ready ? 'איזה קובץ מוכן' : 'איזה קובץ נשלח'}
         value={value ? String(value.id) : ''}
         onChange={(event) => handleChange(event.target.value)}
         error={state.status === 'error'}

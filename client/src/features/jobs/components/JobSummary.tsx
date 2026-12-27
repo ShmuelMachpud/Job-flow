@@ -1,10 +1,11 @@
 import { Fragment } from 'react'
 import type { Job } from '../types/jobs.types.ts'
+import { UNKNOWN_WORKPLACE_LABEL } from '../utils/jobLabels.ts'
 
-// Workplace, recruiting company and location, without the ones that are missing
+// Workplace, recruiting company and location. Only a missing workplace is mentioned
 export function JobSummary({ job }: { job: Job }) {
   const parts = [
-    job.companyName,
+    job.companyName ?? UNKNOWN_WORKPLACE_LABEL,
     job.viaCompanyName && `מגייסת: ${job.viaCompanyName}`,
     job.location,
   ].filter((part) => part !== null)

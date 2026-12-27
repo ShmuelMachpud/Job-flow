@@ -24,7 +24,7 @@ export function parseTimelineEventInput(
     date: readDate(fields, "date"),
     note: readOptionalText(fields, "note", MAX_NOTE_LENGTH),
     ...readEventSubmission(fields, type),
-    cvId: type === "cv_sent" ? readOptionalId(fields, "cvId") : null,
+    cvId: type === "cv_sent" || type === "cv_ready" ? readOptionalId(fields, "cvId") : null,
   };
   if (input.type === "note" && input.note === null) throw new HttpError(400, "note is required");
   return input;

@@ -33,6 +33,10 @@ interface EventFormDialogProps {
   submission?: Submission
   // Who a new message is probably to
   recipient?: string | null
+  // The CV that is ready for the job, to start a new 'cv_sent' event with
+  readyCv?: PickedCv | null
+  // Whether a new event of a job can be a LinkedIn connection, which needs a contact
+  withConnection?: boolean
   extraAction?: { label: string; run: () => Promise<void> }
   onSave: (input: TimelineEventInput) => Promise<void>
   onClose: () => void
@@ -49,6 +53,8 @@ export function EventFormDialog({
   initial,
   submission,
   recipient = null,
+  readyCv = null,
+  withConnection = false,
   extraAction,
   onSave,
   onClose,
@@ -68,11 +74,16 @@ export function EventFormDialog({
       ? getSubmissionValues(event)
       : { ...EMPTY_SUBMISSION, submitTo: recipient ?? '' },
   )
-  const [cv, setCv] = useState<PickedCv | null>(() =>
+  // Undefined until the user picks one or none
+  const [pickedCv, setPickedCv] = useState<PickedCv | null | undefined>(() =>
     event && event.cvId !== null
       ? { id: event.cvId, name: event.cvName ?? '', removed: event.cvRemoved }
-      : null,
+      : event
+        ? null
+        : undefined,
   )
+  const withCv = type === 'cv_sent' || type === 'cv_ready'
+  const cv = pickedCv === undefined ? (type === 'cv_sent' ? readyCv : null) : pickedCv
   const [showInvalid, setShowInvalid] = useState(false)
   const noteRequired = type === 'note'
 
@@ -88,7 +99,7 @@ export function EventFormDialog({
       date,
       note: note.trim() || null,
       ...toSubmission(sentValues),
-      cvId: type === 'cv_sent' ? (cv?.id ?? null) : null,
+      cvId: withCv ? (cv?.id ?? null) : null,
     })
     return true
   }
@@ -102,7 +113,12 @@ export function EventFormDialog({
       extraAction={extraAction}
       onClose={onClose}
     >
-      <EventTypeField ownerType={ownerType} value={type} onChange={setType} />
+      <EventTypeField
+        ownerType={ownerType}
+        withConnection={withConnection}
+        value={type}
+        onChange={setType}
+      />
       <TextField
         label="תאריך"
         type="date"
@@ -112,16 +128,14 @@ export function EventFormDialog({
         slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2999-12-31' } }}
       />
       {type === 'cv_sent' && (
-        <>
-          <SubmissionFields
-            label="איך נשלחו"
-            values={sent}
-            showInvalid={showInvalid}
-            onChange={setSent}
-          />
-          <CvField value={cv} onChange={setCv} />
-        </>
+        <SubmissionFields
+          label="איך נשלחו"
+          values={sent}
+          showInvalid={showInvalid}
+          onChange={setSent}
+        />
       )}
+      {withCv && <CvField ready={type === 'cv_ready'} value={cv} onChange={setPickedCv} />}
       {type !== '' && isMessage(type) && (
         <MessageFields
           values={message}

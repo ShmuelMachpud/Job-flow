@@ -1,5 +1,8 @@
+import { withTransaction } from "../../../shared/db/db.js";
 import { HttpError } from "../../../shared/errors/httpError.js";
+import { getToday } from "../../../shared/utils/today.js";
 import { isOwnCompany } from "../../companies/service/companies.service.js";
+import { insertContactEvent } from "../../timeline/dal/timeline.dal.js";
 import {
   deleteContact,
   findContact,
@@ -8,6 +11,7 @@ import {
   updateContact,
 } from "../dal/contacts.dal.js";
 import type { Contact, ContactInput } from "../types/contacts.types.js";
+import { getConnectionStep } from "../utils/connectionStep.js";
 
 export function listContacts(userId: number): Promise<Contact[]> {
   return findContacts(userId);
@@ -29,13 +33,21 @@ export async function addContact(userId: number, input: ContactInput): Promise<C
   return getContact(userId, await insertContact(userId, input));
 }
 
+// A request that was sent or accepted is also recorded in the contact's history, as today's.
 export async function editContact(
   userId: number,
   id: number,
   input: ContactInput,
 ): Promise<Contact> {
   await checkCompany(userId, input.companyId);
-  await updateContact(userId, id, input);
+  const current = await getContact(userId, id);
+  const step = getConnectionStep(current.linkedinStatus, input.linkedinStatus);
+  await withTransaction(async (db) => {
+    await updateContact(userId, id, input, db);
+    if (!step) return;
+    const event = { type: step, date: getToday(), note: null, submitMethod: null, submitTo: null, cvId: null };
+    await insertContactEvent(userId, id, event, db);
+  });
   return getContact(userId, id);
 }
 

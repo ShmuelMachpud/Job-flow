@@ -35,8 +35,8 @@ export async function findPublication(userId: number, id: number): Promise<Publi
   return rows[0] ?? null;
 }
 
-// The user's contacts, each with the last event of being in touch, also through a job. A note or closing a
-// job is not one.
+// The user's contacts, each with the last event of being in touch, also through a job. A note, a CV
+// that was only prepared and closing a job are not.
 export async function findPublicationContacts(userId: number): Promise<PublicationContact[]> {
   const { rows } = await pool.query<PublicationContact>(
     `SELECT c.id, c.name,
@@ -52,7 +52,7 @@ export async function findPublicationContacts(userId: number): Promise<Publicati
        LIMIT 1
      ) e ON true
      WHERE c.user_id = $1`,
-    [userId, ["note", ...CLOSED_JOB_STAGES]],
+    [userId, ["note", "cv_ready", ...CLOSED_JOB_STAGES]],
   );
   return rows;
 }

@@ -84,6 +84,15 @@ export function readDate(fields: InputFields, field: string): string {
   return required(readOptionalDate(fields, field), field);
 }
 
+// A time of day, as HH:MM.
+export function readOptionalTime(fields: InputFields, field: string): string | null {
+  const value = readOptionalText(fields, field, 5);
+  if (value !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) {
+    throw new HttpError(400, `${field} must be a valid time (HH:MM)`);
+  }
+  return value;
+}
+
 export function readOptionalId(fields: InputFields, field: string): number | null {
   const value = fields[field];
   if (value === undefined || value === null) return null;
