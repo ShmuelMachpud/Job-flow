@@ -88,6 +88,27 @@ export function JobFormDialog({
           autoFocus
           slotProps={{ htmlInput: { dir: 'auto', maxLength: 200 } }}
         />
+        {values.publicationId === null && (
+          <>
+            <TextField
+              label="קישור למשרה"
+              value={values.url}
+              onChange={(event) => change({ url: event.target.value })}
+              error={urlInvalid}
+              helperText={urlInvalid ? 'הקישור לא תקין' : undefined}
+              slotProps={{ htmlInput: { dir: 'ltr', inputMode: 'url', maxLength: 1900 } }}
+            />
+            <PickerField
+              label="פלטפורמה"
+              value={values.platform}
+              items={platforms.state}
+              addLabel="הוספת פלטפורמה"
+              loadErrorText="לא הצלחנו לטעון את הפלטפורמות"
+              onChange={(platform) => change({ platform })}
+              onAdd={(name) => setNewItem({ type: 'platform', name })}
+            />
+          </>
+        )}
         <JobCompanyFields
           values={values}
           companies={companies.state}
@@ -105,27 +126,6 @@ export function JobFormDialog({
           onChange={(contact) => change({ contact })}
           onAdd={(name) => setNewItem({ type: 'contact', name })}
         />
-        {values.publicationId === null && (
-          <>
-            <PickerField
-              label="פלטפורמה"
-              value={values.platform}
-              items={platforms.state}
-              addLabel="הוספת פלטפורמה"
-              loadErrorText="לא הצלחנו לטעון את הפלטפורמות"
-              onChange={(platform) => change({ platform })}
-              onAdd={(name) => setNewItem({ type: 'platform', name })}
-            />
-            <TextField
-              label="קישור למשרה"
-              value={values.url}
-              onChange={(event) => change({ url: event.target.value })}
-              error={urlInvalid}
-              helperText={urlInvalid ? 'הקישור לא תקין' : undefined}
-              slotProps={{ htmlInput: { dir: 'ltr', inputMode: 'url', maxLength: 1900 } }}
-            />
-          </>
-        )}
         <SubmissionFields
           label="איך מגישים"
           values={values.submission}
