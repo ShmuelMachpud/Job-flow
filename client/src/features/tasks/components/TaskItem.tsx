@@ -1,20 +1,19 @@
 import Box from '@mui/material/Box'
 import Checkbox from '@mui/material/Checkbox'
-import Link from '@mui/material/Link'
 import ListItem from '@mui/material/ListItem'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { Link as RouterLink } from 'react-router'
 import { RowActions } from '../../../shared/components/RowActions.tsx'
 import { formatDate } from '../../../shared/utils/date.ts'
 import type { Task, TaskLink } from '../types/tasks.types.ts'
 import { TaskDateChip } from './TaskDateChip.tsx'
+import { TaskFacts } from './TaskFacts.tsx'
 import { TaskMessage } from './TaskMessage.tsx'
 
 interface TaskItemProps {
   task: Task
-  // The job or the contact to show, if any
-  link: TaskLink | null
+  // The job or the contact whose page this is
+  owner?: TaskLink
   divider: boolean
   disabled: boolean
   // Marks the task as done, or opens it again
@@ -25,7 +24,7 @@ interface TaskItemProps {
 
 export function TaskItem({
   task,
-  link,
+  owner,
   divider,
   disabled,
   onToggle,
@@ -51,10 +50,7 @@ export function TaskItem({
         >
           <bdi>{task.title}</bdi>
         </Typography>
-        <Stack
-          direction="row"
-          sx={{ flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.5, mt: 0.75 }}
-        >
+        <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', my: 0.75 }}>
           {task.doneDate === null ? (
             <TaskDateChip date={task.dueDate} time={task.dueTime} />
           ) : (
@@ -62,16 +58,8 @@ export function TaskItem({
               בוצעה ב-{formatDate(task.doneDate)}
             </Typography>
           )}
-          {link && (
-            <Link
-              component={RouterLink}
-              to={`/${link.type === 'job' ? 'jobs' : 'contacts'}/${link.id}`}
-              variant="body2"
-            >
-              {link.type === 'job' ? 'משרה' : 'איש קשר'}: <bdi>{link.name}</bdi>
-            </Link>
-          )}
         </Stack>
+        <TaskFacts task={task} owner={owner} />
         {task.messageText !== null && !done && <TaskMessage text={task.messageText} />}
       </Box>
       <RowActions name={task.title} onEdit={onEdit} onDelete={onDelete} />

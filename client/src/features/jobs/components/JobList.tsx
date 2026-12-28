@@ -8,10 +8,10 @@ import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import { Link } from 'react-router'
 import { Monogram } from '../../../shared/components/Monogram.tsx'
-import { TaskDateChip } from '../../tasks/components/TaskDateChip.tsx'
 import type { Job } from '../types/jobs.types.ts'
 import { isClosed } from '../utils/jobStatus.ts'
 import { FitChip } from './FitChip.tsx'
+import { JobFacts } from './JobFacts.tsx'
 import { JobSummary } from './JobSummary.tsx'
 import { StageChip } from './StageChip.tsx'
 import { StageRoute } from './StageRoute.tsx'
@@ -28,9 +28,12 @@ export function JobList({ jobs }: { jobs: Job[] }) {
               <ListItemButton
                 component={Link}
                 to={`/jobs/${job.id}`}
-                sx={{ gap: 2, py: 1.5, alignItems: { xs: 'flex-start', sm: 'center' } }}
+                sx={{ gap: 2, py: 2, alignItems: 'flex-start' }}
               >
-                <Monogram name={job.companyName} fallback={<WorkOutlinedIcon />} />
+                {/* On a phone the text needs the width */}
+                <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
+                  <Monogram name={job.companyName} fallback={<WorkOutlinedIcon />} />
+                </Box>
                 <Box
                   sx={{
                     flexGrow: 1,
@@ -42,19 +45,17 @@ export function JobList({ jobs }: { jobs: Job[] }) {
                     rowGap: 1,
                   }}
                 >
-                  <ListItemText
-                    primary={<bdi>{job.role}</bdi>}
-                    secondary={<JobSummary job={job} />}
-                    sx={{ m: 0, minWidth: 0, overflowWrap: 'anywhere' }}
-                  />
+                  <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                    <ListItemText
+                      primary={<bdi>{job.role}</bdi>}
+                      secondary={<JobSummary job={job} withRecruiter={false} />}
+                      sx={{ m: 0, mb: 1, overflowWrap: 'anywhere' }}
+                    />
+                    <JobFacts job={job} />
+                  </Box>
                   {job.fit && (
                     <Box sx={{ flexShrink: 0 }}>
                       <FitChip fit={job.fit} />
-                    </Box>
-                  )}
-                  {job.nextTaskDate && !closed && (
-                    <Box sx={{ flexShrink: 0 }}>
-                      <TaskDateChip date={job.nextTaskDate} withTitle />
                     </Box>
                   )}
                   <Stack

@@ -19,3 +19,12 @@ function toDateText(date: Date): string {
 export function formatDate(date: string): string {
   return date.split('-').map(Number).reverse().join('.')
 }
+
+// 5.1.2026 (אתמול). A future date is only the date
+export function formatPastDate(date: string): string {
+  const days = Math.round((Date.parse(getToday()) - Date.parse(date)) / 86_400_000)
+  if (days < 0) return formatDate(date)
+  const ago =
+    days === 0 ? 'היום' : days === 1 ? 'אתמול' : days === 2 ? 'לפני יומיים' : `לפני ${days} ימים`
+  return `${formatDate(date)} (${ago})`
+}

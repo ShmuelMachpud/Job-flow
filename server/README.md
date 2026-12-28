@@ -107,6 +107,8 @@ from it. With a `publicationId`, those five are ignored in the request. With onl
 publication that has the same link or text, or gets a new one.
 
 A job's `stage` is read-only: it is the type of the last stage event in its timeline, or `null` before the first one. `stages`, read-only too, lists every stage that is in the timeline.
+`sent`, read-only too, is the last CV that was sent (`type`, `date`, `submitMethod`, `submitTo`, `cvId`, `cvName`), or the
+last message when no CV was sent, or `null`.
 To change it, add an event. A `cv_ready` or `message_sent` event sets the stage only when the job has no other stage event. An event with a future date, such as a planned interview, counts from the day it was added.
 
 The allowed values are in each feature's `types` folder. A new value also needs a migration, because the database
@@ -124,7 +126,11 @@ user sees and changes only their own. All of these need a signed-in user.
 | `POST /api/tasks/:id/reopen` | Opens it again. An event that was added stays |
 | `GET`, `POST /api/goals` and `PUT`, `DELETE /api/goals/:id` | Goals: `action` (`cv_sent`, `message_sent`, `recruiter_call` or `interview`), `target`, `period` (`day` or `week`) and an optional `platformId` |
 
-Jobs and contacts have a read-only `nextTaskDate`: the nearest date of their open tasks. A contact's includes the tasks of
+A task also has read-only details of what it is about: its job's role and companies, its contact, and
+`lastEventType` with `lastEventDate` (the job's stage, or the contact's last event).
+
+Jobs and contacts have a read-only `nextTaskDate`: the nearest date of their open tasks. A job has that task's
+`nextTaskTitle` too. A contact's includes the tasks of
 their jobs.
 
 A goal's read-only `done` counts the events of the current day or week. Weeks start on Sunday, days follow Israel time, and

@@ -40,6 +40,15 @@ export interface NewJobInput extends JobInput {
   firstEvent: TimelineEventInput | null
 }
 
+// The last CV that was sent for a job, or the last message when no CV was sent
+export interface JobSent extends Submission {
+  type: 'cv_sent' | 'message_sent'
+  // YYYY-MM-DD
+  date: string
+  cvId: number | null
+  cvName: string | null
+}
+
 export interface Job extends JobInput {
   id: number
   viaCompanyName: string | null
@@ -54,4 +63,7 @@ export interface Job extends JobInput {
   stages: JobStage[]
   // The nearest date of the job's open tasks
   nextTaskDate: string | null
+  nextTaskTitle: string | null
+  // null when nothing was sent yet
+  sent: JobSent | null
 }

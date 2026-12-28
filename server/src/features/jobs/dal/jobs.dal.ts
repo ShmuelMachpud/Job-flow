@@ -1,17 +1,10 @@
 import { pool, type Queryable } from "../../../shared/db/db.js";
-import { JOB_STAGES } from "../../timeline/types/timeline.types.js";
 import type { Job, JobInput } from "../types/jobs.types.js";
+import { JOIN_JOB_STAGE, STAGE_LIST } from "./jobStage.sql.js";
 
 // Every query filters by user_id, so that a user can only reach their own jobs.
 
-const STAGE_LIST = JOB_STAGES.map((stage) => `'${stage}'`).join(", ");
-
 // A job with a publication shows the publication's details, and not its own.
-// The stage is the last stage event. One with a future date, such as a planned interview, counts from the
-// day it was added, so that closing the job before that date still closes it. The events' dates come from
-// the user's calendar, so that day is taken in the users' time zone.
-// A CV that is ready and a message set the stage only while there is no other stage, so that writing to someone
-// or preparing another CV after sending one does not take the job back.
 const SELECT_JOB = `
   SELECT j.id, j.role, j.company_id AS "companyId", COALESCE(co.name, j.client_name) AS "companyName",
          j.via_company_id AS "viaCompanyId", via.name AS "viaCompanyName", j.contact_id AS "contactId", c.name AS "contactName",
@@ -30,9 +23,14 @@ const SELECT_JOB = `
                FROM unnest(ARRAY[${STAGE_LIST}]) WITH ORDINALITY AS stages (type, position)
                WHERE EXISTS (SELECT 1 FROM timeline_events e WHERE e.job_id = j.id AND e.type = stages.type)
                ORDER BY stages.position) AS stages,
-         (SELECT to_char(min(t.due_date), 'YYYY-MM-DD')
-          FROM tasks t
-          WHERE t.job_id = j.id AND t.done_at IS NULL) AS "nextTaskDate"
+         (SELECT json_build_object('type', e.type, 'date', to_char(e.event_date, 'YYYY-MM-DD'),
+                                   'submitMethod', e.submit_method, 'submitTo', e.submit_to,
+                                   'cvId', e.cv_id, 'cvName', (SELECT name FROM cvs WHERE cvs.id = e.cv_id))
+          FROM timeline_events e
+          WHERE e.job_id = j.id AND e.type IN ('cv_sent', 'message_sent')
+          ORDER BY e.type = 'cv_sent' DESC, e.event_date DESC, e.id DESC
+          LIMIT 1) AS sent,
+         to_char(nt.due_date, 'YYYY-MM-DD') AS "nextTaskDate", nt.title AS "nextTaskTitle"
   FROM jobs j
   LEFT JOIN companies co ON co.id = j.company_id
   LEFT JOIN companies via ON via.id = j.via_company_id
@@ -41,12 +39,13 @@ const SELECT_JOB = `
   LEFT JOIN contacts pc ON pc.id = pu.published_by_contact_id
   LEFT JOIN platforms p ON p.id = pu.platform_id
   LEFT JOIN LATERAL (
-    SELECT e.type, e.event_date
-    FROM timeline_events e
-    WHERE e.job_id = j.id AND e.type IN (${STAGE_LIST})
-    ORDER BY e.type IN ('cv_ready', 'message_sent'), LEAST(e.event_date, (e.created_at AT TIME ZONE 'Asia/Jerusalem')::date) DESC, e.id DESC
+    SELECT t.title, t.due_date
+    FROM tasks t
+    WHERE t.job_id = j.id AND t.done_at IS NULL
+    ORDER BY t.due_date, t.due_time, t.id
     LIMIT 1
-  ) s ON true`;
+  ) nt ON true
+  ${JOIN_JOB_STAGE}`;
 
 export async function findJobs(userId: number): Promise<Job[]> {
   const { rows } = await pool.query<Job>(

@@ -1,4 +1,5 @@
 import { pool, type Queryable } from "../../../shared/db/db.js";
+import { JOIN_JOB_STAGE } from "../../jobs/dal/jobStage.sql.js";
 import type { Task, TaskInput } from "../types/tasks.types.js";
 
 // Every query filters by user_id, so that a user can only reach their own tasks.
@@ -7,10 +8,24 @@ const SELECT_TASK = `
   SELECT t.id, t.title, to_char(t.due_date, 'YYYY-MM-DD') AS "dueDate", to_char(t.due_time, 'HH24:MI') AS "dueTime",
          t.message_text AS "messageText", t.job_id AS "jobId", t.contact_id AS "contactId",
          j.role AS "jobRole", j.contact_id AS "jobContactId", c.name AS "contactName",
+         COALESCE(jc.name, j.client_name) AS "jobCompanyName", via.name AS "jobViaCompanyName",
+         cc.name AS "contactCompanyName", COALESCE(s.type, ce.type) AS "lastEventType",
+         to_char(COALESCE(s.event_date, ce.event_date), 'YYYY-MM-DD') AS "lastEventDate",
          to_char(t.done_at AT TIME ZONE 'Asia/Jerusalem', 'YYYY-MM-DD') AS "doneDate"
   FROM tasks t
   LEFT JOIN jobs j ON j.id = t.job_id
-  LEFT JOIN contacts c ON c.id = COALESCE(t.contact_id, j.contact_id)`;
+  LEFT JOIN companies jc ON jc.id = j.company_id
+  LEFT JOIN companies via ON via.id = j.via_company_id
+  LEFT JOIN contacts c ON c.id = COALESCE(t.contact_id, j.contact_id)
+  LEFT JOIN companies cc ON cc.id = c.company_id
+  LEFT JOIN LATERAL (
+    SELECT e.type, e.event_date
+    FROM timeline_events e
+    WHERE e.contact_id = t.contact_id AND e.type <> 'note'
+    ORDER BY e.event_date DESC, e.id DESC
+    LIMIT 1
+  ) ce ON true
+  ${JOIN_JOB_STAGE}`;
 
 export async function findTasks(userId: number): Promise<Task[]> {
   const { rows } = await pool.query<Task>(
