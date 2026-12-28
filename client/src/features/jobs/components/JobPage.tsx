@@ -23,6 +23,7 @@ import { getJobFormValues, getSamePublicationValues } from '../utils/jobForm.ts'
 import { isClosed } from '../utils/jobStatus.ts'
 import { JobDetails } from './JobDetails.tsx'
 import { JobFormDialog } from './JobFormDialog.tsx'
+import { JobRelated } from './JobRelated.tsx'
 import { JobSummary } from './JobSummary.tsx'
 import { StageChip } from './StageChip.tsx'
 import { StageRoute } from './StageRoute.tsx'
@@ -51,12 +52,21 @@ function JobPageContent({ id }: { id: string }) {
 
   return (
     <Page
+      kind="job"
+      aside={
+        job && (
+          <>
+            <JobRelated job={job} />
+            <JobDetails job={job} />
+          </>
+        )
+      }
       backTo="/jobs"
       title={job && <bdi>{job.role}</bdi>}
       subtitle={
         job && (
           <>
-            <JobSummary job={job} withLinks />
+            <JobSummary job={job} />
             <Box sx={{ mt: 1.5 }}>
               <StageChip job={job} />
             </Box>
@@ -104,8 +114,8 @@ function JobPageContent({ id }: { id: string }) {
 
       {state.status === 'ready' && (
         <>
-          <JobDetails job={state.job} />
           <TaskSection
+            title="מה לעשות במשרה הזאת"
             owner={{ type: 'job', id: state.job.id, name: state.job.role }}
             onEventAdded={() => {
               setTimelineVersion((version) => version + 1)
@@ -114,6 +124,7 @@ function JobPageContent({ id }: { id: string }) {
           />
           <Timeline
             key={timelineVersion}
+            title="ציר הזמן של המשרה"
             owner={{ type: 'job', id: state.job.id }}
             // The button is at the top of the page, next to the stage
             withAddButton={false}

@@ -14,7 +14,7 @@ export function TopBar({ userMenu }: { userMenu: ReactNode }) {
   return (
     <DarkBand component="header">
       <Container
-        maxWidth="md"
+        maxWidth="lg"
         sx={{ display: 'flex', alignItems: 'center', height: { xs: 48, sm: 56 }, gap: 4 }}
       >
         <Box component={Link} to="/jobs" sx={{ color: 'inherit', textDecoration: 'none' }}>

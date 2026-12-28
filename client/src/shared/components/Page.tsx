@@ -6,8 +6,11 @@ import Container from '@mui/material/Container'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { Link, useLocation, useNavigate } from 'react-router'
+import { KINDS, type Kind } from '../utils/kinds.ts'
+import { KindIcon } from './KindIcon.tsx'
 
 interface PageProps {
+  kind: Kind
   // Missing while the page is loading
   title?: ReactNode
   subtitle?: ReactNode
@@ -16,11 +19,22 @@ interface PageProps {
   actions?: ReactNode
   // Sits right below the title, such as tabs
   headerFooter?: ReactNode
+  // Sits beside the content on wide screens, and above it on the others
+  aside?: ReactNode
   children: ReactNode
 }
 
 // The page's title and actions, and its content below them
-export function Page({ title, subtitle, backTo, actions, headerFooter, children }: PageProps) {
+export function Page({
+  kind,
+  title,
+  subtitle,
+  backTo,
+  actions,
+  headerFooter,
+  aside,
+  children,
+}: PageProps) {
   const navigate = useNavigate()
   const { key } = useLocation()
 
@@ -38,7 +52,7 @@ export function Page({ title, subtitle, backTo, actions, headerFooter, children 
   )
 
   return (
-    <Container maxWidth="md" sx={{ pt: { xs: 2, sm: 3 }, pb: { xs: 3, sm: 4 } }}>
+    <Container maxWidth="lg" sx={{ pt: { xs: 2, sm: 3 }, pb: { xs: 3, sm: 4 } }}>
       {backTo && (
         <Stack
           direction="row"
@@ -62,20 +76,50 @@ export function Page({ title, subtitle, backTo, actions, headerFooter, children 
         direction="row"
         sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 2, minHeight: 36 }}
       >
-        <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-          {title && <Typography variant="h1">{title}</Typography>}
-          {subtitle && (
-            <Typography component="div" sx={{ color: 'text.secondary', mt: 0.5 }}>
-              {subtitle}
-            </Typography>
-          )}
-        </Box>
+        <Stack direction="row" sx={{ gap: 2, minWidth: 0 }}>
+          <KindIcon kind={kind} large />
+          <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+            {/* The title of a list already says what is in it */}
+            {backTo && (
+              <Typography
+                variant="body2"
+                sx={{ fontWeight: 700, color: 'text.secondary', lineHeight: 1.2 }}
+              >
+                {KINDS[kind].label}
+              </Typography>
+            )}
+            {title && <Typography variant="h1">{title}</Typography>}
+            {subtitle && (
+              <Typography component="div" sx={{ color: 'text.secondary', mt: 0.5 }}>
+                {subtitle}
+              </Typography>
+            )}
+          </Box>
+        </Stack>
         {!backTo && actionButtons}
       </Stack>
       {headerFooter && <Box sx={{ mt: { xs: 1, sm: 2 } }}>{headerFooter}</Box>}
-      <Stack spacing={3} sx={{ mt: { xs: 2, sm: 3 } }}>
-        {children}
-      </Stack>
+      <Box
+        sx={{
+          mt: { xs: 2, sm: 3 },
+          display: 'grid',
+          gridTemplateColumns: {
+            xs: 'minmax(0, 1fr)',
+            md: aside ? 'minmax(0, 1fr) 320px' : 'minmax(0, 1fr)',
+          },
+          alignItems: 'start',
+          gap: 3,
+        }}
+      >
+        {aside && (
+          <Stack component="aside" spacing={3} sx={{ gridColumn: { md: 2 } }}>
+            {aside}
+          </Stack>
+        )}
+        <Stack spacing={3} sx={{ minWidth: 0, gridColumn: { md: 1 }, gridRow: { md: 1 } }}>
+          {children}
+        </Stack>
+      </Box>
     </Container>
   )
 }

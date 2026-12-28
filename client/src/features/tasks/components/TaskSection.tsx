@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import CircularProgress from '@mui/material/CircularProgress'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
@@ -13,12 +13,13 @@ import { TaskFormDialog } from './TaskFormDialog.tsx'
 import { TaskList } from './TaskList.tsx'
 
 interface TaskSectionProps {
+  title: ReactNode
   owner: TaskLink
   onEventAdded: () => void
 }
 
 // The open tasks of a job or a contact, on its page
-export function TaskSection({ owner, onEventAdded }: TaskSectionProps) {
+export function TaskSection({ title, owner, onEventAdded }: TaskSectionProps) {
   const { state, retry, add } = useFreshTasks()
   const [adding, setAdding] = useState(false)
 
@@ -28,7 +29,7 @@ export function TaskSection({ owner, onEventAdded }: TaskSectionProps) {
   return (
     <Stack component="section" spacing={2}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <Typography variant="h2">משימות</Typography>
+        <Typography variant="h2">{title}</Typography>
         {state.status === 'ready' && <AddButton label="משימה" onClick={() => setAdding(true)} />}
       </Stack>
 

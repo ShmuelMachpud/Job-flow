@@ -54,6 +54,7 @@ export function PublicationPage() {
 
   return (
     <Page
+      kind="publication"
       backTo={publication ? `/platforms/${publication.platformId}` : '/platforms'}
       title={publication && <bdi>{getPublicationTitle(publication)}</bdi>}
       subtitle={

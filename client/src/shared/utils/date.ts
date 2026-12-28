@@ -5,8 +5,7 @@ export function getToday(): string {
 }
 
 export function getTomorrow(): string {
-  const now = new Date()
-  return toDateText(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))
+  return addDays(1)
 }
 
 function toDateText(date: Date): string {
@@ -20,11 +19,23 @@ export function formatDate(date: string): string {
   return date.split('-').map(Number).reverse().join('.')
 }
 
+// The date that many days from today
+export function addDays(days: number): string {
+  const now = new Date()
+  return toDateText(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days))
+}
+
+// null for a future date
+export function formatDaysAgo(date: string): string | null {
+  const days = Math.round((Date.parse(getToday()) - Date.parse(date)) / 86_400_000)
+  if (days < 0) return null
+  if (days === 0) return 'היום'
+  if (days === 1) return 'אתמול'
+  return days === 2 ? 'לפני יומיים' : `לפני ${days} ימים`
+}
+
 // 5.1.2026 (אתמול). A future date is only the date
 export function formatPastDate(date: string): string {
-  const days = Math.round((Date.parse(getToday()) - Date.parse(date)) / 86_400_000)
-  if (days < 0) return formatDate(date)
-  const ago =
-    days === 0 ? 'היום' : days === 1 ? 'אתמול' : days === 2 ? 'לפני יומיים' : `לפני ${days} ימים`
-  return `${formatDate(date)} (${ago})`
+  const ago = formatDaysAgo(date)
+  return ago === null ? formatDate(date) : `${formatDate(date)} (${ago})`
 }

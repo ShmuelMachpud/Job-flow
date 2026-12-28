@@ -33,7 +33,9 @@ export function CompaniesPage() {
 
   return (
     <Page
+      kind="company"
       title="אנשים וחברות"
+      subtitle="מקומות עבודה וחברות שמגייסות"
       actions={all.length > 0 && addButton}
       headerFooter={<PeopleTabs value="companies" />}
     >

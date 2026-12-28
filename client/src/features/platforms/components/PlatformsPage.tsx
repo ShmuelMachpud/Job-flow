@@ -33,11 +33,10 @@ export function PlatformsPage() {
 
   return (
     <Page
+      kind="platform"
       title="פלטפורמות"
       subtitle="המקומות שבהם מחפשים משרות ומגייסים"
-      actions={
-        platforms.state.status === 'ready' && platforms.state.items.length > 0 && addButton
-      }
+      actions={platforms.state.status === 'ready' && platforms.state.items.length > 0 && addButton}
     >
       {loading && <CircularProgress aria-label="טוען" sx={{ alignSelf: 'center' }} />}
 

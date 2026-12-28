@@ -4,12 +4,10 @@ import type { Job } from '../types/jobs.types.ts'
 
 interface JobSentTextProps {
   job: Job
-  // Not for use inside another link
-  withLinks?: boolean
 }
 
 // What was sent for the job, when and how
-export function JobSentText({ job: { sent }, withLinks }: JobSentTextProps) {
+export function JobSentText({ job: { sent } }: JobSentTextProps) {
   if (sent === null) return 'עוד לא נשלחו קו"ח'
 
   return (
@@ -18,7 +16,7 @@ export function JobSentText({ job: { sent }, withLinks }: JobSentTextProps) {
       {sent.submitMethod && (
         <>
           {' · '}
-          <SubmissionText submission={sent} withLinks={withLinks} />
+          <SubmissionText submission={sent} />
         </>
       )}
     </>
