@@ -14,6 +14,8 @@ interface PageProps {
   // Missing while the page is loading
   title?: ReactNode
   subtitle?: ReactNode
+  // false leaves the room on a phone to the content
+  subtitleOnPhone?: boolean
   // The list that this page belongs to, for a user that did not come from another page here
   backTo?: string
   actions?: ReactNode
@@ -29,6 +31,7 @@ export function Page({
   kind,
   title,
   subtitle,
+  subtitleOnPhone = true,
   backTo,
   actions,
   headerFooter,
@@ -90,7 +93,14 @@ export function Page({
             )}
             {title && <Typography variant="h1">{title}</Typography>}
             {subtitle && (
-              <Typography component="div" sx={{ color: 'text.secondary', mt: 0.5 }}>
+              <Typography
+                component="div"
+                sx={{
+                  display: { xs: subtitleOnPhone ? 'block' : 'none', sm: 'block' },
+                  color: 'text.secondary',
+                  mt: 0.5,
+                }}
+              >
                 {subtitle}
               </Typography>
             )}

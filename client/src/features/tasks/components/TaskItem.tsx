@@ -1,11 +1,13 @@
+import ScheduleIcon from '@mui/icons-material/Schedule'
 import Box from '@mui/material/Box'
 import Checkbox from '@mui/material/Checkbox'
+import Chip from '@mui/material/Chip'
 import ListItem from '@mui/material/ListItem'
-import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { RowActions } from '../../../shared/components/RowActions.tsx'
+import { RowMenu } from '../../../shared/components/RowMenu.tsx'
 import { formatDate } from '../../../shared/utils/date.ts'
 import type { Task, TaskLink } from '../types/tasks.types.ts'
+import { getMoveOptions } from '../utils/taskDates.ts'
 import { TaskDateChip } from './TaskDateChip.tsx'
 import { TaskFacts } from './TaskFacts.tsx'
 import { TaskMessage } from './TaskMessage.tsx'
@@ -14,10 +16,14 @@ interface TaskItemProps {
   task: Task
   // The job or the contact whose page this is
   owner?: TaskLink
+  // The date is already in the title above the task
+  sameDay: boolean
   divider: boolean
   disabled: boolean
   // Marks the task as done, or opens it again
   onToggle: () => void
+  // Changes only the date
+  onMove: (date: string) => void
   onEdit: () => void
   onDelete: () => void
 }
@@ -25,9 +31,11 @@ interface TaskItemProps {
 export function TaskItem({
   task,
   owner,
+  sameDay,
   divider,
   disabled,
   onToggle,
+  onMove,
   onEdit,
   onDelete,
 }: TaskItemProps) {
@@ -50,19 +58,40 @@ export function TaskItem({
         >
           <bdi>{task.title}</bdi>
         </Typography>
-        <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', my: 0.75 }}>
-          {task.doneDate === null ? (
-            <TaskDateChip date={task.dueDate} time={task.dueTime} />
-          ) : (
+        {/* One line on wide screens */}
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            columnGap: 2,
+            rowGap: 0.75,
+            mt: 0.75,
+          }}
+        >
+          {task.doneDate !== null ? (
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
               בוצעה ב-{formatDate(task.doneDate)}
             </Typography>
+          ) : sameDay ? (
+            task.dueTime && <Chip size="small" icon={<ScheduleIcon />} label={task.dueTime} />
+          ) : (
+            <TaskDateChip date={task.dueDate} time={task.dueTime} />
           )}
-        </Stack>
-        <TaskFacts task={task} owner={owner} />
-        {task.messageText !== null && !done && <TaskMessage text={task.messageText} />}
+          <TaskFacts task={task} owner={owner} />
+          {task.messageText !== null && !done && <TaskMessage text={task.messageText} />}
+        </Box>
       </Box>
-      <RowActions name={task.title} onEdit={onEdit} onDelete={onDelete} />
+      <RowMenu
+        name={task.title}
+        actions={[
+          ...(done
+            ? []
+            : getMoveOptions(task).map(({ label, date }) => ({ label, run: () => onMove(date) }))),
+          { label: 'עריכה', run: onEdit },
+          { label: 'מחיקה', run: onDelete },
+        ]}
+      />
     </ListItem>
   )
 }

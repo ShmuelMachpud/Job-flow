@@ -2,6 +2,7 @@ import { useState } from 'react'
 import AddIcon from '@mui/icons-material/Add'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
@@ -23,26 +24,25 @@ export function GoalsSection({ goals }: { goals: ReturnType<typeof useGoals> }) 
   if (state.status === 'loading') return null
 
   return (
-    <Stack component="section" spacing={1.5}>
-      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <Typography variant="h2">יעדים</Typography>
+    <Paper variant="outlined" component="section" sx={{ px: 2, py: 1.5 }}>
+      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+        <Typography variant="h2" sx={{ fontSize: '1rem' }}>
+          יעדים
+        </Typography>
         {state.status === 'ready' && (
-          <Button startIcon={<AddIcon />} onClick={() => setDialog({ type: 'add' })}>
+          <Button size="small" startIcon={<AddIcon />} onClick={() => setDialog({ type: 'add' })}>
             יעד חדש
           </Button>
         )}
       </Stack>
 
       {state.status === 'error' && (
-        <LoadError
-          text={getErrorText(state.error, 'לא הצלחנו לטעון את היעדים.')}
-          onRetry={retry}
-        />
+        <LoadError text={getErrorText(state.error, 'לא הצלחנו לטעון את היעדים.')} onRetry={retry} />
       )}
 
       {state.status === 'ready' && state.items.length === 0 && (
-        <Typography sx={{ color: 'text.secondary' }}>
-          דברים שחוזרים כל יום או כל שבוע, למשל 10 קורות חיים ביום. ההתקדמות נספרת לבד.
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          כמה לעשות בכל יום או שבוע, למשל 10 קורות חיים ביום. ההתקדמות נספרת לבד.
         </Typography>
       )}
 
@@ -51,9 +51,11 @@ export function GoalsSection({ goals }: { goals: ReturnType<typeof useGoals> }) 
           component="ul"
           sx={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(min(240px, 100%), 1fr))',
-            gap: 1.5,
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
+            columnGap: 4,
+            rowGap: 1,
             m: 0,
+            mt: 0.5,
             p: 0,
             listStyle: 'none',
           }}
@@ -87,6 +89,6 @@ export function GoalsSection({ goals }: { goals: ReturnType<typeof useGoals> }) 
           למחוק את היעד "{GOAL_ACTION_LABELS[dialog.goal.action]}"? מה שנרשם בציר הזמן יישאר.
         </DeleteDialog>
       )}
-    </Stack>
+    </Paper>
   )
 }

@@ -37,6 +37,7 @@ export function PlatformsPage() {
       kind="platform"
       title="פלטפורמות"
       subtitle="המקומות שבהם מחפשים משרות ומגייסים"
+      subtitleOnPhone={false}
       actions={platforms.state.status === 'ready' && platforms.state.items.length > 0 && addButton}
     >
       {loading && <CircularProgress aria-label="טוען" sx={{ alignSelf: 'center' }} />}

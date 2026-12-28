@@ -35,9 +35,12 @@ export function TasksPage() {
     <Page
       kind="task"
       title="משימות"
-      subtitle="מה לעשות, לפי תאריך"
+      subtitle="היעדים שלך, ומה לעשות היום ובהמשך"
+      subtitleOnPhone={false}
       actions={openGroups.length > 0 && addButton}
     >
+      <GoalsSection goals={goals} />
+
       {state.status === 'loading' && (
         <CircularProgress aria-label="טוען" sx={{ alignSelf: 'center' }} />
       )}
@@ -77,8 +80,6 @@ export function TasksPage() {
           )}
         </>
       )}
-
-      <GoalsSection goals={goals} />
 
       {adding && <TaskFormDialog task={null} onSave={add} onClose={() => setAdding(false)} />}
     </Page>
