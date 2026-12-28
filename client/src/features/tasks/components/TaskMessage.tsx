@@ -23,6 +23,9 @@ export function TaskMessage({ text }: { text: string }) {
 
   return (
     <Box sx={{ mt: 1.5, p: 1.5, borderRadius: 1, bgcolor: 'background.default' }}>
+      <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.secondary', mb: 0.5 }}>
+        הודעה מוכנה לשליחה
+      </Typography>
       <Typography dir="auto" sx={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>
         {text}
       </Typography>

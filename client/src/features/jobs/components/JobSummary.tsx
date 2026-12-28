@@ -8,10 +8,11 @@ interface JobSummaryProps {
   job: Job
   // Links to the companies' pages. Not for use inside another link
   withLinks?: boolean
+  withRecruiter?: boolean
 }
 
 // Workplace, recruiting company and location. Only a missing workplace is mentioned
-export function JobSummary({ job, withLinks = false }: JobSummaryProps) {
+export function JobSummary({ job, withLinks = false, withRecruiter = true }: JobSummaryProps) {
   const toCompany = (id: number | null, name: string): ReactNode =>
     withLinks && id !== null ? (
       <Link component={RouterLink} to={`/companies/${id}`}>
@@ -23,9 +24,11 @@ export function JobSummary({ job, withLinks = false }: JobSummaryProps) {
 
   const parts = [
     toCompany(job.companyId, job.companyName ?? UNKNOWN_WORKPLACE_LABEL),
-    job.viaCompanyName && <>מגייסת: {toCompany(job.viaCompanyId, job.viaCompanyName)}</>,
+    withRecruiter && job.viaCompanyName && (
+      <>מגייסת: {toCompany(job.viaCompanyId, job.viaCompanyName)}</>
+    ),
     job.location,
-  ].filter((part) => part !== null)
+  ].filter((part) => part !== null && part !== false)
 
   return parts.map((part, index) => (
     <Fragment key={index}>

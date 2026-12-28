@@ -1,3 +1,5 @@
+import type { EventType } from "../../timeline/types/timeline.types.js";
+
 export interface TaskInput {
   title: string;
   // YYYY-MM-DD
@@ -14,10 +16,17 @@ export interface TaskInput {
 export interface Task extends TaskInput {
   id: number;
   jobRole: string | null;
+  // The job's workplace.
+  jobCompanyName: string | null;
+  jobViaCompanyName: string | null;
   // The contact of the task's job.
   jobContactId: number | null;
   // The task's own contact, or its job's.
   contactName: string | null;
+  contactCompanyName: string | null;
+  // What the task follows: its job's stage, or the last event of its own contact.
+  lastEventType: EventType | null;
+  lastEventDate: string | null;
   // The day it was done, or null while it is open.
   doneDate: string | null;
 }

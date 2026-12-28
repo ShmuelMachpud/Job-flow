@@ -68,11 +68,6 @@ export function TaskList({ groups, owner, onEventAdded }: TaskListProps) {
     else setDialog({ type: 'done', task })
   }
 
-  const getShownLink = (task: Task) => {
-    const link = getTaskLink(task)
-    return link && link.type === owner?.type && link.id === owner.id ? null : link
-  }
-
   return (
     <>
       {error && <Alert severity="error">{error}</Alert>}
@@ -91,7 +86,7 @@ export function TaskList({ groups, owner, onEventAdded }: TaskListProps) {
                 <TaskItem
                   key={task.id}
                   task={task}
-                  link={getShownLink(task)}
+                  owner={owner}
                   divider={index < tasks.length - 1}
                   disabled={savingId === task.id}
                   onToggle={() => toggle(task)}

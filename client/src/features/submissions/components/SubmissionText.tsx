@@ -2,18 +2,25 @@ import Link from '@mui/material/Link'
 import type { Submission } from '../types/submissions.types.ts'
 import { SUBMIT_METHOD_LABELS } from '../utils/submissionLabels.ts'
 
+interface SubmissionTextProps {
+  submission: Submission
+  // Not for use inside another link
+  withLinks?: boolean
+}
+
 // The method and its detail, such as "מייל · jobs@example.com"
-export function SubmissionText({ submission }: { submission: Submission }) {
+export function SubmissionText({ submission, withLinks = true }: SubmissionTextProps) {
   const { submitMethod, submitTo } = submission
   if (submitMethod === null) return null
 
   return (
     <>
       {SUBMIT_METHOD_LABELS[submitMethod]}
-      {submitTo && (
+      {/* An address of a site is too long to read, so it is only shown as a link */}
+      {submitTo && (withLinks || submitMethod !== 'website') && (
         <>
           {' · '}
-          <SubmitTo method={submitMethod} text={submitTo} />
+          {withLinks ? <SubmitTo method={submitMethod} text={submitTo} /> : <bdi>{submitTo}</bdi>}
         </>
       )}
     </>
