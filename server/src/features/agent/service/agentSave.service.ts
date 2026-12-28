@@ -23,7 +23,7 @@ import { getJobLinks } from "../utils/jobLinks.js";
 import { getLink } from "../utils/recordLinks.js";
 import { getContactReminder, getRequirementsReminder, toNote } from "../utils/reminders.js";
 import { isSameText } from "../utils/sameText.js";
-import { isJobPageUrl } from "../../../shared/utils/jobBoards.js";
+import { getBoardApplyUrl, isJobPageUrl } from "../../../shared/utils/jobBoards.js";
 import { getToday } from "../../../shared/utils/today.js";
 
 // Everything that one call adds is saved together, or not at all.
@@ -58,7 +58,7 @@ export async function savePublication(userId: number, input: AgentNewPublication
         ? null
         : publisherId;
     const platform = await resolver.getPlatform(platformName, platformType);
-    // A job board publishes its jobs by itself, and they are applied for on the company's site.
+    // A job board publishes its jobs by itself, and they are applied for on a site: the company's or the board's own.
     const fromJobBoard = input.type === "job" && platform.type === "job_board";
     const publication = parsePublicationInput({
       ...fields,
@@ -73,8 +73,14 @@ export async function savePublication(userId: number, input: AgentNewPublication
     const existingJobs = await findJobs(userId);
     for (const [index, job] of jobs.entries()) {
       const links = { ...jobCompanies[index], publicationId, contactId, url: publication.url };
-      const onWebsite = fromJobBoard && !job.submitMethod;
-      const newJob = onWebsite ? { ...job, submitMethod: "website" as const } : job;
+      const onWebsite = fromJobBoard && (!job.submitMethod || job.submitMethod === "website");
+      const newJob = onWebsite
+        ? {
+            ...job,
+            submitMethod: "website" as const,
+            submitTo: job.submitTo?.trim() ? job.submitTo : getBoardApplyUrl(publication.url),
+          }
+        : job;
       await insertNewJob(db, userId, resolver, existingJobs, newJob, links);
     }
     return { id: publicationId, added: resolver.added };
