@@ -36,6 +36,7 @@ export function CompaniesPage() {
       kind="company"
       title="אנשים וחברות"
       subtitle="מקומות עבודה וחברות שמגייסות"
+      subtitleOnPhone={false}
       actions={all.length > 0 && addButton}
       headerFooter={<PeopleTabs value="companies" />}
     >

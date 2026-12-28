@@ -39,6 +39,7 @@ export function ContactsPage() {
       kind="contact"
       title="אנשים וחברות"
       subtitle="מי מטפל במשרות שלך, ומאיזו חברה"
+      subtitleOnPhone={false}
       actions={all.length > 0 && addButton}
       headerFooter={<PeopleTabs value="contacts" />}
     >

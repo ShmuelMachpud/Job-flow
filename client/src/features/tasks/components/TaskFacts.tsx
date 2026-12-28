@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import Box from '@mui/material/Box'
 import Link from '@mui/material/Link'
-import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { Link as RouterLink } from 'react-router'
 import { KindIcon } from '../../../shared/components/KindIcon.tsx'
@@ -23,7 +22,7 @@ export function TaskFacts({ task, owner }: TaskFactsProps) {
   const showContact = contactId !== null && owner?.type !== 'contact'
 
   return (
-    <Stack spacing={0.75} sx={{ alignItems: 'flex-start' }}>
+    <>
       {showJob && (
         <TaskLinkLine
           kind="job"
@@ -48,7 +47,7 @@ export function TaskFacts({ task, owner }: TaskFactsProps) {
             עד עכשיו: {EVENT_TYPE_LABELS[task.lastEventType]}, {formatPastDate(task.lastEventDate)}
           </Typography>
         )}
-    </Stack>
+    </>
   )
 }
 

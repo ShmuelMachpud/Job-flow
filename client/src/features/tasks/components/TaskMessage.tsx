@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import CheckIcon from '@mui/icons-material/Check'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
-import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
@@ -24,8 +23,8 @@ export function TaskMessage({ text }: { text: string }) {
   }
 
   return (
-    <Box sx={{ mt: 1 }}>
-      <Stack direction="row" sx={{ flexWrap: 'wrap', columnGap: 1, marginInlineStart: -0.5 }}>
+    <>
+      <Stack direction="row" sx={{ columnGap: 1, marginInlineStart: -0.5 }}>
         <Button
           size="small"
           startIcon={copyState === 'copied' ? <CheckIcon /> : <ContentCopyIcon />}
@@ -47,7 +46,8 @@ export function TaskMessage({ text }: { text: string }) {
         <Typography
           dir="auto"
           sx={{
-            mt: 0.5,
+            // Below everything else in the task's line
+            flexBasis: '100%',
             p: 1.5,
             borderRadius: 1,
             bgcolor: 'background.default',
@@ -58,6 +58,6 @@ export function TaskMessage({ text }: { text: string }) {
           {text}
         </Typography>
       )}
-    </Box>
+    </>
   )
 }

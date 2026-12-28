@@ -52,6 +52,7 @@ export function JobsPage() {
       kind="job"
       title="משרות"
       subtitle="כל משרה שמצאת: מתי שלחת, דרך מי ומה הלאה"
+      subtitleOnPhone={false}
       actions={allJobs.length > 0 && addButton}
       headerFooter={
         allJobs.length > 0 && (

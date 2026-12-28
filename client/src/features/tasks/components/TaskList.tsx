@@ -61,6 +61,11 @@ export function TaskList({ groups, owner, onEventAdded }: TaskListProps) {
     void save(task.id, () => reopen(task.id))
   }
 
+  const move = ({ id, title, dueTime, messageText, jobId, contactId }: Task, dueDate: string) =>
+    void save(id, async () => {
+      await edit(id, { title, dueDate, dueTime, messageText, jobId, contactId })
+    })
+
   const toggle = (task: Task) => {
     if (task.doneDate !== null) undo(task)
     // Without a job or a contact there is no timeline to record it in
@@ -71,7 +76,7 @@ export function TaskList({ groups, owner, onEventAdded }: TaskListProps) {
   return (
     <>
       {error && <Alert severity="error">{error}</Alert>}
-      {groups.map(({ title, tasks }) => (
+      {groups.map(({ title, tasks, sameDay = false }) => (
         <Stack key={title} component="section" spacing={1}>
           <Typography
             variant="body2"
@@ -87,9 +92,11 @@ export function TaskList({ groups, owner, onEventAdded }: TaskListProps) {
                   key={task.id}
                   task={task}
                   owner={owner}
+                  sameDay={sameDay}
                   divider={index < tasks.length - 1}
                   disabled={savingId === task.id}
                   onToggle={() => toggle(task)}
+                  onMove={(date) => move(task, date)}
                   onEdit={() => setDialog({ type: 'edit', task })}
                   onDelete={() => setDialog({ type: 'delete', task })}
                 />
