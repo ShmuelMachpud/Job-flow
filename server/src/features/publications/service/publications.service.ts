@@ -1,13 +1,12 @@
 import { withTransaction, type Queryable } from "../../../shared/db/db.js";
 import { isForeignKeyViolation } from "../../../shared/db/dbErrors.js";
 import { HttpError } from "../../../shared/errors/httpError.js";
-import { isJobSpaceUrl, JOB_SPACE_NAME } from "../../../shared/utils/jobSpace.js";
 import { isOwnContact } from "../../contacts/service/contacts.service.js";
 import { findJobs, insertJob } from "../../jobs/dal/jobs.dal.js";
 import { checkJobLinks } from "../../jobs/helpers/checkJobLinks.js";
 import type { Job } from "../../jobs/types/jobs.types.js";
 import { toPublishedJob } from "../../jobs/utils/publishedJob.js";
-import { isOwnPlatform } from "../../platforms/service/platforms.service.js";
+import { getDefaultPublisher, isOwnPlatform } from "../../platforms/service/platforms.service.js";
 import { checkEventCv } from "../../timeline/helpers/checkEventCv.js";
 import { recordJobEvent } from "../../timeline/service/timeline.service.js";
 import {
@@ -76,7 +75,7 @@ export async function savePublicationSource(
       userId,
       {
         ...source,
-        publishedBy: source.publishedBy ?? (isJobSpaceUrl(source.url) ? JOB_SPACE_NAME : null),
+        publishedBy: source.publishedBy ?? (await getDefaultPublisher(userId, source.platformId)),
         type: "job",
         publishedByContactId: null,
         contactId: null,

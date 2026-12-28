@@ -7,6 +7,7 @@ import { findContacts, insertContact } from "../../contacts/dal/contacts.dal.js"
 import type { ContactInput } from "../../contacts/types/contacts.types.js";
 import { parseContactInput } from "../../contacts/utils/contactInput.js";
 import { findPlatforms, insertPlatform } from "../../platforms/dal/platforms.dal.js";
+import type { Platform, PlatformType } from "../../platforms/types/platforms.types.js";
 import { parsePlatformInput } from "../../platforms/utils/platformInput.js";
 import type { AgentContactRef, AgentNewContact } from "../types/agent.types.js";
 import { isSameText } from "../utils/sameText.js";
@@ -32,17 +33,19 @@ export async function createRecordResolver(userId: number, db: Queryable) {
   // Told to the agent, so that it can tell the user.
   const added: AddedRecord[] = [];
 
-  async function getPlatformId(name: string): Promise<number> {
+  // The type is only for a new platform.
+  async function getPlatform(name: string, type?: PlatformType | null): Promise<Platform> {
     const existing = platforms.find(
       (platform) =>
         isSameText(platform.name, name) || (isJobSpaceName(platform.name) && isJobSpaceName(name)),
     );
-    if (existing) return existing.id;
+    if (existing) return existing;
 
-    const platform = await insertPlatform(userId, parsePlatformInput({ name }), db);
+    const newType = type ?? (isJobSpaceName(name) ? "job_board" : "network");
+    const platform = await insertPlatform(userId, parsePlatformInput({ name, type: newType }), db);
     platforms.push(platform);
     added.push({ kind: "platform", id: platform.id, name: platform.name });
-    return platform.id;
+    return platform;
   }
 
   // The type is only for a new company.
@@ -93,5 +96,5 @@ export async function createRecordResolver(userId: number, db: Queryable) {
     return parseContactInput({ ...fields, companyId: company?.id });
   }
 
-  return { getPlatformId, getCompany, getContactId, added };
+  return { getPlatform, getCompany, getContactId, added };
 }

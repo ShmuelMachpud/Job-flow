@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import TextField from '@mui/material/TextField'
 import { FormDialog } from '../../../shared/components/FormDialog.tsx'
+import { SelectField } from '../../../shared/components/SelectField.tsx'
 import { normalizeUrl } from '../../../shared/utils/url.ts'
-import type { Platform, PlatformInput } from '../types/platforms.types.ts'
+import type { Platform, PlatformInput, PlatformType } from '../types/platforms.types.ts'
 import { getErrorText } from '../utils/platformErrors.ts'
+import { PLATFORM_TYPE_LABELS } from '../utils/platformLabels.ts'
 
 interface PlatformFormDialogProps {
   // The platform to edit, or null to add a new one
@@ -22,6 +24,7 @@ export function PlatformFormDialog({
 }: PlatformFormDialogProps) {
   const [name, setName] = useState(platform?.name ?? initialName)
   const [url, setUrl] = useState(platform?.url ?? '')
+  const [type, setType] = useState<PlatformType>(platform?.type ?? 'network')
   const [urlInvalid, setUrlInvalid] = useState(false)
 
   const handleSubmit = async () => {
@@ -31,7 +34,7 @@ export function PlatformFormDialog({
       setUrlInvalid(true)
       return false
     }
-    await onSave({ name: name.trim(), url: normalizedUrl })
+    await onSave({ name: name.trim(), url: normalizedUrl, type })
     return true
   }
 
@@ -62,6 +65,7 @@ export function PlatformFormDialog({
         helperText={urlInvalid ? 'הקישור לא תקין' : 'לא חובה'}
         slotProps={{ htmlInput: { dir: 'ltr', inputMode: 'url', maxLength: 1900 } }}
       />
+      <SelectField label="סוג" value={type} labels={PLATFORM_TYPE_LABELS} onChange={setType} />
     </FormDialog>
   )
 }

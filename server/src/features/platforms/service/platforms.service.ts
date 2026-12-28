@@ -10,7 +10,7 @@ import {
 import type { Platform, PlatformInput } from "../types/platforms.types.js";
 
 const DEFAULT_PLATFORMS: PlatformInput[] = [
-  { name: "LinkedIn", url: "https://www.linkedin.com" },
+  { name: "LinkedIn", url: "https://www.linkedin.com", type: "network" },
 ];
 
 // For a new user. They can edit or delete these like any other platform.
@@ -20,6 +20,12 @@ export async function addDefaultPlatforms(userId: number): Promise<void> {
 
 export function listPlatforms(userId: number): Promise<Platform[]> {
   return findPlatforms(userId);
+}
+
+// Everything on a job board is published by the board itself. Null for a network, where someone publishes it.
+export async function getDefaultPublisher(userId: number, id: number): Promise<string | null> {
+  const platform = await findPlatform(userId, id);
+  return platform?.type === "job_board" ? platform.name : null;
 }
 
 export async function isOwnPlatform(userId: number, id: number): Promise<boolean> {

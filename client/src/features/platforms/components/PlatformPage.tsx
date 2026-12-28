@@ -19,7 +19,6 @@ import { EmptyState } from '../../../shared/components/EmptyState.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
 import { useListParam } from '../../../shared/hooks/useListParam.ts'
-import { isJobSpace } from '../../../shared/utils/jobSpace.ts'
 import { JobBoardCard } from '../../publications/components/JobBoardCard.tsx'
 import { PublicationCard } from '../../publications/components/PublicationCard.tsx'
 import { PublicationFormDialog } from '../../publications/components/PublicationFormDialog.tsx'
@@ -81,8 +80,8 @@ export function PlatformPage() {
   )
   const shown = ofType.filter((item) => status === 'all' || item.status === status)
 
-  // Everything on Job Space is a job, so there is no type to ask for
-  const onlyJobs = platform !== undefined && isJobSpace(platform)
+  // Everything on a job board is a job, so there is no type to ask for
+  const onlyJobs = platform?.type === 'job_board'
   const addButton = (
     <AddButton
       label={onlyJobs ? 'הוספת משרה' : 'הוספת פרסום'}
