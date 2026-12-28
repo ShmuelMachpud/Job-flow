@@ -116,14 +116,14 @@ export function ContactFormDialog({
           slotProps={{ htmlInput: { dir: 'ltr', inputMode: 'tel', maxLength: 50 } }}
         />
         <TextField
-          label="אימייל"
+          label="מייל"
           value={email}
           onChange={(event) => {
             setEmail(event.target.value)
             setEmailInvalid(false)
           }}
           error={emailInvalid}
-          helperText={emailInvalid ? 'כתובת האימייל לא תקינה' : undefined}
+          helperText={emailInvalid ? 'כתובת המייל לא תקינה' : undefined}
           slotProps={{ htmlInput: { dir: 'ltr', inputMode: 'email', maxLength: 254 } }}
         />
         <TextField

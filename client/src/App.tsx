@@ -3,7 +3,7 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Container from '@mui/material/Container'
-import { Navigate, Route, Routes, useMatch } from 'react-router'
+import { Navigate, Route, Routes, ScrollRestoration, useMatch } from 'react-router'
 import { AgentsPage } from './features/agent-access/components/AgentsPage.tsx'
 import { ConnectAgentPage } from './features/agent-access/components/ConnectAgentPage.tsx'
 import { LoginPage } from './features/auth/components/LoginPage.tsx'
@@ -23,6 +23,7 @@ import { PlatformsPage } from './features/platforms/components/PlatformsPage.tsx
 import { PublicationPage } from './features/publications/components/PublicationPage.tsx'
 import { TasksPage } from './features/tasks/components/TasksPage.tsx'
 import { TasksProvider } from './features/tasks/components/TasksProvider.tsx'
+import { OpenDialogsProvider } from './shared/components/OpenDialogsProvider.tsx'
 
 export default function App() {
   const { state, retry, signIn, signOut } = useAuth()
@@ -59,28 +60,31 @@ export default function App() {
   if (isConnectingAgent) return <ConnectAgentPage userEmail={state.user.email} />
 
   return (
-    <TasksProvider>
-      <Box sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
-        <TopBar userMenu={<UserMenu user={state.user} onSignOut={signOut} />} />
-        <Box component="main" sx={{ flexGrow: 1 }}>
-          <Routes>
-            <Route path="/jobs" element={<JobsPage />} />
-            <Route path="/jobs/:id" element={<JobPage />} />
-            <Route path="/tasks" element={<TasksPage />} />
-            <Route path="/contacts" element={<ContactsPage />} />
-            <Route path="/contacts/:id" element={<ContactPage />} />
-            <Route path="/companies" element={<CompaniesPage />} />
-            <Route path="/companies/:id" element={<CompanyPage />} />
-            <Route path="/platforms" element={<PlatformsPage />} />
-            <Route path="/platforms/:id" element={<PlatformPage />} />
-            <Route path="/publications/:id" element={<PublicationPage />} />
-            <Route path="/cvs" element={<CvsPage />} />
-            <Route path="/agents" element={<AgentsPage />} />
-            <Route path="*" element={<Navigate to="/jobs" replace />} />
-          </Routes>
+    <OpenDialogsProvider>
+      <TasksProvider>
+        <Box sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
+          <TopBar userMenu={<UserMenu user={state.user} onSignOut={signOut} />} />
+          <Box component="main" sx={{ flexGrow: 1 }}>
+            <Routes>
+              <Route path="/jobs" element={<JobsPage />} />
+              <Route path="/jobs/:id" element={<JobPage />} />
+              <Route path="/tasks" element={<TasksPage />} />
+              <Route path="/contacts" element={<ContactsPage />} />
+              <Route path="/contacts/:id" element={<ContactPage />} />
+              <Route path="/companies" element={<CompaniesPage />} />
+              <Route path="/companies/:id" element={<CompanyPage />} />
+              <Route path="/platforms" element={<PlatformsPage />} />
+              <Route path="/platforms/:id" element={<PlatformPage />} />
+              <Route path="/publications/:id" element={<PublicationPage />} />
+              <Route path="/cvs" element={<CvsPage />} />
+              <Route path="/agents" element={<AgentsPage />} />
+              <Route path="*" element={<Navigate to="/jobs" replace />} />
+            </Routes>
+          </Box>
+          <BottomNav />
         </Box>
-        <BottomNav />
-      </Box>
-    </TasksProvider>
+      </TasksProvider>
+      <ScrollRestoration />
+    </OpenDialogsProvider>
   )
 }

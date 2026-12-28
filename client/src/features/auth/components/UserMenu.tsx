@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
 import LogoutIcon from '@mui/icons-material/Logout'
 import SmartToyOutlinedIcon from '@mui/icons-material/SmartToyOutlined'
 import Avatar from '@mui/material/Avatar'
@@ -67,12 +66,6 @@ export function UserMenu({ user, onSignOut }: UserMenuProps) {
           <bdi>{user.name}</bdi>
         </Typography>
         <Divider component="li" />
-        <MenuItem component={Link} to="/cvs" onClick={() => setAnchor(null)}>
-          <ListItemIcon>
-            <DescriptionOutlinedIcon fontSize="small" />
-          </ListItemIcon>
-          קורות החיים שלי
-        </MenuItem>
         <MenuItem component={Link} to="/agents" onClick={() => setAnchor(null)}>
           <ListItemIcon>
             <SmartToyOutlinedIcon fontSize="small" />

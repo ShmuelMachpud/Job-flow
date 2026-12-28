@@ -4,6 +4,8 @@ import type { Job, JobInput } from "../types/jobs.types.js";
 
 // Every query filters by user_id, so that a user can only reach their own jobs.
 
+const STAGE_LIST = JOB_STAGES.map((stage) => `'${stage}'`).join(", ");
+
 // A job with a publication shows the publication's details, and not its own.
 // The stage is the last stage event. One with a future date, such as a planned interview, counts from the
 // day it was added, so that closing the job before that date still closes it. The events' dates come from
@@ -24,6 +26,10 @@ const SELECT_JOB = `
          j.experience_level AS "experienceLevel", j.requirements,
          CASE WHEN pu.id IS NULL THEN j.post_text ELSE pu.text END AS "postText", j.notes, j.fit,
          s.type AS stage, to_char(s.event_date, 'YYYY-MM-DD') AS "stageDate",
+         ARRAY(SELECT stages.type
+               FROM unnest(ARRAY[${STAGE_LIST}]) WITH ORDINALITY AS stages (type, position)
+               WHERE EXISTS (SELECT 1 FROM timeline_events e WHERE e.job_id = j.id AND e.type = stages.type)
+               ORDER BY stages.position) AS stages,
          (SELECT to_char(min(t.due_date), 'YYYY-MM-DD')
           FROM tasks t
           WHERE t.job_id = j.id AND t.done_at IS NULL) AS "nextTaskDate"
@@ -37,7 +43,7 @@ const SELECT_JOB = `
   LEFT JOIN LATERAL (
     SELECT e.type, e.event_date
     FROM timeline_events e
-    WHERE e.job_id = j.id AND e.type IN (${JOB_STAGES.map((stage) => `'${stage}'`).join(", ")})
+    WHERE e.job_id = j.id AND e.type IN (${STAGE_LIST})
     ORDER BY e.type IN ('cv_ready', 'message_sent'), LEAST(e.event_date, (e.created_at AT TIME ZONE 'Asia/Jerusalem')::date) DESC, e.id DESC
     LIMIT 1
   ) s ON true`;

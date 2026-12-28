@@ -5,6 +5,10 @@ import { AddButton } from '../../../shared/components/AddButton.tsx'
 import { EmptyState } from '../../../shared/components/EmptyState.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
+import { SearchField } from '../../../shared/components/SearchField.tsx'
+import { useListParam } from '../../../shared/hooks/useListParam.ts'
+import { matchesSearch, MIN_ITEMS_TO_SEARCH } from '../../../shared/utils/search.ts'
+import { PeopleTabs } from '../../navigation/components/PeopleTabs.tsx'
 import { useContacts } from '../hooks/useContacts.ts'
 import { getErrorText } from '../utils/contactErrors.ts'
 import { ContactFormDialog } from './ContactFormDialog.tsx'
@@ -14,12 +18,19 @@ export function ContactsPage() {
   const { state, retry, add } = useContacts()
   const [adding, setAdding] = useState(false)
 
+  const [search, setSearch] = useListParam('search')
+  const all = state.status === 'ready' ? state.items : []
+  const shown = all.filter((item) =>
+    matchesSearch(search, [item.name, item.companyName, item.jobTitle]),
+  )
+
   const addButton = <AddButton label="איש קשר חדש" onClick={() => setAdding(true)} />
 
   return (
     <Page
-      title="אנשי קשר"
-      actions={state.status === 'ready' && state.items.length > 0 && addButton}
+      title="אנשים וחברות"
+      actions={all.length > 0 && addButton}
+      headerFooter={<PeopleTabs value="contacts" />}
     >
       {state.status === 'loading' && (
         <CircularProgress aria-label="טוען" sx={{ alignSelf: 'center' }} />
@@ -41,13 +52,17 @@ export function ContactsPage() {
         />
       )}
 
-      {state.status === 'ready' && state.items.length > 0 && (
-        <ContactList contacts={state.items} />
+      {(all.length >= MIN_ITEMS_TO_SEARCH || search !== '') && (
+        <SearchField label="חיפוש לפי שם, חברה או תפקיד" value={search} onChange={setSearch} />
       )}
 
-      {adding && (
-        <ContactFormDialog contact={null} onSave={add} onClose={() => setAdding(false)} />
+      {all.length > 0 && shown.length === 0 && (
+        <EmptyState icon={<PeopleOutlinedIcon />} title="לא נמצאו אנשי קשר" />
       )}
+
+      {shown.length > 0 && <ContactList contacts={shown} />}
+
+      {adding && <ContactFormDialog contact={null} onSave={add} onClose={() => setAdding(false)} />}
     </Page>
   )
 }

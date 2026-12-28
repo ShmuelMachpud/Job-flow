@@ -8,22 +8,38 @@ import { AddButton } from '../../../shared/components/AddButton.tsx'
 import { EmptyState } from '../../../shared/components/EmptyState.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
+import { SearchField } from '../../../shared/components/SearchField.tsx'
+import { useListParam } from '../../../shared/hooks/useListParam.ts'
+import { matchesSearch, MIN_ITEMS_TO_SEARCH } from '../../../shared/utils/search.ts'
 import { useJobs } from '../hooks/useJobs.ts'
 import { getErrorText } from '../utils/jobErrors.ts'
 import { EMPTY_JOB_FORM } from '../utils/jobForm.ts'
+import { isFitFilterValue } from '../utils/jobLabels.ts'
 import { isClosed } from '../utils/jobStatus.ts'
-import { FitFilter, type FitFilterValue } from './FitFilter.tsx'
+import { FitFilter } from './FitFilter.tsx'
 import { JobFormDialog } from './JobFormDialog.tsx'
 import { JobList } from './JobList.tsx'
 
 export function JobsPage() {
   const navigate = useNavigate()
   const { state, retry, add } = useJobs()
-  const [showClosed, setShowClosed] = useState(false)
-  const [fit, setFit] = useState<FitFilterValue>('all')
+  const [show, setShow] = useListParam('show')
+  const showClosed = show === 'closed'
+  const [fitParam, setFit] = useListParam('fit')
+  const fit = isFitFilterValue(fitParam) ? fitParam : 'all'
+  const [search, setSearch] = useListParam('search')
   const [adding, setAdding] = useState(false)
 
-  const jobs = state.status === 'ready' ? state.items : []
+  const allJobs = state.status === 'ready' ? state.items : []
+  const jobs = allJobs.filter((job) =>
+    matchesSearch(search, [
+      job.role,
+      job.companyName,
+      job.viaCompanyName,
+      job.contactName,
+      job.location,
+    ]),
+  )
   const closedCount = jobs.filter(isClosed).length
   const tabJobs = jobs.filter((job) => isClosed(job) === showClosed)
   const shownJobs = tabJobs.filter((job) => fit === 'all' || (job.fit ?? 'none') === fit)
@@ -33,13 +49,15 @@ export function JobsPage() {
   return (
     <Page
       title="משרות"
-      actions={jobs.length > 0 && addButton}
+      actions={allJobs.length > 0 && addButton}
       headerFooter={
-        jobs.length > 0 && (
+        allJobs.length > 0 && (
           <Tabs
             aria-label="אילו משרות להציג"
             value={showClosed ? 'closed' : 'active'}
-            onChange={(_event, value: 'active' | 'closed') => setShowClosed(value === 'closed')}
+            onChange={(_event, value: 'active' | 'closed') =>
+              setShow(value === 'closed' ? value : '')
+            }
           >
             <Tab value="active" label={`פעילות (${jobs.length - closedCount})`} />
             <Tab value="closed" label={`סגורות (${closedCount})`} />
@@ -52,13 +70,10 @@ export function JobsPage() {
       )}
 
       {state.status === 'error' && (
-        <LoadError
-          text={getErrorText(state.error, 'לא הצלחנו לטעון את המשרות.')}
-          onRetry={retry}
-        />
+        <LoadError text={getErrorText(state.error, 'לא הצלחנו לטעון את המשרות.')} onRetry={retry} />
       )}
 
-      {state.status === 'ready' && jobs.length === 0 && (
+      {state.status === 'ready' && allJobs.length === 0 && (
         <EmptyState
           icon={<WorkOutlinedIcon />}
           title="עוד לא הוספת משרות"
@@ -67,20 +82,30 @@ export function JobsPage() {
         />
       )}
 
-      {/* Without any assessment there is nothing to filter by */}
-      {jobs.some((job) => job.fit !== null) && (
-        <FitFilter jobs={tabJobs} value={fit} onChange={setFit} />
+      {(allJobs.length >= MIN_ITEMS_TO_SEARCH || search !== '') && (
+        <SearchField label="חיפוש לפי תפקיד, חברה או איש קשר" value={search} onChange={setSearch} />
       )}
 
-      {jobs.length > 0 && shownJobs.length === 0 && (
+      {/* Without any assessment there is nothing to filter by */}
+      {allJobs.some((job) => job.fit !== null) && (
+        <FitFilter
+          jobs={tabJobs}
+          value={fit}
+          onChange={(value) => setFit(value === 'all' ? '' : value)}
+        />
+      )}
+
+      {allJobs.length > 0 && shownJobs.length === 0 && (
         <EmptyState
           icon={<WorkOutlinedIcon />}
           title={
             tabJobs.length > 0
               ? 'אין משרות בסינון הזה'
-              : showClosed
-                ? 'אין משרות סגורות'
-                : 'אין משרות פעילות'
+              : search !== ''
+                ? 'לא נמצאו משרות'
+                : showClosed
+                  ? 'אין משרות סגורות'
+                  : 'אין משרות פעילות'
           }
         />
       )}

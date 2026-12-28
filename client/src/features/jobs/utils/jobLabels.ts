@@ -10,6 +10,19 @@ export const FIT_LABELS: Record<JobFit, string> = {
   poor: 'לא מתאים',
 }
 
+// none is for the jobs that were not assessed yet
+export type FitFilterValue = JobFit | 'none' | 'all'
+
+export const FIT_FILTER_LABELS: Record<FitFilterValue, string> = {
+  all: 'הכול',
+  ...FIT_LABELS,
+  none: 'לא הוערך',
+}
+
+export function isFitFilterValue(value: string): value is FitFilterValue {
+  return Object.hasOwn(FIT_FILTER_LABELS, value)
+}
+
 export const WORK_MODE_LABELS: Record<WorkMode, string> = {
   office: 'מהמשרד',
   hybrid: 'היברידי',

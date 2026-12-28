@@ -1,5 +1,6 @@
 import { requestDelete, requestJson } from '../../../shared/api/request.ts'
 import type {
+  NewTimelineEventInput,
   TimelineEvent,
   TimelineEventInput,
   TimelineOwner,
@@ -23,7 +24,7 @@ export async function fetchEvents(
 
 export async function createEvent(
   owner: TimelineOwner,
-  input: TimelineEventInput,
+  input: NewTimelineEventInput,
 ): Promise<TimelineEvent> {
   const body = await requestJson<{ event: TimelineEvent }>('POST', getOwnerUrl(owner), {
     body: input,

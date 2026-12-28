@@ -12,6 +12,10 @@ import { EmptyState } from '../../../shared/components/EmptyState.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { Monogram } from '../../../shared/components/Monogram.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
+import { SearchField } from '../../../shared/components/SearchField.tsx'
+import { useListParam } from '../../../shared/hooks/useListParam.ts'
+import { matchesSearch, MIN_ITEMS_TO_SEARCH } from '../../../shared/utils/search.ts'
+import { PeopleTabs } from '../../navigation/components/PeopleTabs.tsx'
 import { useCompanies } from '../hooks/useCompanies.ts'
 import { getErrorText } from '../utils/companyErrors.ts'
 import { COMPANY_TYPE_LABELS } from '../utils/companyLabels.ts'
@@ -21,22 +25,24 @@ export function CompaniesPage() {
   const { state, retry, add } = useCompanies()
   const [adding, setAdding] = useState(false)
 
+  const [search, setSearch] = useListParam('search')
+  const all = state.status === 'ready' ? state.items : []
+  const shown = all.filter((item) => matchesSearch(search, [item.name]))
+
   const addButton = <AddButton label="חברה חדשה" onClick={() => setAdding(true)} />
 
   return (
     <Page
-      title="חברות"
-      actions={state.status === 'ready' && state.items.length > 0 && addButton}
+      title="אנשים וחברות"
+      actions={all.length > 0 && addButton}
+      headerFooter={<PeopleTabs value="companies" />}
     >
       {state.status === 'loading' && (
         <CircularProgress aria-label="טוען" sx={{ alignSelf: 'center' }} />
       )}
 
       {state.status === 'error' && (
-        <LoadError
-          text={getErrorText(state.error, 'לא הצלחנו לטעון את החברות.')}
-          onRetry={retry}
-        />
+        <LoadError text={getErrorText(state.error, 'לא הצלחנו לטעון את החברות.')} onRetry={retry} />
       )}
 
       {state.status === 'ready' && state.items.length === 0 && (
@@ -48,11 +54,19 @@ export function CompaniesPage() {
         />
       )}
 
-      {state.status === 'ready' && state.items.length > 0 && (
+      {(all.length >= MIN_ITEMS_TO_SEARCH || search !== '') && (
+        <SearchField label="חיפוש לפי שם" value={search} onChange={setSearch} />
+      )}
+
+      {all.length > 0 && shown.length === 0 && (
+        <EmptyState icon={<BusinessOutlinedIcon />} title="לא נמצאו חברות" />
+      )}
+
+      {shown.length > 0 && (
         <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
           <List disablePadding>
-            {state.items.map((company, index) => (
-              <ListItem key={company.id} disablePadding divider={index < state.items.length - 1}>
+            {shown.map((company, index) => (
+              <ListItem key={company.id} disablePadding divider={index < shown.length - 1}>
                 <ListItemButton
                   component={Link}
                   to={`/companies/${company.id}`}
@@ -71,9 +85,7 @@ export function CompaniesPage() {
         </Paper>
       )}
 
-      {adding && (
-        <CompanyFormDialog company={null} onSave={add} onClose={() => setAdding(false)} />
-      )}
+      {adding && <CompanyFormDialog company={null} onSave={add} onClose={() => setAdding(false)} />}
     </Page>
   )
 }

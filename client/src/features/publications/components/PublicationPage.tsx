@@ -15,7 +15,6 @@ import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { LongText } from '../../../shared/components/LongText.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
-import { formatDate } from '../../../shared/utils/date.ts'
 import { deletePublication } from '../api/publications.api.ts'
 import { usePublication } from '../hooks/usePublication.ts'
 import type { Publication } from '../types/publications.types.ts'
@@ -25,6 +24,7 @@ import { PublicationChips } from './PublicationChips.tsx'
 import { PublicationFormDialog } from './PublicationFormDialog.tsx'
 import { PublicationJobDialog } from './PublicationJobDialog.tsx'
 import { PublicationLinks } from './PublicationLinks.tsx'
+import { PublicationSource } from './PublicationSource.tsx'
 
 export function PublicationPage() {
   const { id = '' } = useParams()
@@ -54,17 +54,13 @@ export function PublicationPage() {
 
   return (
     <Page
-      back={
-        publication
-          ? { to: `/platforms/${publication.platformId}`, label: `חזרה ל-${publication.platformName}` }
-          : { to: '/platforms', label: 'חזרה לפלטפורמות' }
-      }
+      backTo={publication ? `/platforms/${publication.platformId}` : '/platforms'}
       title={publication && <bdi>{getPublicationTitle(publication)}</bdi>}
       subtitle={
         publication && (
           <>
-            {publication.publishedDate && `פורסם ב-${formatDate(publication.publishedDate)}`}
-            {publication.publishedDate && publication.url && ' · '}
+            <PublicationSource publication={publication} />
+            {(publication.publishedBy || publication.publishedDate) && publication.url && ' · '}
             {publication.url && (
               <Link href={publication.url} target="_blank" rel="noopener noreferrer">
                 לפרסום המקורי
@@ -102,10 +98,7 @@ export function PublicationPage() {
       )}
 
       {state.status === 'error' && (
-        <LoadError
-          text={getErrorText(state.error, 'לא הצלחנו לטעון את הפרסום.')}
-          onRetry={retry}
-        />
+        <LoadError text={getErrorText(state.error, 'לא הצלחנו לטעון את הפרסום.')} onRetry={retry} />
       )}
 
       {publication && (
@@ -174,7 +167,7 @@ export function PublicationPage() {
               }}
               onClose={closeDialog}
             >
-              למחוק את הפרסום של <bdi>{getPublicationTitle(publication)}</bdi>? אנשי הקשר יישארו.
+              למחוק את הפרסום "<bdi>{getPublicationTitle(publication)}</bdi>"? אנשי הקשר יישארו.
             </DeleteDialog>
           )}
         </>

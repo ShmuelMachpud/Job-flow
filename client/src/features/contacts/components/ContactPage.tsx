@@ -26,6 +26,7 @@ export function ContactPage() {
   const { state, retry, refresh, edit } = useContact(id)
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
   const closeDialog = () => setDialog(null)
+  const [addingEvent, setAddingEvent] = useState(false)
   // Grows when the history changes, because the publications show the contact's last event
   const [historyVersion, setHistoryVersion] = useState(0)
   const tasks = useTasks()
@@ -37,13 +38,9 @@ export function ContactPage() {
 
   return (
     <Page
-      back={{ to: '/contacts', label: 'חזרה לאנשי הקשר' }}
+      backTo="/contacts"
       title={contact && <bdi>{contact.name}</bdi>}
-      subtitle={
-        contact && (
-          <ContactSummary contact={contact} withLink />
-        )
-      }
+      subtitle={contact && <ContactSummary contact={contact} withLink />}
       actions={
         contact && (
           <>
@@ -92,9 +89,9 @@ export function ContactPage() {
           <Timeline
             key={`timeline-${timelineVersion}`}
             owner={{ type: 'contact', id: state.contact.id }}
-            title="היסטוריה"
-            addLabel="הוספה"
-            emptyText="עוד אין כאן כלום. אפשר לרשום הודעה, שיחה או קורות חיים שנשלחו."
+            adding={addingEvent}
+            onAddingChange={setAddingEvent}
+            emptyText="עוד אין כאן כלום. אפשר להוסיף הודעה, שיחה או קורות חיים שנשלחו."
             onChange={() => {
               setHistoryVersion((version) => version + 1)
               // A connection event changes the LinkedIn status
@@ -103,7 +100,10 @@ export function ContactPage() {
               void jobs.refresh()
             }}
           />
-          <ContactPublications key={`publications-${historyVersion}`} contactId={state.contact.id} />
+          <ContactPublications
+            key={`publications-${historyVersion}`}
+            contactId={state.contact.id}
+          />
 
           {dialog === 'edit' && (
             <ContactFormDialog
@@ -130,8 +130,8 @@ export function ContactPage() {
               }}
               onClose={closeDialog}
             >
-              למחוק את <bdi>{state.contact.name}</bdi> ואת ההיסטוריה והמשימות שלו? המשרות
-              המקושרות יישארו, בלי איש קשר.
+              למחוק את <bdi>{state.contact.name}</bdi> ואת ציר הזמן והמשימות שלו? המשרות המקושרות
+              יישארו, בלי איש קשר.
             </DeleteDialog>
           )}
         </>

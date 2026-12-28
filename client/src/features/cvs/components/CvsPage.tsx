@@ -40,7 +40,7 @@ export function CvsPage() {
 
   return (
     <Page
-      title="קורות החיים שלי"
+      title="קורות חיים"
       subtitle="לגרסה מעודכנת מעלים קובץ חדש"
       actions={state.status === 'ready' && state.items.length > 0 && addButton}
     >
@@ -59,7 +59,7 @@ export function CvsPage() {
         <EmptyState
           icon={<DescriptionOutlinedIcon />}
           title="עוד לא העלית קורות חיים"
-          text='מעלים כל גרסה פעם אחת, ובכל רישום של "נשלחו קו"ח" בוחרים מה נשלח.'
+          text='מעלים כל גרסה פעם אחת, ובכל עדכון של "נשלחו קו"ח" בוחרים מה נשלח.'
           action={addButton}
         />
       )}
@@ -111,8 +111,8 @@ export function CvsPage() {
           onDelete={() => remove(dialog.cv.id)}
           onClose={closeDialog}
         >
-          למחוק את <bdi>{dialog.cv.name}</bdi> מהרשימה? אם הקובץ כבר נשלח, עדיין אפשר יהיה לפתוח אותו
-          מציר הזמן.
+          למחוק את <bdi>{dialog.cv.name}</bdi> מהרשימה? אם הקובץ כבר נשלח, עדיין אפשר יהיה לפתוח
+          אותו מציר הזמן.
         </DeleteDialog>
       )}
     </Page>

@@ -93,7 +93,7 @@ Each user sees and changes only their own. All of these need a signed-in user.
 | Endpoint | What it does |
 | --- | --- |
 | `GET`, `POST /api/jobs` and `GET`, `PUT`, `DELETE /api/jobs/:id` | Jobs. Only `role` is required. Optional: `companyId`, `companyName`, `viaCompanyId`, `contactId`, `publicationId`, `platformId`, `url`, `submitMethod`, `submitTo`, `publishedBy`, `publishedDate`, `location`, `workMode`, `employmentScope`, `experienceLevel`, `requirements`, `postText`, `notes`, `fit` (`good`, `borderline` or `poor`). `PUT` replaces all of them. `POST` also takes a `firstEvent` for the job's timeline. Deleting a job deletes its timeline and tasks |
-| `GET`, `POST /api/timeline/jobs/:jobId` | A job's timeline, newest first: `type`, `date` and an optional `note`. It also shows the LinkedIn connection events of the job's contact, and one that is added here is saved on the contact |
+| `GET`, `POST /api/timeline/jobs/:jobId` | A job's timeline, newest first: `type`, `date` and an optional `note`. It also shows the LinkedIn connection events of the job's contact, and one that is added here is saved on the contact. `POST` with `finishTasks: true`, for an event that closes the job, also marks the job's open tasks as done |
 
 A job's company is its workplace. When the workplace is not one of the user's companies, `companyId` is `null` and
 `companyName` is its name or a short description. With a `companyId`, `companyName` is ignored in the request.
@@ -106,7 +106,7 @@ Every job with a platform has a publication, and takes `platformId`, `url`, `pub
 from it. With a `publicationId`, those five are ignored in the request. With only a `platformId`, the job joins the
 publication that has the same link or text, or gets a new one.
 
-A job's `stage` is read-only: it is the type of the last stage event in its timeline, or `null` before the first one.
+A job's `stage` is read-only: it is the type of the last stage event in its timeline, or `null` before the first one. `stages`, read-only too, lists every stage that is in the timeline.
 To change it, add an event. A `cv_ready` or `message_sent` event sets the stage only when the job has no other stage event. An event with a future date, such as a planned interview, counts from the day it was added.
 
 The allowed values are in each feature's `types` folder. A new value also needs a migration, because the database

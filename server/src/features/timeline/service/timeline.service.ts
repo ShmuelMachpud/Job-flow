@@ -1,5 +1,6 @@
 import { withTransaction, type Queryable } from "../../../shared/db/db.js";
 import { HttpError } from "../../../shared/errors/httpError.js";
+import { markJobTasksDone } from "../../tasks/dal/tasks.dal.js";
 import {
   deleteEvent,
   findContactEvents,
@@ -13,6 +14,7 @@ import {
 import { checkEventCv } from "../helpers/checkEventCv.js";
 import { applyConnectionEvent, revertConnectionEvent } from "../helpers/connectionStatus.js";
 import {
+  CLOSED_JOB_STAGES,
   CONTACT_EVENT_TYPES,
   JOB_EVENT_TYPES,
   type TimelineEvent,
@@ -51,13 +53,22 @@ export function listJobEvents(userId: number, jobId: number): Promise<TimelineEv
   return findJobEvents(userId, jobId);
 }
 
+// finishTasks also marks the job's open tasks as done, for an event that closes the job.
 export async function addJobEvent(
   userId: number,
   jobId: number,
   input: TimelineEventInput,
+  finishTasks = false,
 ): Promise<TimelineEvent> {
+  if (finishTasks && !CLOSED_JOB_STAGES.some((stage) => stage === input.type)) {
+    throw new HttpError(400, "finishTasks needs an event that closes the job");
+  }
   await checkEventCv(userId, input);
-  return withTransaction((db) => recordJobEvent(userId, jobId, input, db));
+  return withTransaction(async (db) => {
+    const event = await recordJobEvent(userId, jobId, input, db);
+    if (finishTasks) await markJobTasksDone(db, userId, jobId);
+    return event;
+  });
 }
 
 // Part of a larger change. The caller checks the event's CV first.

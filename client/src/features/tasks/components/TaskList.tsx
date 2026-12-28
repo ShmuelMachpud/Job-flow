@@ -28,7 +28,9 @@ interface TaskListProps {
 // Stays on the page also without tasks, because it says what happened to the last one
 export function TaskList({ groups, owner, onEventAdded }: TaskListProps) {
   const { edit, remove, complete, reopen } = useTasks()
-  const [dialog, setDialog] = useState<{ type: 'edit' | 'delete' | 'done'; task: Task } | null>(null)
+  const [dialog, setDialog] = useState<{ type: 'edit' | 'delete' | 'done'; task: Task } | null>(
+    null,
+  )
   const closeDialog = () => setDialog(null)
   const [savingId, setSavingId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -76,7 +78,11 @@ export function TaskList({ groups, owner, onEventAdded }: TaskListProps) {
       {error && <Alert severity="error">{error}</Alert>}
       {groups.map(({ title, tasks }) => (
         <Stack key={title} component="section" spacing={1}>
-          <Typography variant="body2" component="h3" sx={{ fontWeight: 700, color: 'text.secondary' }}>
+          <Typography
+            variant="body2"
+            component="h3"
+            sx={{ fontWeight: 700, color: 'text.secondary' }}
+          >
             {title} ({tasks.length})
           </Typography>
           <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
@@ -118,7 +124,7 @@ export function TaskList({ groups, owner, onEventAdded }: TaskListProps) {
       )}
       {dialog?.type === 'done' && (
         <EventFormDialog
-          title="המשימה בוצעה. לרשום בציר הזמן?"
+          title="המשימה בוצעה. להוסיף עדכון לציר הזמן?"
           ownerType={dialog.task.jobId === null ? 'contact' : 'job'}
           event={null}
           initial={{
@@ -127,7 +133,7 @@ export function TaskList({ groups, owner, onEventAdded }: TaskListProps) {
           }}
           recipient={dialog.task.contactName}
           withConnection={dialog.task.jobContactId !== null}
-          extraAction={{ label: 'סיום בלי רישום', run: () => finish(dialog.task, null) }}
+          extraAction={{ label: 'סיום בלי עדכון', run: () => finish(dialog.task, null) }}
           onSave={(event) => finish(dialog.task, event)}
           onClose={closeDialog}
         />
@@ -139,7 +145,7 @@ export function TaskList({ groups, owner, onEventAdded }: TaskListProps) {
         onClose={(_event, reason) => {
           if (reason !== 'clickaway') setLastDone(null)
         }}
-        message={lastDone?.recorded ? 'המשימה בוצעה ונרשמה בציר הזמן' : 'המשימה בוצעה'}
+        message={lastDone?.recorded ? 'המשימה בוצעה ונוספה לציר הזמן' : 'המשימה בוצעה'}
         action={
           lastDone &&
           !lastDone.recorded && (

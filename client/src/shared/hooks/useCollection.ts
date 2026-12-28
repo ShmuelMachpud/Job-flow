@@ -10,9 +10,16 @@ export interface CollectionApi<T, Input, Changes = Input> {
 }
 
 export type CollectionState<T> =
-  | { status: 'loading' }
-  | { status: 'error'; error: unknown }
-  | { status: 'ready'; items: T[] }
+  { status: 'loading' } | { status: 'error'; error: unknown } | { status: 'ready'; items: T[] }
+
+// The last list of each api, to show at once when the user comes back to a page. The page then has its full
+// height, so that the browser can return to the same place in it.
+let lastItems = new WeakMap<object, unknown[]>()
+
+// For signing out, so that another user does not see the lists
+export function forgetCollections() {
+  lastItems = new WeakMap()
+}
 
 async function load<T, Input, Changes>(
   api: CollectionApi<T, Input, Changes>,
@@ -30,7 +37,10 @@ async function load<T, Input, Changes>(
 export function useCollection<T extends { id: number }, Input, Changes = Input>(
   api: CollectionApi<T, Input, Changes>,
 ) {
-  const [state, setState] = useState<CollectionState<T>>({ status: 'loading' })
+  const [state, setState] = useState<CollectionState<T>>(() => {
+    const items = lastItems.get(api) as T[] | undefined
+    return items ? { status: 'ready', items } : { status: 'loading' }
+  })
 
   useEffect(() => {
     const controller = new AbortController()
@@ -39,6 +49,10 @@ export function useCollection<T extends { id: number }, Input, Changes = Input>(
     })
     return () => controller.abort()
   }, [api])
+
+  useEffect(() => {
+    if (state.status === 'ready') lastItems.set(api, state.items)
+  }, [api, state])
 
   const change = (update: (items: T[]) => T[]) => {
     setState((current) =>

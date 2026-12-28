@@ -1,4 +1,5 @@
 import type { RequestHandler } from "express";
+import { readBoolean, toInputFields } from "../../../shared/utils/inputFields.js";
 import { parseId } from "../../../shared/utils/parseId.js";
 import { getAuthenticatedUser } from "../../auth/middleware/requireAuth.js";
 import {
@@ -34,7 +35,8 @@ export const getJobEvents: RequestHandler = async (req, res) => {
 export const createJobEvent: RequestHandler = async (req, res) => {
   const jobId = parseId(req.params.jobId);
   const input = parseTimelineEventInput(req.body, JOB_RECORD_TYPES);
-  const event = await addJobEvent(getAuthenticatedUser(res).id, jobId, input);
+  const finishTasks = readBoolean(toInputFields(req.body), "finishTasks");
+  const event = await addJobEvent(getAuthenticatedUser(res).id, jobId, input, finishTasks);
   res.status(201).json({ event });
 };
 

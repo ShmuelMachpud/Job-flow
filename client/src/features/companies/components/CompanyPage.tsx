@@ -25,7 +25,7 @@ export function CompanyPage() {
 
   return (
     <Page
-      back={{ to: '/companies', label: 'חזרה לחברות' }}
+      backTo="/companies"
       title={company && <bdi>{company.name}</bdi>}
       subtitle={company && COMPANY_TYPE_LABELS[company.type]}
       actions={
@@ -54,10 +54,7 @@ export function CompanyPage() {
       )}
 
       {state.status === 'error' && (
-        <LoadError
-          text={getErrorText(state.error, 'לא הצלחנו לטעון את החברה.')}
-          onRetry={retry}
-        />
+        <LoadError text={getErrorText(state.error, 'לא הצלחנו לטעון את החברה.')} onRetry={retry} />
       )}
 
       {state.status === 'ready' && (
