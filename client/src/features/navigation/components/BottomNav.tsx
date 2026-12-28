@@ -2,13 +2,12 @@ import Badge from '@mui/material/Badge'
 import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
 import Paper from '@mui/material/Paper'
-import { NavLink } from 'react-router'
-import { useDueTaskCount } from '../../tasks/hooks/useTasks.ts'
-import { NAV_ITEMS } from '../utils/navItems.ts'
+import { Link } from 'react-router'
+import { useNavItems } from '../hooks/useNavItems.ts'
 
 // The page links on phones and small tablets. Wide screens have them in TopBar.
 export function BottomNav() {
-  const dueTaskCount = useDueTaskCount()
+  const items = useNavItems()
 
   return (
     <Paper
@@ -25,11 +24,12 @@ export function BottomNav() {
         pb: 'env(safe-area-inset-bottom, 0px)',
       }}
     >
-      {NAV_ITEMS.map(({ to, label, Icon }) => (
+      {items.map(({ to, label, Icon, isCurrent, count }) => (
         <ButtonBase
           key={to}
-          component={NavLink}
+          component={Link}
           to={to}
+          aria-current={isCurrent ? 'page' : undefined}
           sx={{
             flex: 1,
             minWidth: 0,
@@ -41,8 +41,7 @@ export function BottomNav() {
             '&[aria-current]': { color: 'primary.main', fontWeight: 700 },
           }}
         >
-          {/* Today's tasks are counted on their own link */}
-          <Badge badgeContent={to === '/tasks' ? dueTaskCount : 0} color="warning">
+          <Badge badgeContent={count} color="warning">
             <Icon />
           </Badge>
           <Box component="span">{label}</Box>

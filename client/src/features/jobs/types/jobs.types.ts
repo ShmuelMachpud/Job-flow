@@ -50,6 +50,8 @@ export interface Job extends JobInput {
   // The last stage in the job's timeline, or null when the user has not applied yet
   stage: JobStage | null
   stageDate: string | null
+  // Every stage that is in the job's timeline. Some are often skipped
+  stages: JobStage[]
   // The nearest date of the job's open tasks
   nextTaskDate: string | null
 }

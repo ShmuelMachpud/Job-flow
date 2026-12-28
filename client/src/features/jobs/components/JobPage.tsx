@@ -5,7 +5,9 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
+import Stack from '@mui/material/Stack'
 import { useNavigate, useParams } from 'react-router'
+import { AddButton } from '../../../shared/components/AddButton.tsx'
 import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { LongText } from '../../../shared/components/LongText.tsx'
@@ -13,6 +15,7 @@ import { Page } from '../../../shared/components/Page.tsx'
 import { TaskSection } from '../../tasks/components/TaskSection.tsx'
 import { useTasks } from '../../tasks/hooks/useTasks.ts'
 import { Timeline } from '../../timeline/components/Timeline.tsx'
+import { getNextEvents } from '../../timeline/utils/nextEvents.ts'
 import { createJob, deleteJob } from '../api/jobs.api.ts'
 import { useJob } from '../hooks/useJob.ts'
 import { getErrorText } from '../utils/jobErrors.ts'
@@ -36,14 +39,19 @@ function JobPageContent({ id }: { id: string }) {
   const [dialog, setDialog] = useState<'edit' | 'same-publication' | 'delete' | null>(null)
   const closeDialog = () => setDialog(null)
   const tasks = useTasks()
+  const [addingEvent, setAddingEvent] = useState(false)
   // Grows when a task is recorded in the timeline, which then loads again
   const [timelineVersion, setTimelineVersion] = useState(0)
 
   const job = state.status === 'ready' ? state.job : null
+  const openTaskCount =
+    tasks.state.status === 'ready' && job
+      ? tasks.state.items.filter((task) => task.jobId === job.id && task.doneDate === null).length
+      : 0
 
   return (
     <Page
-      back={{ to: '/jobs', label: 'חזרה למשרות' }}
+      backTo="/jobs"
       title={job && <bdi>{job.role}</bdi>}
       subtitle={
         job && (
@@ -76,11 +84,13 @@ function JobPageContent({ id }: { id: string }) {
         )
       }
       headerFooter={
-        job &&
-        !isClosed(job) && (
-          <Box sx={{ pt: 1 }}>
-            <StageRoute job={job} labeled />
-          </Box>
+        job && (
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            {!isClosed(job) && <StageRoute job={job} labeled />}
+            <Box>
+              <AddButton label="עדכון חדש" onClick={() => setAddingEvent(true)} />
+            </Box>
+          </Stack>
         )
       }
     >
@@ -89,10 +99,7 @@ function JobPageContent({ id }: { id: string }) {
       )}
 
       {state.status === 'error' && (
-        <LoadError
-          text={getErrorText(state.error, 'לא הצלחנו לטעון את המשרה.')}
-          onRetry={retry}
-        />
+        <LoadError text={getErrorText(state.error, 'לא הצלחנו לטעון את המשרה.')} onRetry={retry} />
       )}
 
       {state.status === 'ready' && (
@@ -108,26 +115,36 @@ function JobPageContent({ id }: { id: string }) {
           <Timeline
             key={timelineVersion}
             owner={{ type: 'job', id: state.job.id }}
-            title="ציר זמן"
-            addLabel="עדכון"
-            emptyText="עוד אין כאן כלום. רושמים כאן כל מה שקרה, והשלב מתעדכן בהתאם."
+            // The button is at the top of the page, next to the stage
+            withAddButton={false}
+            adding={addingEvent}
+            onAddingChange={setAddingEvent}
+            likelyTypes={getNextEvents(state.job.stage)}
+            openTaskCount={openTaskCount}
+            emptyText='עוד אין כאן כלום. ב"עדכון חדש" מוסיפים כל מה שקרה, והשלב מתעדכן לבד.'
             submission={state.job}
             // The publisher, when the job has no contact
             recipient={state.job.contactName ?? state.job.publishedBy}
             withConnection={state.job.contactId !== null}
-            onChange={() => void refresh()}
+            onChange={() => {
+              void refresh()
+              // One that closes the job can finish its tasks
+              void tasks.refresh()
+            }}
           />
 
           <LongText title="הערות" text={state.job.notes} />
           <LongText title="דרישות" text={state.job.requirements} />
           <LongText title="הטקסט המקורי" text={state.job.postText} />
-          <Button
-            startIcon={<AddIcon />}
-            onClick={() => setDialog('same-publication')}
-            sx={{ alignSelf: 'flex-start' }}
-          >
-            משרה נוספת מאותו פרסום
-          </Button>
+          {state.job.publicationId !== null && (
+            <Button
+              startIcon={<AddIcon />}
+              onClick={() => setDialog('same-publication')}
+              sx={{ alignSelf: 'flex-start' }}
+            >
+              משרה נוספת מאותו פרסום
+            </Button>
+          )}
 
           {dialog === 'edit' && (
             <JobFormDialog

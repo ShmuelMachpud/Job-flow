@@ -4,12 +4,7 @@ import type { Submission } from '../../submissions/types/submissions.types.ts'
 export type ConnectionEventType = 'connection_requested' | 'connection_accepted'
 
 export type ContactEventType =
-  | 'message_sent'
-  | 'cv_sent'
-  | 'replied'
-  | 'call'
-  | 'note'
-  | ConnectionEventType
+  'message_sent' | 'cv_sent' | 'replied' | 'call' | 'note' | ConnectionEventType
 
 // The events that set a job's stage
 export type JobStage =
@@ -24,6 +19,9 @@ export type JobStage =
   | 'no_response'
   | 'not_relevant'
 
+// The stages that close a job
+export const CLOSED_STAGES: JobStage[] = ['rejected', 'no_response', 'not_relevant']
+
 export type EventType = JobStage | ContactEventType | 'follow_up_sent'
 
 // The submission is how a CV or a message was sent. The other types do not have one
@@ -34,6 +32,11 @@ export interface TimelineEventInput extends Submission {
   note: string | null
   // The CV that was sent, or that is ready to be. Only 'cv_sent' and 'cv_ready' events can have one
   cvId: number | null
+}
+
+export interface NewTimelineEventInput extends TimelineEventInput {
+  // Marks the job's open tasks as done. Only for an event that closes the job
+  finishTasks?: boolean
 }
 
 // Belongs to a contact or to a job, never to both. A job's timeline also has its contact's connection events

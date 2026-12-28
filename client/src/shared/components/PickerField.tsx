@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Autocomplete, { createFilterOptions } from '@mui/material/Autocomplete'
+import Link from '@mui/material/Link'
 import TextField from '@mui/material/TextField'
 import type { CollectionState } from '../hooks/useCollection.ts'
 
@@ -56,6 +57,12 @@ export function PickerField<T extends PickedItem>({
   nameOption,
 }: PickerFieldProps<T>) {
   const [inputValue, setInputValue] = useState(value?.name ?? '')
+  const [shownValue, setShownValue] = useState(value)
+  // Autocomplete leaves the old name in the field when its value is removed from outside
+  if (value !== shownValue) {
+    setShownValue(value)
+    if (value === null && inputValue === shownValue?.name) setInputValue('')
+  }
   const ready = items.status === 'ready'
   const loaded = ready ? items.items : []
 
@@ -64,6 +71,26 @@ export function PickerField<T extends PickedItem>({
     () => (value?.id === null ? { ...value, action: 'name' } : value),
     [value],
   )
+
+  // A typed name that was not picked or added yet. FormDialog does not save the form with one.
+  const typed = inputValue.trim()
+  const unfinished = typed !== '' && typed !== value?.name.trim()
+  const [showUnfinished, setShowUnfinished] = useState(false)
+  const showProblem = unfinished && showUnfinished
+  const inputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    inputRef.current?.setCustomValidity(unfinished ? 'unfinished' : '')
+  }, [unfinished])
+
+  const findByName = (name: string) =>
+    loaded.filter((item) => item.name.toLowerCase() === name.toLowerCase())
+
+  const handleBlur = () => {
+    const [match, ...others] = unfinished ? findByName(typed) : []
+    if (match && others.length === 0) onChange(match)
+    setShowUnfinished(true)
+  }
+
   const optionLabels = { add: addLabel, name: nameOption?.label }
 
   const renderDetail = (id: number) => {
@@ -81,7 +108,10 @@ export function PickerField<T extends PickedItem>({
     <Autocomplete<PickerOption>
       value={selected}
       inputValue={inputValue}
-      onInputChange={(_event, next) => setInputValue(next)}
+      onInputChange={(_event, next) => {
+        setInputValue(next)
+        setShowUnfinished(false)
+      }}
       onChange={(_event, option) => {
         if (option?.id !== null) onChange(option)
         else if (option.action === 'add') onAdd(option.name)
@@ -91,6 +121,9 @@ export function PickerField<T extends PickedItem>({
       options={selected?.id === null ? [...loaded, selected] : loaded}
       loading={items.status === 'loading'}
       autoHighlight
+      // The typed name stays, for the user to finish
+      clearOnBlur={false}
+      onBlur={handleBlur}
       getOptionLabel={(option) => option.name}
       getOptionKey={(option) => option.id ?? option.action}
       isOptionEqualToValue={(option, current) =>
@@ -125,12 +158,61 @@ export function PickerField<T extends PickedItem>({
         <TextField
           {...params}
           label={label}
-          error={items.status === 'error'}
-          helperText={items.status === 'error' ? loadErrorText : helperText}
+          inputRef={inputRef}
+          onInvalid={() => setShowUnfinished(true)}
+          error={items.status === 'error' || showProblem}
+          helperText={
+            showProblem ? (
+              <UnfinishedName
+                actions={[
+                  { label: addLabel, run: () => onAdd(typed) },
+                  ...(nameOption
+                    ? [
+                        {
+                          label: nameOption.label,
+                          run: () => nameOption.onPick({ id: null, name: typed }),
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+            ) : items.status === 'error' ? (
+              loadErrorText
+            ) : (
+              helperText
+            )
+          }
           placeholder="בחירה מהרשימה או שם חדש"
         />
       )}
       noOptionsText="הרשימה ריקה. אפשר להקליד שם חדש."
     />
+  )
+}
+
+interface UnfinishedNameProps {
+  actions: { label: string; run: () => void }[]
+}
+
+// What to do with a name that is not in the list
+function UnfinishedName({ actions }: UnfinishedNameProps) {
+  return (
+    <>
+      השם עוד לא נבחר:{' '}
+      {actions.map(({ label, run }, index) => (
+        <span key={label}>
+          {index > 0 && ' או '}
+          <Link
+            component="button"
+            type="button"
+            variant="caption"
+            onClick={run}
+            sx={{ fontWeight: 700 }}
+          >
+            {label}
+          </Link>
+        </span>
+      ))}
+    </>
   )
 }

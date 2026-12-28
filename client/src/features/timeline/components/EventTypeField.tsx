@@ -8,6 +8,8 @@ interface EventTypeFieldProps {
   ownerType: TimelineOwner['type']
   // Whether a job's event can be a LinkedIn connection
   withConnection: boolean
+  // Whether to show the list at once
+  autoOpen?: boolean
   value: EventType | ''
   onChange: (type: EventType) => void
 }
@@ -15,6 +17,7 @@ interface EventTypeFieldProps {
 export function EventTypeField({
   ownerType,
   withConnection,
+  autoOpen = false,
   value,
   onChange,
 }: EventTypeFieldProps) {
@@ -23,6 +26,7 @@ export function EventTypeField({
       select
       required
       label="מה קרה"
+      slotProps={{ select: { defaultOpen: autoOpen } }}
       value={value}
       onChange={(event) => onChange(event.target.value as EventType)}
     >

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { forgetCollections } from '../../../shared/hooks/useCollection.ts'
 import * as authApi from '../api/auth.api.ts'
 import type { AuthState } from '../types/auth.types.ts'
 
@@ -34,6 +35,7 @@ export function useAuth() {
 
   const signOut = async () => {
     await authApi.signOut()
+    forgetCollections()
     setState({ status: 'signed-out' })
   }
 

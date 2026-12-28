@@ -58,6 +58,18 @@ export async function markTaskDone(db: Queryable, userId: number, id: number): P
   return rowCount === 1;
 }
 
+export async function markJobTasksDone(
+  db: Queryable,
+  userId: number,
+  jobId: number,
+): Promise<void> {
+  await db.query(
+    `UPDATE tasks SET done_at = now(), updated_at = now()
+     WHERE user_id = $1 AND job_id = $2 AND done_at IS NULL`,
+    [userId, jobId],
+  );
+}
+
 export async function markTaskOpen(userId: number, id: number): Promise<void> {
   await pool.query(
     "UPDATE tasks SET done_at = NULL, updated_at = now() WHERE user_id = $1 AND id = $2",

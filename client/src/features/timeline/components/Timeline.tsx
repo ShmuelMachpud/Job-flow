@@ -16,21 +16,27 @@ import { SubmissionText } from '../../submissions/components/SubmissionText.tsx'
 import type { PickedCv } from '../../cvs/types/cvs.types.ts'
 import type { Submission } from '../../submissions/types/submissions.types.ts'
 import { useTimeline } from '../hooks/useTimeline.ts'
-import type { TimelineEvent, TimelineOwner } from '../types/timeline.types.ts'
+import type { EventType, TimelineEvent, TimelineOwner } from '../types/timeline.types.ts'
 import { EVENT_TYPE_LABELS } from '../utils/eventLabels.ts'
 import { getErrorText } from '../utils/timelineErrors.ts'
 import { EventFormDialog } from './EventFormDialog.tsx'
 import { EventMarker } from './EventMarker.tsx'
 
-type OpenDialog =
-  | { type: 'add' }
-  | { type: 'edit'; event: TimelineEvent }
-  | { type: 'delete'; event: TimelineEvent }
+interface OpenDialog {
+  type: 'edit' | 'delete'
+  event: TimelineEvent
+}
 
 interface TimelineProps {
   owner: TimelineOwner
-  title: string
-  addLabel: string
+  // Whether the form of a new event is open. The page opens it when the timeline has no button of its own.
+  adding: boolean
+  onAddingChange: (adding: boolean) => void
+  withAddButton?: boolean
+  // The types to offer first for a new event
+  likelyTypes?: EventType[]
+  // The job's open tasks, which an event that closes the job can finish too
+  openTaskCount?: number
   emptyText: string
   // How to apply for the job, which a new 'cv_sent' event starts with
   submission?: Submission
@@ -51,8 +57,11 @@ function getReadyCv(events: TimelineEvent[]): PickedCv | null {
 
 export function Timeline({
   owner,
-  title,
-  addLabel,
+  adding,
+  onAddingChange,
+  withAddButton = true,
+  likelyTypes,
+  openTaskCount,
   emptyText,
   submission,
   recipient,
@@ -66,12 +75,8 @@ export function Timeline({
   return (
     <Stack component="section" spacing={2}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <Typography variant="h2">
-          {title}
-        </Typography>
-        {state.status === 'ready' && (
-          <AddButton label={addLabel} onClick={() => setDialog({ type: 'add' })} />
-        )}
+        <Typography variant="h2">ציר זמן</Typography>
+        {withAddButton && <AddButton label="עדכון חדש" onClick={() => onAddingChange(true)} />}
       </Stack>
 
       {state.status === 'loading' && (
@@ -80,15 +85,13 @@ export function Timeline({
 
       {state.status === 'error' && (
         <LoadError
-          text={getErrorText(state.error, 'לא הצלחנו לטעון את ההיסטוריה.')}
+          text={getErrorText(state.error, 'לא הצלחנו לטעון את ציר הזמן.')}
           onRetry={retry}
         />
       )}
 
       {state.status === 'ready' && state.items.length === 0 && (
-        <Typography sx={{ color: 'text.secondary' }}>
-          {emptyText}
-        </Typography>
+        <Typography sx={{ color: 'text.secondary' }}>{emptyText}</Typography>
       )}
 
       {state.status === 'ready' && state.items.length > 0 && (
@@ -153,7 +156,7 @@ export function Timeline({
         </Paper>
       )}
 
-      {dialog?.type === 'add' && (
+      {adding && (
         <EventFormDialog
           ownerType={owner.type}
           event={null}
@@ -161,11 +164,13 @@ export function Timeline({
           recipient={recipient}
           readyCv={state.status === 'ready' ? getReadyCv(state.items) : null}
           withConnection={withConnection}
+          likelyTypes={likelyTypes}
+          openTaskCount={openTaskCount}
           onSave={async (input) => {
             await add(input)
             onChange?.()
           }}
-          onClose={closeDialog}
+          onClose={() => onAddingChange(false)}
         />
       )}
       {dialog?.type === 'edit' && (
@@ -183,7 +188,7 @@ export function Timeline({
       )}
       {dialog?.type === 'delete' && (
         <DeleteDialog
-          title="מחיקת רישום"
+          title="מחיקת עדכון"
           getErrorText={getErrorText}
           onDelete={async () => {
             await remove(dialog.event.id)
@@ -191,7 +196,7 @@ export function Timeline({
           }}
           onClose={closeDialog}
         >
-          למחוק את הרישום "{EVENT_TYPE_LABELS[dialog.event.type]}" מתאריך{' '}
+          למחוק את העדכון "{EVENT_TYPE_LABELS[dialog.event.type]}" מתאריך{' '}
           {formatDate(dialog.event.date)}?
         </DeleteDialog>
       )}

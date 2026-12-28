@@ -59,7 +59,7 @@ export function getEventTypeGroups(
   return [
     { title: 'מעדכן את השלב', types: Object.keys(JOB_STAGE_LABELS) as JobStage[] },
     {
-      title: 'רישום בלבד',
+      title: 'בלי לשנות את השלב',
       types: [
         'replied',
         'call',

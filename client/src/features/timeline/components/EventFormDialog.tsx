@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import Checkbox from '@mui/material/Checkbox'
+import FormControlLabel from '@mui/material/FormControlLabel'
 import TextField from '@mui/material/TextField'
 import { FormDialog } from '../../../shared/components/FormDialog.tsx'
 import { getToday } from '../../../shared/utils/date.ts'
@@ -15,11 +17,13 @@ import {
 } from '../../submissions/utils/submissionForm.ts'
 import type {
   EventType,
+  NewTimelineEventInput,
   TimelineEvent,
-  TimelineEventInput,
   TimelineOwner,
 } from '../types/timeline.types.ts'
+import { CLOSED_STAGES } from '../types/timeline.types.ts'
 import { getErrorText } from '../utils/timelineErrors.ts'
+import { EventTypeChips } from './EventTypeChips.tsx'
 import { EventTypeField } from './EventTypeField.tsx'
 
 interface EventFormDialogProps {
@@ -37,8 +41,12 @@ interface EventFormDialogProps {
   readyCv?: PickedCv | null
   // Whether a new event of a job can be a LinkedIn connection, which needs a contact
   withConnection?: boolean
+  // The types to offer first for a new event. The others are one click away
+  likelyTypes?: EventType[]
+  // The job's open tasks. An event that closes the job offers to finish them too
+  openTaskCount?: number
   extraAction?: { label: string; run: () => Promise<void> }
-  onSave: (input: TimelineEventInput) => Promise<void>
+  onSave: (input: NewTimelineEventInput) => Promise<void>
   onClose: () => void
 }
 
@@ -49,12 +57,14 @@ function isMessage(type: EventType): boolean {
 export function EventFormDialog({
   ownerType,
   event,
-  title = event ? 'עריכת רישום' : 'רישום חדש',
+  title = event ? 'עריכת עדכון' : 'עדכון חדש',
   initial,
   submission,
   recipient = null,
   readyCv = null,
   withConnection = false,
+  likelyTypes,
+  openTaskCount = 0,
   extraAction,
   onSave,
   onClose,
@@ -82,6 +92,9 @@ export function EventFormDialog({
         ? null
         : undefined,
   )
+  const [showAllTypes, setShowAllTypes] = useState(likelyTypes === undefined)
+  const [finishTasks, setFinishTasks] = useState(true)
+  const canFinishTasks = openTaskCount > 0 && CLOSED_STAGES.some((stage) => stage === type)
   const withCv = type === 'cv_sent' || type === 'cv_ready'
   const cv = pickedCv === undefined ? (type === 'cv_sent' ? readyCv : null) : pickedCv
   const [showInvalid, setShowInvalid] = useState(false)
@@ -100,6 +113,7 @@ export function EventFormDialog({
       note: note.trim() || null,
       ...toSubmission(sentValues),
       cvId: withCv ? (cv?.id ?? null) : null,
+      ...(canFinishTasks && { finishTasks }),
     })
     return true
   }
@@ -113,12 +127,23 @@ export function EventFormDialog({
       extraAction={extraAction}
       onClose={onClose}
     >
-      <EventTypeField
-        ownerType={ownerType}
-        withConnection={withConnection}
-        value={type}
-        onChange={setType}
-      />
+      {likelyTypes && !showAllTypes ? (
+        <EventTypeChips
+          types={likelyTypes}
+          value={type}
+          onChange={setType}
+          onShowAll={() => setShowAllTypes(true)}
+        />
+      ) : (
+        <EventTypeField
+          ownerType={ownerType}
+          withConnection={withConnection}
+          // Came from the short list to look for something else
+          autoOpen={likelyTypes !== undefined}
+          value={type}
+          onChange={setType}
+        />
+      )}
       <TextField
         label="תאריך"
         type="date"
@@ -152,6 +177,18 @@ export function EventFormDialog({
         minRows={2}
         slotProps={{ htmlInput: { dir: 'auto', maxLength: 2000 } }}
       />
+      {canFinishTasks && (
+        <FormControlLabel
+          control={
+            <Checkbox checked={finishTasks} onChange={(e) => setFinishTasks(e.target.checked)} />
+          }
+          label={
+            openTaskCount === 1
+              ? 'לסיים גם את המשימה הפתוחה'
+              : `לסיים גם את ${openTaskCount} המשימות הפתוחות`
+          }
+        />
+      )}
     </FormDialog>
   )
 }

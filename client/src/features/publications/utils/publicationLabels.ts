@@ -22,13 +22,16 @@ export function getCountText(count: number): string {
   return count === 1 ? 'פרסום אחד' : `${count} פרסומים`
 }
 
-// Who published it, or the closest thing that is known
+// The role of its job, or the closest thing that is known
 export function getPublicationTitle({ publishedBy, contacts, jobs, url }: Publication): string {
+  const [job, ...otherJobs] = jobs
+  if (job) {
+    if (otherJobs.length === 0) return job.role
+    return `${job.role} ועוד ${otherJobs.length === 1 ? 'משרה' : `${otherJobs.length} משרות`}`
+  }
   return (
     publishedBy ??
     contacts[0]?.name ??
-    jobs[0]?.companyName ??
-    jobs[0]?.role ??
     // Tells apart publications that are only a link
     (url ? new URL(url).hostname.replace(/^www\./, '') : 'פרסום')
   )

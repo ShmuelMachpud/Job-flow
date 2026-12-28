@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import Alert from '@mui/material/Alert'
-import Button from '@mui/material/Button'
 import Collapse from '@mui/material/Collapse'
 import Link from '@mui/material/Link'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import { Link as RouterLink } from 'react-router'
 import { FormDialog } from '../../../shared/components/FormDialog.tsx'
+import { MoreFieldsButton } from '../../../shared/components/MoreFieldsButton.tsx'
 import { PickerField, type PickedItem } from '../../../shared/components/PickerField.tsx'
 import { SelectField } from '../../../shared/components/SelectField.tsx'
 import { getToday } from '../../../shared/utils/date.ts'
@@ -16,7 +16,8 @@ import { ContactFormDialog } from '../../contacts/components/ContactFormDialog.t
 import { useContacts } from '../../contacts/hooks/useContacts.ts'
 import type { PickedCv } from '../../cvs/types/cvs.types.ts'
 import {
-  JobCompanyFields,
+  RecruiterField,
+  WorkplaceField,
   type JobCompanyField,
 } from '../../jobs/components/JobCompanyFields.tsx'
 import { JobMoreFields } from '../../jobs/components/JobMoreFields.tsx'
@@ -158,6 +159,12 @@ export function PublicationFormDialog({
     return true
   }
 
+  const companyFieldProps = {
+    values: job,
+    companies: companies.state,
+    onChange: changeJob,
+    onAdd: (field: JobCompanyField, name: string) => setNewItem({ field, name }),
+  }
   const publisherField = (
     <PublisherField
       value={publisher}
@@ -242,12 +249,10 @@ export function PublicationFormDialog({
         {type === 'job' && linkField}
         {textField}
         {withJob && (
-          <JobCompanyFields
-            values={job}
-            companies={companies.state}
-            onChange={changeJob}
-            onAdd={(field, name) => setNewItem({ field, name })}
-          />
+          <>
+            <WorkplaceField {...companyFieldProps} />
+            <RecruiterField {...companyFieldProps} />
+          </>
         )}
         {type === 'contact' && contactField}
         {publisherField}
@@ -270,15 +275,7 @@ export function PublicationFormDialog({
             onChange={setPlatformId}
           />
         )}
-        {withJob && (
-          <Button
-            onClick={() => setShowMore(!showMore)}
-            aria-expanded={showMore}
-            sx={{ alignSelf: 'flex-start' }}
-          >
-            {showMore ? 'פחות פרטים' : 'עוד פרטים'}
-          </Button>
-        )}
+        {withJob && !showMore && <MoreFieldsButton onClick={() => setShowMore(true)} />}
         {withJob && (
           <Collapse in={showMore} unmountOnExit>
             <Stack spacing={2} sx={{ pt: 1 }}>
@@ -291,11 +288,7 @@ export function PublicationFormDialog({
                 onCvChange={setCv}
               />
               {dateField}
-              <JobMoreFields
-                values={job}
-                withPublication
-                onChange={changeJob}
-              />
+              <JobMoreFields values={job} withPublication onChange={changeJob} />
             </Stack>
           </Collapse>
         )}

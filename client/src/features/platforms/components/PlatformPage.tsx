@@ -18,6 +18,7 @@ import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
 import { EmptyState } from '../../../shared/components/EmptyState.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
+import { useListParam } from '../../../shared/hooks/useListParam.ts'
 import { PublicationCard } from '../../publications/components/PublicationCard.tsx'
 import { PublicationFormDialog } from '../../publications/components/PublicationFormDialog.tsx'
 import { PublicationJobDialog } from '../../publications/components/PublicationJobDialog.tsx'
@@ -44,8 +45,10 @@ export function PlatformPage() {
   const navigate = useNavigate()
   const platforms = usePlatforms()
   const publications = usePublications()
-  const [status, setStatus] = useState<PublicationStatus | 'all'>('all')
-  const [type, setType] = useState<PublicationType | 'all'>('all')
+  const [statusParam, setStatus] = useListParam('status')
+  const status = STATUSES.find((item) => item === statusParam) ?? 'all'
+  const [typeParam, setType] = useListParam('type')
+  const type = PUBLICATION_TYPES.find((item) => item === typeParam) ?? 'all'
   const [dialog, setDialog] = useState<'type' | 'edit' | 'delete' | null>(null)
   const closeDialog = () => setDialog(null)
   // The type of the publication that is being added
@@ -80,7 +83,7 @@ export function PlatformPage() {
 
   return (
     <Page
-      back={{ to: '/platforms', label: 'חזרה לפלטפורמות' }}
+      backTo="/platforms"
       title={platform && <bdi>{platform.name}</bdi>}
       subtitle={
         platform?.url && (
@@ -114,7 +117,9 @@ export function PlatformPage() {
           <Tabs
             aria-label="אילו פרסומים להציג"
             value={status}
-            onChange={(_event, value: PublicationStatus | 'all') => setStatus(value)}
+            onChange={(_event, value: PublicationStatus | 'all') =>
+              setStatus(value === 'all' ? '' : value)
+            }
             variant="scrollable"
             allowScrollButtonsMobile
           >
@@ -162,7 +167,9 @@ export function PlatformPage() {
                 aria-label="סוג הפרסום"
                 value={type !== 'all' && types.includes(type) ? type : 'all'}
                 // null when the chosen button is clicked again
-                onChange={(_event, value: PublicationType | 'all' | null) => setType(value ?? 'all')}
+                onChange={(_event, value: PublicationType | 'all' | null) =>
+                  setType(value === null || value === 'all' ? '' : value)
+                }
               >
                 <ToggleButton value="all">כל הסוגים</ToggleButton>
                 {types.map((item) => (
@@ -199,8 +206,8 @@ export function PlatformPage() {
           onSave={async (input) => {
             await publications.add(input)
             // So that the new publication is not filtered out
-            setStatus('all')
-            setType('all')
+            setStatus('')
+            setType('')
           }}
           onClose={() => setNewType(null)}
         />

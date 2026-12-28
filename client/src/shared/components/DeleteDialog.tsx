@@ -6,6 +6,7 @@ import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogContentText from '@mui/material/DialogContentText'
 import DialogTitle from '@mui/material/DialogTitle'
+import { useCloseOnBack } from '../hooks/useCloseOnBack.ts'
 
 interface DeleteDialogProps {
   title: string
@@ -26,6 +27,11 @@ export function DeleteDialog({
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const requestClose = () => {
+    if (!deleting) onClose()
+  }
+  useCloseOnBack(requestClose)
+
   const handleDelete = async () => {
     setDeleting(true)
     setError(null)
@@ -40,7 +46,7 @@ export function DeleteDialog({
   }
 
   return (
-    <Dialog open onClose={deleting ? undefined : onClose} fullWidth maxWidth="xs">
+    <Dialog open onClose={requestClose} fullWidth maxWidth="xs">
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
         <DialogContentText>{children} אי אפשר לבטל את המחיקה.</DialogContentText>

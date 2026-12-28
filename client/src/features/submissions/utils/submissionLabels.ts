@@ -3,7 +3,7 @@ import type { SubmitMethod } from '../types/submissions.types.ts'
 export const SUBMIT_METHOD_LABELS: Record<SubmitMethod, string> = {
   email: 'מייל',
   website: 'אתר או קישור',
-  linkedin_message: 'הודעה בלינקדאין',
+  linkedin_message: 'הודעה ב-LinkedIn',
   easy_apply: 'Easy Apply',
   whatsapp_or_phone: 'וואטסאפ או טלפון',
   referral: 'דרך היכרות',

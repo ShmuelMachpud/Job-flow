@@ -7,6 +7,7 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogContentText from '@mui/material/DialogContentText'
 import DialogTitle from '@mui/material/DialogTitle'
 import { getErrorText } from '../utils/agentAccessErrors.ts'
+import { useCloseOnBack } from '../../../shared/hooks/useCloseOnBack.ts'
 
 interface DisconnectDialogProps {
   name: string
@@ -17,6 +18,11 @@ interface DisconnectDialogProps {
 export function DisconnectDialog({ name, onDisconnect, onClose }: DisconnectDialogProps) {
   const [disconnecting, setDisconnecting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const requestClose = () => {
+    if (!disconnecting) onClose()
+  }
+  useCloseOnBack(requestClose)
 
   const handleDisconnect = async () => {
     setDisconnecting(true)
@@ -32,7 +38,7 @@ export function DisconnectDialog({ name, onDisconnect, onClose }: DisconnectDial
   }
 
   return (
-    <Dialog open onClose={disconnecting ? undefined : onClose} fullWidth maxWidth="xs">
+    <Dialog open onClose={requestClose} fullWidth maxWidth="xs">
       <DialogTitle>ניתוק סוכן</DialogTitle>
       <DialogContent>
         <DialogContentText>

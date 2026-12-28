@@ -21,6 +21,8 @@ export function StageRoute({ job, labeled = false }: StageRouteProps) {
     if (index === current) return 'warning.main'
     return index < current ? 'primary.main' : aheadStationColor
   }
+  // On the way, but never recorded: only a ring
+  const isSkipped = (index: number) => index < current && !job.stages.includes(ROUTE_STAGES[index]!)
 
   return (
     <Box aria-hidden sx={{ display: 'flex', width: labeled ? '100%' : 132, flexShrink: 0 }}>
@@ -42,13 +44,27 @@ export function StageRoute({ job, labeled = false }: StageRouteProps) {
                 }}
               />
             )}
-            <Box sx={{ position: 'relative', zIndex: 1, height: 20, display: 'grid', placeItems: 'center' }}>
+            <Box
+              sx={{
+                position: 'relative',
+                zIndex: 1,
+                height: 20,
+                display: 'grid',
+                placeItems: 'center',
+              }}
+            >
               <Box
                 sx={{
                   width: size,
                   height: size,
                   borderRadius: '50%',
-                  bgcolor: getStationColor(index),
+                  ...(isSkipped(index)
+                    ? {
+                        border: labeled ? '3px solid' : '2px solid',
+                        borderColor: 'primary.main',
+                        bgcolor: 'background.paper',
+                      }
+                    : { bgcolor: getStationColor(index) }),
                 }}
               />
             </Box>

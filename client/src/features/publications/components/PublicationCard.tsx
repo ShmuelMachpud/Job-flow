@@ -8,11 +8,11 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { Link as RouterLink } from 'react-router'
 import { Monogram } from '../../../shared/components/Monogram.tsx'
-import { formatDate } from '../../../shared/utils/date.ts'
 import type { Publication } from '../types/publications.types.ts'
 import { getPublicationTitle } from '../utils/publicationLabels.ts'
 import { PublicationChips } from './PublicationChips.tsx'
 import { PublicationLinks } from './PublicationLinks.tsx'
+import { PublicationSource } from './PublicationSource.tsx'
 
 interface PublicationCardProps {
   publication: Publication
@@ -21,7 +21,7 @@ interface PublicationCardProps {
 }
 
 export function PublicationCard({ publication, onAddJob }: PublicationCardProps) {
-  const { id, type, text, publishedDate, jobs, contacts } = publication
+  const { id, type, text, jobs, contacts } = publication
   const title = getPublicationTitle(publication)
 
   return (
@@ -38,11 +38,9 @@ export function PublicationCard({ publication, onAddJob }: PublicationCardProps)
           >
             <bdi>{title}</bdi>
           </Link>
-          {publishedDate && (
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              {formatDate(publishedDate)}
-            </Typography>
-          )}
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            <PublicationSource publication={publication} />
+          </Typography>
         </Box>
         <PublicationChips publication={publication} />
       </Stack>

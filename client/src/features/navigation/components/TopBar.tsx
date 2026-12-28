@@ -2,15 +2,14 @@ import type { ReactNode } from 'react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Container from '@mui/material/Container'
-import { Link, NavLink } from 'react-router'
+import { Link } from 'react-router'
 import { DarkBand } from '../../../shared/components/DarkBand.tsx'
 import { Logo } from '../../../shared/components/Logo.tsx'
-import { useDueTaskCount } from '../../tasks/hooks/useTasks.ts'
-import { NAV_ITEMS } from '../utils/navItems.ts'
+import { useNavItems } from '../hooks/useNavItems.ts'
 
 // The page links are here on wide screens, and in BottomNav on the others
 export function TopBar({ userMenu }: { userMenu: ReactNode }) {
-  const dueTaskCount = useDueTaskCount()
+  const items = useNavItems()
 
   return (
     <DarkBand component="header">
@@ -26,11 +25,12 @@ export function TopBar({ userMenu }: { userMenu: ReactNode }) {
           aria-label="ראשי"
           sx={{ display: { xs: 'none', md: 'flex' }, gap: 0.5, flexGrow: 1 }}
         >
-          {NAV_ITEMS.map(({ to, label }) => (
+          {items.map(({ to, label, isCurrent, count }) => (
             <Button
               key={to}
-              component={NavLink}
+              component={Link}
               to={to}
+              aria-current={isCurrent ? 'page' : undefined}
               sx={{
                 px: 1.5,
                 color: 'text.secondary',
@@ -38,8 +38,7 @@ export function TopBar({ userMenu }: { userMenu: ReactNode }) {
               }}
             >
               {label}
-              {/* Today's tasks are counted on their own link */}
-              {to === '/tasks' && dueTaskCount > 0 && (
+              {count > 0 && (
                 <Box
                   component="span"
                   sx={{
@@ -53,7 +52,7 @@ export function TopBar({ userMenu }: { userMenu: ReactNode }) {
                     color: 'warning.contrastText',
                   }}
                 >
-                  {dueTaskCount}
+                  {count}
                 </Box>
               )}
             </Button>

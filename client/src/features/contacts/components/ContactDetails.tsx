@@ -14,7 +14,7 @@ export function ContactDetails({ contact }: { contact: Contact }) {
           </Link>
         )}
       </Detail>
-      <Detail label="אימייל">
+      <Detail label="מייל">
         {contact.email && (
           <Link href={`mailto:${contact.email}`} dir="ltr">
             {contact.email}
