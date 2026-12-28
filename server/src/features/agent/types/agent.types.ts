@@ -110,7 +110,7 @@ const jobFields = {
     "The agency, outsourcing or other company that recruits for the workplace, when it is not the workplace",
   ),
   submitMethod: z.enum(SUBMIT_METHODS).nullish().describe("How the post says to apply"),
-  submitTo: text.describe("The address, number or person to apply to. For website, a link. For a job from a job board, the apply link on the company's own site"),
+  submitTo: text.describe("The address, number or person to apply to. For website, a link. For a job from a job board, the apply link on the company's own site. For a post that leads to a job board, the link to the job there, not a shortened one"),
   location: text,
   workMode: z.enum(WORK_MODES).nullish(),
   employmentScope: z.enum(EMPLOYMENT_SCOPES).nullish(),
@@ -161,7 +161,7 @@ const publicationFields = {
   url: text.describe("Link to the post or the ad itself. Leave out when it is not known"),
   text: text.describe("The full text of the post, copied word for word"),
   publishedDate: date.nullish().describe("YYYY-MM-DD, counted back from today when it says '2 days ago'"),
-  publisherName: text.describe("The name of a page or a group that published it. For a person, use publisher. Leave out for a job from a job board, such as Job Space"),
+  publisherName: text.describe("The name of a page or a group that published it. For a person, use publisher. Leave out for a job from a job board, such as Job Space or HireMeTech"),
 };
 
 export const newPublicationSchema = z.strictObject({
@@ -181,7 +181,10 @@ export const newPublicationSchema = z.strictObject({
   publisher: contactRefSchema.optional().describe("The person who published it"),
   contact: contactRefSchema
     .optional()
-    .describe("Whom to contact, when it is not the publisher"),
+    .describe(
+      "Whom to contact, when it is not the publisher. When the post only sends people to a job on a job board, such " +
+        "as HireMeTech, its publisher is not the contact, unless the post says to write to them. Then send them here too",
+    ),
   jobs: z.array(newJobSchema).max(20).optional().describe("Every job that it offers. Needed for type job"),
 });
 export type AgentNewPublication = z.infer<typeof newPublicationSchema>;

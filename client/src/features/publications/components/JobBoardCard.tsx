@@ -12,11 +12,14 @@ import type { Publication, PublicationJob } from '../types/publications.types.ts
 interface JobBoardCardProps {
   publication: Publication
   job: PublicationJob
+  // The job was found on another platform, and is only applied for on this board
+  foundElsewhere: boolean
 }
 
 // A publication on a job board is one job, so its card is the job's and opens the job's own page
-export function JobBoardCard({ publication, job }: JobBoardCardProps) {
-  const { url, publishedDate } = publication
+export function JobBoardCard({ publication, job, foundElsewhere }: JobBoardCardProps) {
+  const { platformName, publishedDate } = publication
+  const url = foundElsewhere ? job.applyUrl : publication.url
   return (
     <Paper variant="outlined" component="article" sx={{ p: 2.5 }}>
       <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', gap: 2 }}>
@@ -34,6 +37,12 @@ export function JobBoardCard({ publication, job }: JobBoardCardProps) {
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             <bdi>{job.companyName ?? 'מקום עבודה לא ידוע'}</bdi>
             {publishedDate && ` · פורסם ב-${formatDate(publishedDate)}`}
+            {foundElsewhere && (
+              <>
+                {' · דרך '}
+                <bdi>{platformName}</bdi>
+              </>
+            )}
           </Typography>
           {url && (
             <Link href={url} target="_blank" rel="noopener noreferrer" variant="body2">

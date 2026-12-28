@@ -18,6 +18,7 @@ import { getCountText } from '../../publications/utils/publicationLabels.ts'
 import { usePlatforms } from '../hooks/usePlatforms.ts'
 import type { Platform } from '../types/platforms.types.ts'
 import { getErrorText } from '../utils/platformErrors.ts'
+import { getPlatformPublications } from '../utils/platformPublications.ts'
 import { PlatformFormDialog } from './PlatformFormDialog.tsx'
 
 export function PlatformsPage() {
@@ -94,7 +95,7 @@ interface PlatformCardProps {
 }
 
 function PlatformCard({ platform, publications }: PlatformCardProps) {
-  const own = publications.filter(({ platformId }) => platformId === platform.id)
+  const own = getPlatformPublications(publications, platform)
   const newCount = own.filter(({ status }) => status === 'new').length
 
   return (

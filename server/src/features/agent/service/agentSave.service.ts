@@ -19,9 +19,11 @@ import type {
   AgentNewJob,
   AgentNewPublication,
 } from "../types/agent.types.js";
+import { getJobLinks } from "../utils/jobLinks.js";
 import { getLink } from "../utils/recordLinks.js";
 import { getContactReminder, getRequirementsReminder, toNote } from "../utils/reminders.js";
 import { isSameText } from "../utils/sameText.js";
+import { isJobPageUrl } from "../../../shared/utils/jobBoards.js";
 import { getToday } from "../../../shared/utils/today.js";
 
 // Everything that one call adds is saved together, or not at all.
@@ -45,8 +47,16 @@ export async function savePublication(userId: number, input: AgentNewPublication
     for (const job of jobs) jobCompanies.push(await resolveJobCompanies(resolver, job));
 
     const publisherId = publisher ? await resolver.getContactId(publisher) : null;
-    // As in the client, the publisher is the one to contact when the post names nobody else.
-    const contactId = contact ? await resolver.getContactId(contact) : publisherId;
+    // As in the client, the publisher is the one to contact when the post names nobody else. Someone who shares
+    // jobs of a job board only sends people to it.
+    const sharesBoardJobs =
+      jobs.length > 0 &&
+      jobs.every((job) => job.submitMethod === "website" && isJobPageUrl(job.submitTo?.trim() ?? null));
+    const contactId = contact
+      ? await resolver.getContactId(contact)
+      : sharesBoardJobs
+        ? null
+        : publisherId;
     const platform = await resolver.getPlatform(platformName, platformType);
     // A job board publishes its jobs by itself, and they are applied for on the company's site.
     const fromJobBoard = input.type === "job" && platform.type === "job_board";
@@ -62,7 +72,7 @@ export async function savePublication(userId: number, input: AgentNewPublication
     const publicationId = await insertPublication(userId, publication, db);
     const existingJobs = await findJobs(userId);
     for (const [index, job] of jobs.entries()) {
-      const links = { ...jobCompanies[index], publicationId, contactId };
+      const links = { ...jobCompanies[index], publicationId, contactId, url: publication.url };
       const onWebsite = fromJobBoard && !job.submitMethod;
       const newJob = onWebsite ? { ...job, submitMethod: "website" as const } : job;
       await insertNewJob(db, userId, resolver, existingJobs, newJob, links);
@@ -87,12 +97,17 @@ export async function addJob(userId: number, { publicationId, ...job }: AgentAdd
   const publication =
     publicationId === undefined ? null : await getPublication(userId, publicationId);
 
+  const onJobBoard = job.submitMethod === "website" && isJobPageUrl(job.submitTo?.trim() ?? null);
+  const defaultContactId = onJobBoard ? null : (publication?.publishedByContactId ?? null);
+
   const { id, added } = await withTransaction(async (db) => {
     const resolver = await createRecordResolver(userId, db);
     const links = {
       ...(await resolveJobCompanies(resolver, job)),
       publicationId: publication?.id ?? null,
-      contactId: publication?.contactId ?? publication?.publishedByContactId ?? null,
+      contactId: publication?.contactId ?? defaultContactId,
+      // Other jobs of the same publication have its link too, so it says nothing about this one.
+      url: null,
     };
     const jobId = await insertNewJob(db, userId, resolver, await findJobs(userId), job, links);
     return { id: jobId, added: resolver.added };
@@ -125,6 +140,8 @@ type JobLinks = Awaited<ReturnType<typeof resolveJobCompanies>> & {
   publicationId: number | null;
   // For a job that does not name its own contact.
   contactId: number | null;
+  // The link of its publication.
+  url: string | null;
 };
 
 async function insertNewJob(
@@ -133,11 +150,11 @@ async function insertNewJob(
   resolver: RecordResolver,
   existingJobs: Job[],
   job: AgentNewJob,
-  links: JobLinks,
+  { url, ...links }: JobLinks,
 ): Promise<number> {
   const contactId = job.contact ? await resolver.getContactId(job.contact) : links.contactId;
   const input = parseJobInput({ ...job, ...links, contactId });
-  if (!job.isNew) checkNewJob(existingJobs, job);
+  if (!job.isNew) checkNewJob(existingJobs, job, getJobLinks({ url, submitTo: input.submitTo }), links.publicationId);
 
   const jobId = await insertJob(db, userId, input);
   const firstEvent = parseFirstEvent({
@@ -151,18 +168,28 @@ async function insertNewJob(
 }
 
 // The same job is often published more than once, and the agent may have missed it when it searched.
-function checkNewJob(existingJobs: Job[], job: AgentNewJob): void {
+function checkNewJob(
+  existingJobs: Job[],
+  job: AgentNewJob,
+  links: string[],
+  publicationId: number | null,
+): void {
+  const boardLinks = links.filter(isJobPageUrl);
   const workplace = job.workplaceName?.trim() ? job.workplaceName : job.workplaceDescription;
   const existing = existingJobs.find(
     (other) =>
-      isSameText(other.role, job.role) &&
-      isSameText(other.companyName, workplace) &&
-      isSameText(other.viaCompanyName, job.recruiterCompanyName),
+      // A job of a job board that was also shared elsewhere, such as in a LinkedIn post. Jobs of one publication
+      // may share a link.
+      ((publicationId === null || other.publicationId !== publicationId) &&
+        getJobLinks(other).some((link) => boardLinks.includes(link))) ||
+      (isSameText(other.role, job.role) &&
+        isSameText(other.companyName, workplace) &&
+        isSameText(other.viaCompanyName, job.recruiterCompanyName)),
   );
   if (!existing) return;
   throw new HttpError(
     409,
-    `Nothing was saved. The job ${existing.role} at the same company already exists (id ${existing.id}, ` +
+    `Nothing was saved. The job ${existing.role} already exists (id ${existing.id}, ` +
       `${getLink("jobs", existing.id)}). If it is the same job, use update_job. If it is a different one, send isNew: true`,
   );
 }

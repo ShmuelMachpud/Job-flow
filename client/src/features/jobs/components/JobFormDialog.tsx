@@ -17,6 +17,7 @@ import { usePlatforms } from '../../platforms/hooks/usePlatforms.ts'
 import { SubmissionFields } from '../../submissions/components/SubmissionFields.tsx'
 import { isValidSubmission } from '../../submissions/utils/submissionForm.ts'
 import type { JobStage } from '../../timeline/types/timeline.types.ts'
+import { useSavedJobCheck } from '../hooks/useSavedJobCheck.ts'
 import type { JobFit, NewJobInput } from '../types/jobs.types.ts'
 import { getErrorText } from '../utils/jobErrors.ts'
 import {
@@ -30,6 +31,7 @@ import { findPlatformByUrl } from '../utils/jobPlatform.ts'
 import { RecruiterField, WorkplaceField, type JobCompanyField } from './JobCompanyFields.tsx'
 import { JobMoreFields } from './JobMoreFields.tsx'
 import { JobStageFields } from './JobStageFields.tsx'
+import { SavedJobAlert } from './SavedJobAlert.tsx'
 
 const FIT_OPTIONS: Record<JobFit | '', string> = { '': 'לא הוערך', ...FIT_LABELS }
 
@@ -70,6 +72,7 @@ export function JobFormDialog({
       initialValues.submission.submitMethod !== '',
   )
   const [showInvalidUrls, setShowInvalidUrls] = useState(false)
+  const savedJob = useSavedJobCheck()
 
   const change = (changes: Partial<JobFormValues>) => {
     setValues((current) => ({ ...current, ...changes }))
@@ -96,8 +99,11 @@ export function JobFormDialog({
       setShowInvalidUrls(true)
       return false
     }
+    const input = toJobInput(values)
+    // Only a new job is asked for its stage
+    if (withStage && !savedJob.canSaveJob(input)) return false
     await onSave({
-      ...toJobInput(values),
+      ...input,
       firstEvent: toFirstEvent(values, stage, stageDate, cv),
     })
     return true
@@ -190,6 +196,7 @@ export function JobFormDialog({
             />
           </Stack>
         </Collapse>
+        {savedJob.match && <SavedJobAlert match={savedJob.match} />}
       </FormDialog>
 
       {/* Outside the form, because React passes a submit in a dialog up to the form around it */}

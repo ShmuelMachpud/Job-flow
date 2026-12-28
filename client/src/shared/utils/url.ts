@@ -1,4 +1,4 @@
-import { cleanJobSpaceUrl } from './jobSpace.ts'
+import { cleanJobUrl } from './jobBoards.ts'
 
 // Lets the user type "linkedin.com" without https://. Returns null when the text is not a web address.
 export function normalizeUrl(text: string): string | null {
@@ -8,5 +8,5 @@ export function normalizeUrl(text: string): string | null {
   if (!URL.canParse(withScheme)) return null
   const { protocol, hostname } = new URL(withScheme)
   const isWebAddress = (protocol === 'http:' || protocol === 'https:') && hostname.includes('.')
-  return isWebAddress ? cleanJobSpaceUrl(withScheme) : null
+  return isWebAddress ? cleanJobUrl(withScheme) : null
 }
