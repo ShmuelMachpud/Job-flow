@@ -89,7 +89,7 @@ export function JobsPage() {
         <SearchField label="חיפוש לפי תפקיד, חברה או איש קשר" value={search} onChange={setSearch} />
       )}
 
-      {allJobs.length > 0 && <JobFilters jobs={tabJobs} filters={filters} />}
+      {allJobs.length > 0 && <JobFilters jobs={tabJobs} allJobs={allJobs} filters={filters} />}
 
       {allJobs.length > 0 && shownJobs.length === 0 && (
         <EmptyState

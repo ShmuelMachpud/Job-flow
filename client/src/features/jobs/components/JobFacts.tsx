@@ -17,9 +17,14 @@ export function JobFacts({ job, withThrough }: { job: Job; withThrough: boolean 
           ? 'עוד לא'
           : `${formatPastDate(sent.date)}${sent.type === 'cv_sent' ? '' : ', הודעה בלבד'}`}
       </Fact>
-      {withThrough && (through.length > 0 || job.platformName) && (
+      {withThrough && through.length > 0 && (
         <Fact label="דרך מי">
-          <bdi>{through.length > 0 ? through.join(' · ') : job.platformName}</bdi>
+          <bdi>{through.join(' · ')}</bdi>
+        </Fact>
+      )}
+      {job.platformName && (
+        <Fact label="פלטפורמה">
+          <bdi>{job.platformName}</bdi>
         </Fact>
       )}
       {!isClosed(job) && job.nextTaskDate && (

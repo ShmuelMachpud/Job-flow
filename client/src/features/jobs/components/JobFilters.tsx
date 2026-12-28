@@ -10,11 +10,14 @@ import { JOB_SORT_LABELS, SENT_FILTER_LABELS } from '../utils/jobTable.ts'
 interface JobFiltersProps {
   // Before filtering, to know what there is to filter by
   jobs: Job[]
+  // Of both tabs
+  allJobs: Job[]
   filters: ReturnType<typeof useJobFilters>
 }
 
-export function JobFilters({ jobs, filters }: JobFiltersProps) {
-  const { sent, from, to, stage, fit, sortText } = filters
+export function JobFilters({ jobs, allJobs, filters }: JobFiltersProps) {
+  const { sent, from, to, stage, fit, platform, sortText } = filters
+  const platformLabels = filters.getPlatformLabels(allJobs)
 
   return (
     <Box
@@ -39,6 +42,19 @@ export function JobFilters({ jobs, filters }: JobFiltersProps) {
         value={stage}
         onChange={filters.setStage}
       />
+      {/* "All" and one platform are the same. A platform that is gone from the jobs can still be in the address */}
+      {(Object.keys(platformLabels).length > 2 || platform !== 'all') && (
+        <SelectField
+          label="פלטפורמה"
+          labels={
+            platform in platformLabels
+              ? platformLabels
+              : { ...platformLabels, [platform]: 'לא נמצאה' }
+          }
+          value={platform}
+          onChange={filters.setPlatform}
+        />
+      )}
       {/* Without any assessment there is nothing to filter by */}
       {jobs.some((job) => job.fit !== null) && (
         <SelectField

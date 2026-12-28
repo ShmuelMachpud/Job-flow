@@ -4,7 +4,15 @@ import { CLOSED_STAGES } from '../../timeline/types/timeline.types.ts'
 import type { Job } from '../types/jobs.types.ts'
 import { ROUTE_STAGES } from './jobStatus.ts'
 
-export const JOB_SORT_KEYS = ['role', 'stage', 'sent', 'through', 'next', 'fit'] as const
+export const JOB_SORT_KEYS = [
+  'role',
+  'stage',
+  'sent',
+  'through',
+  'platform',
+  'next',
+  'fit',
+] as const
 export type JobSortKey = (typeof JOB_SORT_KEYS)[number]
 
 // The last ones that were sent first
@@ -17,6 +25,7 @@ export const JOB_SORT_LABELS = {
   next: 'המשימה הקרובה',
   stage: 'סטטוס',
   role: 'שם התפקיד',
+  platform: 'פלטפורמה',
 }
 
 const STAGE_ORDER = [...ROUTE_STAGES, ...CLOSED_STAGES]
@@ -29,7 +38,8 @@ export function sortJobs(jobs: Job[], { key, direction }: Sort<JobSortKey>): Job
     stage: ({ stage }) =>
       String(stage === null ? 0 : STAGE_ORDER.indexOf(stage) + 1).padStart(2, '0'),
     sent: (job) => job.sent?.date ?? null,
-    through: (job) => getThroughName(job) ?? job.viaCompanyName ?? job.platformName,
+    through: (job) => getThroughName(job) ?? job.viaCompanyName,
+    platform: (job) => job.platformName,
     next: (job) => job.nextTaskDate,
     fit: ({ fit }) => (fit === null ? null : String(FIT_ORDER.indexOf(fit))),
   }
@@ -39,6 +49,11 @@ export function sortJobs(jobs: Job[], { key, direction }: Sort<JobSortKey>): Job
 // The person that the job goes through
 export function getThroughName(job: Job): string | null {
   return job.contactName ?? job.publishedBy
+}
+
+// What a job's platform is called in the filter. A letter keeps the platforms after "all" in an object
+export function getPlatformKey({ platformId }: Job): string {
+  return platformId === null ? 'none' : `p${platformId}`
 }
 
 export const SENT_FILTER_LABELS = {

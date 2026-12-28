@@ -6,6 +6,7 @@ import type { Job } from '../types/jobs.types.ts'
 import { isFitFilterValue, NOT_APPLIED_LABEL, type FitFilterValue } from '../utils/jobLabels.ts'
 import {
   DEFAULT_JOB_SORT,
+  getPlatformKey,
   isSentFilter,
   JOB_SORT_KEYS,
   JOB_SORT_LABELS,
@@ -35,11 +36,13 @@ export function useJobFilters() {
   const [to, setTo] = useListParam('to')
   const [stageParam, setStageParam] = useListParam('stage')
   const [fitParam, setFitParam] = useListParam('fit')
+  const [platformParam, setPlatformParam] = useListParam('platform')
   const [sortParam, setSortParam] = useListParam('sort')
 
   const sent = isSentFilter(sentParam) ? sentParam : 'all'
   const stage = isStageFilter(stageParam) ? stageParam : 'all'
   const fit = isFitFilterValue(fitParam) ? fitParam : 'all'
+  const platform = platformParam || 'all'
   const sort = parseSort(sortParam, JOB_SORT_KEYS, DEFAULT_JOB_SORT)
 
   const setSent = (value: SentFilter) => {
@@ -51,6 +54,8 @@ export function useJobFilters() {
   }
   const setStage = (value: StageFilter) => setStageParam(value === 'all' ? '' : value)
   const setFit = (value: FitFilterValue) => setFitParam(value === 'all' ? '' : value)
+
+  const setPlatform = (value: string) => setPlatformParam(value === 'all' ? '' : value)
 
   const sortText = toSortText(sort)
 
@@ -65,6 +70,8 @@ export function useJobFilters() {
     setStage,
     fit,
     setFit,
+    platform,
+    setPlatform,
     sort,
     toggleSort: (key: JobSortKey) => setSortParam(toSortText(toggleSort(sort, key))),
     // Only the orders that the list of orders has
@@ -72,11 +79,12 @@ export function useJobFilters() {
       ? sortText
       : toSortText(DEFAULT_JOB_SORT)) as keyof typeof JOB_SORT_LABELS,
     setSortText: setSortParam,
-    isFiltered: sent !== 'all' || stage !== 'all' || fit !== 'all',
+    isFiltered: sent !== 'all' || stage !== 'all' || fit !== 'all' || platform !== 'all',
     clear: () => {
       setSent('all')
       setStage('all')
       setFit('all')
+      setPlatform('all')
     },
     // Only the stages that the jobs are in, and the chosen one
     getStageLabels: (jobs: Job[]) =>
@@ -88,13 +96,21 @@ export function useJobFilters() {
             jobs.some((job) => (job.stage ?? 'none') === option),
         ),
       ) as Record<StageFilter, string>,
+    // From all the jobs, so that the chosen one has a name in both tabs
+    getPlatformLabels: (allJobs: Job[]): Record<string, string> => ({
+      all: 'הכול',
+      ...Object.fromEntries(
+        allJobs.map((job) => [getPlatformKey(job), job.platformName ?? 'בלי פלטפורמה']),
+      ),
+    }),
     apply: (jobs: Job[]) =>
       sortJobs(
         jobs.filter(
           (job) =>
             matchesSent(job, sent, from, to) &&
             (stage === 'all' || (job.stage ?? 'none') === stage) &&
-            (fit === 'all' || (job.fit ?? 'none') === fit),
+            (fit === 'all' || (job.fit ?? 'none') === fit) &&
+            (platform === 'all' || getPlatformKey(job) === platform),
         ),
         sort,
       ),

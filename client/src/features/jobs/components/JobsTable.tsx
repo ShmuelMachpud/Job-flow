@@ -25,7 +25,7 @@ export function JobsTable({ jobs, sort, onSort }: JobsTableProps) {
     {
       key: 'role',
       title: 'משרה',
-      width: '27%',
+      width: '25%',
       render: (job) => (
         <>
           <Link
@@ -45,7 +45,7 @@ export function JobsTable({ jobs, sort, onSort }: JobsTableProps) {
     {
       key: 'stage',
       title: 'סטטוס',
-      width: '14%',
+      width: '13%',
       render: (job) => (
         <>
           <StageChip job={job} />
@@ -56,8 +56,19 @@ export function JobsTable({ jobs, sort, onSort }: JobsTableProps) {
         </>
       ),
     },
-    { key: 'sent', title: 'נשלח', width: '15%', render: renderSent },
-    { key: 'through', title: 'דרך מי', width: '16%', render: renderThrough },
+    { key: 'sent', title: 'נשלח', width: '14%', render: renderSent },
+    { key: 'through', title: 'דרך מי', width: '14%', render: renderThrough },
+    {
+      key: 'platform',
+      title: 'פלטפורמה',
+      width: '11%',
+      render: (job) =>
+        job.platformName && (
+          <Link component={RouterLink} to={`/platforms/${job.platformId}`}>
+            <bdi>{job.platformName}</bdi>
+          </Link>
+        ),
+    },
     {
       key: 'next',
       title: 'מה הלאה',
@@ -77,7 +88,7 @@ export function JobsTable({ jobs, sort, onSort }: JobsTableProps) {
     columns.push({
       key: 'fit',
       title: 'התאמה',
-      width: '10%',
+      width: '9%',
       render: (job) => job.fit && FIT_LABELS[job.fit],
     })
   }
@@ -125,11 +136,6 @@ function renderThrough(job: Job): ReactNode {
       {job.viaCompanyName && (
         <CellNote>
           <bdi>{job.viaCompanyName}</bdi>
-        </CellNote>
-      )}
-      {job.platformName && (
-        <CellNote>
-          <bdi>{job.platformName}</bdi>
         </CellNote>
       )}
     </>
