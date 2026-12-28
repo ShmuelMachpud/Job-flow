@@ -11,6 +11,7 @@ export type JobStage =
   | 'cv_ready'
   | 'message_sent'
   | 'cv_sent'
+  | 'cv_received'
   | 'recruiter_call'
   | 'interview'
   | 'home_assignment'

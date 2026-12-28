@@ -9,6 +9,7 @@ import FilePresentOutlinedIcon from '@mui/icons-material/FilePresentOutlined'
 import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined'
 import HowToRegOutlinedIcon from '@mui/icons-material/HowToRegOutlined'
 import MailOutlinedIcon from '@mui/icons-material/MailOutlined'
+import MarkEmailReadOutlinedIcon from '@mui/icons-material/MarkEmailReadOutlined'
 import PersonAddOutlinedIcon from '@mui/icons-material/PersonAddOutlined'
 import ReplyIcon from '@mui/icons-material/Reply'
 import Box from '@mui/material/Box'
@@ -19,6 +20,7 @@ const ICONS: Record<EventType, SvgIconComponent> = {
   cv_ready: FilePresentOutlinedIcon,
   message_sent: MailOutlinedIcon,
   cv_sent: DescriptionOutlinedIcon,
+  cv_received: MarkEmailReadOutlinedIcon,
   recruiter_call: CallOutlinedIcon,
   interview: ForumOutlinedIcon,
   home_assignment: AssignmentOutlinedIcon,
