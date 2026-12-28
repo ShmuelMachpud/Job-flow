@@ -32,9 +32,12 @@ export function TasksPage() {
   const addButton = <AddButton label="משימה חדשה" onClick={() => setAdding(true)} />
 
   return (
-    <Page title="משימות" actions={openGroups.length > 0 && addButton}>
-      <GoalsSection goals={goals} />
-
+    <Page
+      kind="task"
+      title="משימות"
+      subtitle="מה לעשות, לפי תאריך"
+      actions={openGroups.length > 0 && addButton}
+    >
       {state.status === 'loading' && (
         <CircularProgress aria-label="טוען" sx={{ alignSelf: 'center' }} />
       )}
@@ -74,6 +77,8 @@ export function TasksPage() {
           )}
         </>
       )}
+
+      <GoalsSection goals={goals} />
 
       {adding && <TaskFormDialog task={null} onSave={add} onClose={() => setAdding(false)} />}
     </Page>

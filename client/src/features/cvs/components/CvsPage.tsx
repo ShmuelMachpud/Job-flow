@@ -40,6 +40,7 @@ export function CvsPage() {
 
   return (
     <Page
+      kind="cv"
       title="קורות חיים"
       subtitle="לגרסה מעודכנת מעלים קובץ חדש"
       actions={state.status === 'ready' && state.items.length > 0 && addButton}

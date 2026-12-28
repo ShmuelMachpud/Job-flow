@@ -1,5 +1,4 @@
 import Link from '@mui/material/Link'
-import { Link as RouterLink } from 'react-router'
 import { Detail, DetailList } from '../../../shared/components/DetailList.tsx'
 import { formatDate } from '../../../shared/utils/date.ts'
 import { SubmissionText } from '../../submissions/components/SubmissionText.tsx'
@@ -24,39 +23,13 @@ export function JobDetails({ job }: { job: Job }) {
         {job.sent?.cvId && <CvLink id={job.sent.cvId} name={job.sent.cvName ?? ''} />}
       </Detail>
       <Detail label="התאמה">{job.fit && FIT_LABELS[job.fit]}</Detail>
-      <Detail label="איש קשר">
-        {job.contactName && (
-          <Link component={RouterLink} to={`/contacts/${job.contactId}`}>
-            <bdi>{job.contactName}</bdi>
-          </Link>
-        )}
-      </Detail>
-      <Detail label="פלטפורמה">
-        {job.platformName && (
-          <Link component={RouterLink} to={`/platforms/${job.platformId}`}>
-            <bdi>{job.platformName}</bdi>
-          </Link>
-        )}
-      </Detail>
-      <Detail label="פרסום">
-        {job.publicationId && (
-          <Link component={RouterLink} to={`/publications/${job.publicationId}`}>
-            לעמוד הפרסום
-          </Link>
-        )}
-      </Detail>
       <Detail label="קישור למשרה">{job.url && <ExternalLink url={job.url} text="לאתר" />}</Detail>
       <Detail label="איך מגישים">
         {job.submitMethod && !sentAsPlanned && <SubmissionText submission={job} />}
       </Detail>
+      {/* A publisher that is a contact is in JobRelated */}
       <Detail label="פורסם על ידי">
-        {job.publishedByContactId ? (
-          <Link component={RouterLink} to={`/contacts/${job.publishedByContactId}`}>
-            <bdi>{job.publishedBy}</bdi>
-          </Link>
-        ) : (
-          job.publishedBy && <bdi>{job.publishedBy}</bdi>
-        )}
+        {job.publishedByContactId === null && job.publishedBy && <bdi>{job.publishedBy}</bdi>}
       </Detail>
       <Detail label="תאריך פרסום">{job.publishedDate && formatDate(job.publishedDate)}</Detail>
       <Detail label="מאיפה עובדים">{job.workMode && WORK_MODE_LABELS[job.workMode]}</Detail>

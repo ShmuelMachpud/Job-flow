@@ -83,6 +83,7 @@ export function PlatformPage() {
 
   return (
     <Page
+      kind="platform"
       backTo="/platforms"
       title={platform && <bdi>{platform.name}</bdi>}
       subtitle={

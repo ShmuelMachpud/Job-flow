@@ -7,6 +7,7 @@ import { useNavigate, useParams } from 'react-router'
 import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
+import { Related, RelatedList } from '../../../shared/components/RelatedList.tsx'
 import { useJobs } from '../../jobs/hooks/useJobs.ts'
 import { TaskSection } from '../../tasks/components/TaskSection.tsx'
 import { useTasks } from '../../tasks/hooks/useTasks.ts'
@@ -38,9 +39,24 @@ export function ContactPage() {
 
   return (
     <Page
+      kind="contact"
+      aside={
+        contact && (
+          <>
+            <ContactDetails contact={contact} />
+            {contact.companyId !== null && (
+              <RelatedList title="מקושר לאיש הקשר הזה">
+                <Related kind="company" relation="החברה" to={`/companies/${contact.companyId}`}>
+                  <bdi>{contact.companyName}</bdi>
+                </Related>
+              </RelatedList>
+            )}
+          </>
+        )
+      }
       backTo="/contacts"
       title={contact && <bdi>{contact.name}</bdi>}
-      subtitle={contact && <ContactSummary contact={contact} withLink />}
+      subtitle={contact && <ContactSummary contact={contact} />}
       actions={
         contact && (
           <>
@@ -75,9 +91,9 @@ export function ContactPage() {
 
       {state.status === 'ready' && (
         <>
-          <ContactDetails contact={state.contact} />
           <ContactJobs contactId={state.contact.id} state={jobs.state} onRetry={jobs.retry} />
           <TaskSection
+            title="מה לעשות מול איש הקשר הזה"
             owner={{ type: 'contact', id: state.contact.id, name: state.contact.name }}
             onEventAdded={() => {
               setTimelineVersion((version) => version + 1)
@@ -88,6 +104,7 @@ export function ContactPage() {
           />
           <Timeline
             key={`timeline-${timelineVersion}`}
+            title="ציר הזמן עם איש הקשר"
             owner={{ type: 'contact', id: state.contact.id }}
             adding={addingEvent}
             onAddingChange={setAddingEvent}

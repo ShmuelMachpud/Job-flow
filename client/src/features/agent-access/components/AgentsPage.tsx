@@ -22,6 +22,7 @@ export function AgentsPage() {
 
   return (
     <Page
+      kind="agent"
       title="סוכנים מחוברים"
       subtitle="סוכן AI שמחובר לחשבון שלך יכול לקרוא, להוסיף ולעדכן. הוא לא יכול למחוק."
     >

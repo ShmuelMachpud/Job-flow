@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import Box from '@mui/material/Box'
 import CircularProgress from '@mui/material/CircularProgress'
 import Link from '@mui/material/Link'
@@ -28,6 +28,7 @@ interface OpenDialog {
 }
 
 interface TimelineProps {
+  title: ReactNode
   owner: TimelineOwner
   // Whether the form of a new event is open. The page opens it when the timeline has no button of its own.
   adding: boolean
@@ -56,6 +57,7 @@ function getReadyCv(events: TimelineEvent[]): PickedCv | null {
 }
 
 export function Timeline({
+  title,
   owner,
   adding,
   onAddingChange,
@@ -75,7 +77,7 @@ export function Timeline({
   return (
     <Stack component="section" spacing={2}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <Typography variant="h2">ציר זמן</Typography>
+        <Typography variant="h2">{title}</Typography>
         {withAddButton && <AddButton label="עדכון חדש" onClick={() => onAddingChange(true)} />}
       </Stack>
 

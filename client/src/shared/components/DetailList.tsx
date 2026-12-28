@@ -30,7 +30,8 @@ export function DetailList({
 
 // Shows nothing when the value is missing
 export function Detail({ label, children }: { label: string; children: ReactNode }) {
-  if (children === null || children === undefined || children === '') return null
+  if (children === null || children === undefined || children === false || children === '')
+    return null
   return (
     <div>
       <Typography component="dt" variant="body2" sx={{ color: 'text.secondary' }}>

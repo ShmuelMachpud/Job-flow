@@ -22,7 +22,7 @@ export function ContactJobs({ contactId, state, onRetry }: ContactJobsProps) {
 
   return (
     <Stack component="section" spacing={2}>
-      <Typography variant="h2">משרות</Typography>
+      <Typography variant="h2">המשרות שדרך איש הקשר הזה</Typography>
       {state.status === 'loading' && (
         <CircularProgress aria-label="טוען" sx={{ alignSelf: 'center' }} />
       )}
@@ -35,7 +35,7 @@ export function ContactJobs({ contactId, state, onRetry }: ContactJobsProps) {
       {state.status === 'ready' && jobs.length === 0 && (
         <Typography sx={{ color: 'text.secondary' }}>אין משרות שקשורות לאיש הקשר.</Typography>
       )}
-      {jobs.length > 0 && <JobList jobs={putClosedLast(jobs)} />}
+      {jobs.length > 0 && <JobList jobs={putClosedLast(jobs)} withThrough={false} />}
     </Stack>
   )
 }

@@ -15,7 +15,7 @@ export function ContactPublications({ contactId }: { contactId: number }) {
 
   return (
     <Stack component="section" spacing={2}>
-      <Typography variant="h2">פרסומים</Typography>
+      <Typography variant="h2">הפרסומים שהובילו לכאן</Typography>
       {publications.map((publication) => (
         <PublicationCard key={publication.id} publication={publication} />
       ))}

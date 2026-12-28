@@ -1,75 +1,60 @@
-import WorkOutlinedIcon from '@mui/icons-material/WorkOutlineOutlined'
 import Box from '@mui/material/Box'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemButton from '@mui/material/ListItemButton'
-import ListItemText from '@mui/material/ListItemText'
 import Paper from '@mui/material/Paper'
-import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { Link } from 'react-router'
-import { Monogram } from '../../../shared/components/Monogram.tsx'
 import type { Job } from '../types/jobs.types.ts'
-import { isClosed } from '../utils/jobStatus.ts'
-import { FitChip } from './FitChip.tsx'
 import { JobFacts } from './JobFacts.tsx'
 import { JobSummary } from './JobSummary.tsx'
 import { StageChip } from './StageChip.tsx'
-import { StageRoute } from './StageRoute.tsx'
 
-// Each row opens the job's page
-export function JobList({ jobs }: { jobs: Job[] }) {
+interface JobListProps {
+  jobs: Job[]
+  // Not on the page of the person that they all go through
+  withThrough?: boolean
+}
+
+// The jobs on a narrow screen, or on the page of something that they are linked to.
+// Each row opens the job's page.
+export function JobList({ jobs, withThrough = true }: JobListProps) {
   return (
     <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
       <List disablePadding>
-        {jobs.map((job, index) => {
-          const closed = isClosed(job)
-          return (
-            <ListItem key={job.id} disablePadding divider={index < jobs.length - 1}>
-              <ListItemButton
-                component={Link}
-                to={`/jobs/${job.id}`}
-                sx={{ gap: 2, py: 2, alignItems: 'flex-start' }}
+        {jobs.map((job, index) => (
+          <ListItem key={job.id} disablePadding divider={index < jobs.length - 1}>
+            <ListItemButton
+              component={Link}
+              to={`/jobs/${job.id}`}
+              sx={{ display: 'block', py: 2 }}
+            >
+              <Box
+                sx={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'flex-start',
+                  gap: 1.5,
+                }}
               >
-                {/* On a phone the text needs the width */}
-                <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-                  <Monogram name={job.companyName} fallback={<WorkOutlinedIcon />} />
+                <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                  <Typography sx={{ fontWeight: 600 }}>
+                    <bdi>{job.role}</bdi>
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                    <JobSummary job={job} />
+                  </Typography>
                 </Box>
-                <Box
-                  sx={{
-                    flexGrow: 1,
-                    minWidth: 0,
-                    display: 'flex',
-                    flexDirection: { xs: 'column', sm: 'row' },
-                    alignItems: { sm: 'center' },
-                    columnGap: 2,
-                    rowGap: 1,
-                  }}
-                >
-                  <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                    <ListItemText
-                      primary={<bdi>{job.role}</bdi>}
-                      secondary={<JobSummary job={job} withRecruiter={false} />}
-                      sx={{ m: 0, mb: 1, overflowWrap: 'anywhere' }}
-                    />
-                    <JobFacts job={job} />
-                  </Box>
-                  {job.fit && (
-                    <Box sx={{ flexShrink: 0 }}>
-                      <FitChip fit={job.fit} />
-                    </Box>
-                  )}
-                  <Stack
-                    direction={{ xs: 'row', sm: 'column' }}
-                    sx={{ alignItems: 'center', gap: 0.5, minWidth: { sm: 132 }, flexShrink: 0 }}
-                  >
-                    <StageChip job={job} />
-                    {!closed && <StageRoute job={job} />}
-                  </Stack>
+                <Box sx={{ flexShrink: 0 }}>
+                  <StageChip job={job} />
                 </Box>
-              </ListItemButton>
-            </ListItem>
-          )
-        })}
+              </Box>
+              <Box sx={{ mt: 1 }}>
+                <JobFacts job={job} withThrough={withThrough} />
+              </Box>
+            </ListItemButton>
+          </ListItem>
+        ))}
       </List>
     </Paper>
   )

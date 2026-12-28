@@ -25,6 +25,7 @@ export function CompanyPage() {
 
   return (
     <Page
+      kind="company"
       backTo="/companies"
       title={company && <bdi>{company.name}</bdi>}
       subtitle={company && COMPANY_TYPE_LABELS[company.type]}
