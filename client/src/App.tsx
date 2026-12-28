@@ -11,6 +11,7 @@ import { UserMenu } from './features/auth/components/UserMenu.tsx'
 import { useAuth } from './features/auth/hooks/useAuth.ts'
 import { CompaniesPage } from './features/companies/components/CompaniesPage.tsx'
 import { CompanyPage } from './features/companies/components/CompanyPage.tsx'
+import { FollowedCompaniesPage } from './features/companies/components/FollowedCompaniesPage.tsx'
 import { ContactPage } from './features/contacts/components/ContactPage.tsx'
 import { ContactsPage } from './features/contacts/components/ContactsPage.tsx'
 import { CvsPage } from './features/cvs/components/CvsPage.tsx'
@@ -72,6 +73,7 @@ export default function App() {
               <Route path="/contacts" element={<ContactsPage />} />
               <Route path="/contacts/:id" element={<ContactPage />} />
               <Route path="/companies" element={<CompaniesPage />} />
+              <Route path="/companies/followed" element={<FollowedCompaniesPage />} />
               <Route path="/companies/:id" element={<CompanyPage />} />
               <Route path="/platforms" element={<PlatformsPage />} />
               <Route path="/platforms/:id" element={<PlatformPage />} />
