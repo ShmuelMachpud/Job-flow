@@ -12,20 +12,23 @@ import { FIT_LABELS } from '../utils/jobLabels.ts'
 import { isClosed } from '../utils/jobStatus.ts'
 import { getThroughName, type JobSortKey } from '../utils/jobTable.ts'
 import { JobSummary } from './JobSummary.tsx'
+import { JobUpdateButton } from './JobUpdateButton.tsx'
 import { StageChip } from './StageChip.tsx'
 
 interface JobsTableProps {
   jobs: Job[]
   sort: Sort<JobSortKey>
   onSort: (key: JobSortKey) => void
+  // Records what happened with a job
+  onUpdate: (job: Job) => void
 }
 
-export function JobsTable({ jobs, sort, onSort }: JobsTableProps) {
-  const columns: Column<Job, JobSortKey>[] = [
+export function JobsTable({ jobs, sort, onSort, onUpdate }: JobsTableProps) {
+  const columns: Column<Job, JobSortKey | 'update'>[] = [
     {
       key: 'role',
       title: 'משרה',
-      width: '25%',
+      width: '23%',
       render: (job) => (
         <>
           <Link
@@ -53,15 +56,16 @@ export function JobsTable({ jobs, sort, onSort }: JobsTableProps) {
           {job.stageDate && job.stageDate !== job.sent?.date && (
             <CellNote>{formatDate(job.stageDate)}</CellNote>
           )}
+          {job.fit && <CellNote>התאמה: {FIT_LABELS[job.fit]}</CellNote>}
         </>
       ),
     },
     { key: 'sent', title: 'נשלח', width: '14%', render: renderSent },
-    { key: 'through', title: 'דרך מי', width: '14%', render: renderThrough },
+    { key: 'through', title: 'דרך מי', width: '13%', render: renderThrough },
     {
       key: 'platform',
       title: 'פלטפורמה',
-      width: '11%',
+      width: '10%',
       render: (job) =>
         job.platformName && (
           <Link component={RouterLink} to={`/platforms/${job.platformId}`}>
@@ -69,7 +73,10 @@ export function JobsTable({ jobs, sort, onSort }: JobsTableProps) {
           </Link>
         ),
     },
-    {
+  ]
+  // Nothing comes next for closed jobs
+  if (!jobs.every(isClosed)) {
+    columns.push({
       key: 'next',
       title: 'מה הלאה',
       render: (job) =>
@@ -77,21 +84,31 @@ export function JobsTable({ jobs, sort, onSort }: JobsTableProps) {
         job.nextTaskDate && (
           <>
             <TaskDateChip date={job.nextTaskDate} />
-            <Typography variant="body2" sx={{ mt: 0.5 }}>
+            <Typography
+              variant="body2"
+              title={job.nextTaskTitle ?? undefined}
+              sx={{
+                mt: 0.5,
+                // Two lines at most. The job's page has all of it
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+              }}
+            >
               <bdi>{job.nextTaskTitle}</bdi>
             </Typography>
           </>
         ),
-    },
-  ]
-  if (jobs.some((job) => job.fit !== null)) {
-    columns.push({
-      key: 'fit',
-      title: 'התאמה',
-      width: '9%',
-      render: (job) => job.fit && FIT_LABELS[job.fit],
     })
   }
+  columns.push({
+    key: 'update',
+    title: 'מה קרה',
+    width: '100px',
+    unsortable: true,
+    render: (job) => <JobUpdateButton job={job} onUpdate={onUpdate} />,
+  })
 
   return (
     <DataTable
@@ -99,7 +116,7 @@ export function JobsTable({ jobs, sort, onSort }: JobsTableProps) {
       items={jobs}
       columns={columns}
       sort={sort}
-      onSort={onSort}
+      onSort={(key) => key !== 'update' && onSort(key)}
       getLink={(job) => `/jobs/${job.id}`}
     />
   )

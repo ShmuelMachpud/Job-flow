@@ -17,7 +17,7 @@ import {
 } from '../utils/jobTable.ts'
 
 // none is for the jobs that the user has not applied to
-type StageFilter = JobStage | 'none' | 'all'
+export type StageFilter = JobStage | 'none' | 'all'
 
 const STAGE_FILTER_LABELS: Record<StageFilter, string> = {
   all: 'הכול',
@@ -59,6 +59,15 @@ export function useJobFilters() {
 
   const sortText = toSortText(sort)
 
+  // For counting the jobs of each stage
+  const applyAllButStage = (jobs: Job[]) =>
+    jobs.filter(
+      (job) =>
+        matchesSent(job, sent, from, to) &&
+        (fit === 'all' || (job.fit ?? 'none') === fit) &&
+        (platform === 'all' || getPlatformKey(job) === platform),
+    )
+
   return {
     sent,
     setSent,
@@ -79,6 +88,8 @@ export function useJobFilters() {
       ? sortText
       : toSortText(DEFAULT_JOB_SORT)) as keyof typeof JOB_SORT_LABELS,
     setSortText: setSortParam,
+    // Without the stage, which is always in view
+    foldedCount: [sent, fit, platform].filter((value) => value !== 'all').length,
     isFiltered: sent !== 'all' || stage !== 'all' || fit !== 'all' || platform !== 'all',
     clear: () => {
       setSent('all')
@@ -103,15 +114,10 @@ export function useJobFilters() {
         allJobs.map((job) => [getPlatformKey(job), job.platformName ?? 'בלי פלטפורמה']),
       ),
     }),
+    applyAllButStage,
     apply: (jobs: Job[]) =>
       sortJobs(
-        jobs.filter(
-          (job) =>
-            matchesSent(job, sent, from, to) &&
-            (stage === 'all' || (job.stage ?? 'none') === stage) &&
-            (fit === 'all' || (job.fit ?? 'none') === fit) &&
-            (platform === 'all' || getPlatformKey(job) === platform),
-        ),
+        applyAllButStage(jobs).filter((job) => stage === 'all' || (job.stage ?? 'none') === stage),
         sort,
       ),
   }
