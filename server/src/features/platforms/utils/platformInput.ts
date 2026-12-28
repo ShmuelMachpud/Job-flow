@@ -1,5 +1,10 @@
-import { readOptionalUrl, readText, toInputFields } from "../../../shared/utils/inputFields.js";
-import type { PlatformInput } from "../types/platforms.types.js";
+import {
+  readOptionalChoice,
+  readOptionalUrl,
+  readText,
+  toInputFields,
+} from "../../../shared/utils/inputFields.js";
+import { PLATFORM_TYPES, type PlatformInput } from "../types/platforms.types.js";
 
 const MAX_NAME_LENGTH = 100;
 
@@ -8,5 +13,6 @@ export function parsePlatformInput(body: unknown): PlatformInput {
   return {
     name: readText(fields, "name", MAX_NAME_LENGTH),
     url: readOptionalUrl(fields, "url"),
+    type: readOptionalChoice(fields, "type", PLATFORM_TYPES) ?? "network",
   };
 }

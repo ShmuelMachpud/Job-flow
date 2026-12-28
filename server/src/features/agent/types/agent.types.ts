@@ -2,6 +2,7 @@ import * as z from "zod";
 import { COMPANY_TYPES } from "../../companies/types/companies.types.js";
 import { CONTACT_TYPES, LINKEDIN_STATUSES } from "../../contacts/types/contacts.types.js";
 import { EMPLOYMENT_SCOPES, JOB_FITS, WORK_MODES } from "../../jobs/types/jobs.types.js";
+import { PLATFORM_TYPES } from "../../platforms/types/platforms.types.js";
 import { PUBLICATION_TYPES } from "../../publications/types/publications.types.js";
 import { SUBMIT_METHODS } from "../../submissions/types/submissions.types.js";
 import { JOB_RECORD_TYPES } from "../../timeline/types/timeline.types.js";
@@ -109,7 +110,7 @@ const jobFields = {
     "The agency, outsourcing or other company that recruits for the workplace, when it is not the workplace",
   ),
   submitMethod: z.enum(SUBMIT_METHODS).nullish().describe("How the post says to apply"),
-  submitTo: text.describe("The address, number or person to apply to. For website, a link. For a job from Job Space, the apply link on the company's own site"),
+  submitTo: text.describe("The address, number or person to apply to. For website, a link. For a job from a job board, the apply link on the company's own site"),
   location: text,
   workMode: z.enum(WORK_MODES).nullish(),
   employmentScope: z.enum(EMPLOYMENT_SCOPES).nullish(),
@@ -160,13 +161,19 @@ const publicationFields = {
   url: text.describe("Link to the post or the ad itself. Leave out when it is not known"),
   text: text.describe("The full text of the post, copied word for word"),
   publishedDate: date.nullish().describe("YYYY-MM-DD, counted back from today when it says '2 days ago'"),
-  publisherName: text.describe("The name of a page or a group that published it. For a person, use publisher. Leave out for a job from Job Space, which has no publisher"),
+  publisherName: text.describe("The name of a page or a group that published it. For a person, use publisher. Leave out for a job from a job board, such as Job Space"),
 };
 
 export const newPublicationSchema = z.strictObject({
   platformName: z
     .string()
     .describe("Where it was published, such as LinkedIn. One of the platforms in get_overview, or a new one"),
+  platformType: z
+    .enum(PLATFORM_TYPES)
+    .nullish()
+    .describe(
+      "Used only when the platform is added now. job_board: a site that only lists jobs. network: posts and people too, such as LinkedIn",
+    ),
   type: z
     .enum(PUBLICATION_TYPES)
     .describe("job: it offers jobs. contact: only a person worth contacting. other: an event, a group, a tip"),

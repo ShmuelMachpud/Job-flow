@@ -54,9 +54,13 @@ per user. A new user starts with LinkedIn, and can edit or delete it. All of the
 | Endpoint | What it does |
 | --- | --- |
 | `GET /api/platforms` | The user's platforms, sorted by name |
-| `POST /api/platforms` | Adds a platform from `{ "name": "...", "url": "https://..." }`. `url` is optional |
-| `PUT /api/platforms/:id` | Replaces the name and the link |
+| `POST /api/platforms` | Adds a platform from `{ "name": "...", "url": "https://...", "type": "job_board" }`. `url` is optional, and `type` is `network` when missing |
+| `PUT /api/platforms/:id` | Replaces the name, the link and the type |
 | `DELETE /api/platforms/:id` | Deletes the platform, or answers 409 when it has publications |
+
+A platform of type `network`, such as LinkedIn, has posts, people and jobs. One of type `job_board`, such as Job Space, has
+only jobs. A job saved from a job board without a publisher gets the board's name as its `publishedBy`, through
+`POST /api/jobs` and through an agent.
 
 ## Publications
 
@@ -71,8 +75,7 @@ The publisher is a contact, or a name for a page or a group. With `publishedByCo
 request and is the contact's name in the answer.
 
 Links to jobs on Job Space (`jobs.ti-space.com`) are saved without their query, which changes with each visit, so that the
-same job is recognized. A job saved from there without a publisher gets `Job Space` as its `publishedBy`, through
-`POST /api/jobs` and through an agent.
+same job is recognized.
 
 The answer also has the publication's `jobs`, its `contacts` (the publisher, its own and those of its jobs) and a read-only `status`:
 `not_relevant` when the user marked it, `closed` when all its jobs are closed or the user closed one that has no jobs, `in_progress` after the user was in touch

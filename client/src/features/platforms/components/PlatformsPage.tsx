@@ -109,7 +109,9 @@ function PlatformCard({ platform, publications }: PlatformCardProps) {
           <Typography variant="h2">
             <bdi>{platform.name}</bdi>
           </Typography>
-          <Typography sx={{ color: 'text.secondary' }}>{getCountText(own.length)}</Typography>
+          <Typography sx={{ color: 'text.secondary' }}>
+            {getCountText(own.length, platform.type === 'job_board')}
+          </Typography>
           {newCount > 0 && (
             <Chip
               size="small"

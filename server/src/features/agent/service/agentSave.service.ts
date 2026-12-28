@@ -22,17 +22,12 @@ import type {
 import { getLink } from "../utils/recordLinks.js";
 import { getContactReminder, getRequirementsReminder, toNote } from "../utils/reminders.js";
 import { isSameText } from "../utils/sameText.js";
-import {
-  isJobSpaceName,
-  isJobSpaceUrl,
-  JOB_SPACE_NAME,
-} from "../../../shared/utils/jobSpace.js";
 import { getToday } from "../../../shared/utils/today.js";
 
 // Everything that one call adds is saved together, or not at all.
 
 export async function savePublication(userId: number, input: AgentNewPublication) {
-  const { platformName, publisherName, publisher, contact, jobs = [], ...fields } = input;
+  const { platformName, platformType, publisherName, publisher, contact, jobs = [], ...fields } = input;
   if (input.type === "job" && jobs.length === 0) {
     throw new HttpError(400, "A publication of type job needs its jobs");
   }
@@ -43,9 +38,6 @@ export async function savePublication(userId: number, input: AgentNewPublication
     throw new HttpError(400, "A publication of type contact needs a publisher or a contact");
   }
 
-  const fromJobSpace =
-    input.type === "job" && (isJobSpaceName(platformName) || isJobSpaceUrl(input.url ?? null));
-
   const { id, added } = await withTransaction(async (db) => {
     const resolver = await createRecordResolver(userId, db);
     // First, so that a company that recruits is not added as a workplace because of a contact who works there.
@@ -55,10 +47,13 @@ export async function savePublication(userId: number, input: AgentNewPublication
     const publisherId = publisher ? await resolver.getContactId(publisher) : null;
     // As in the client, the publisher is the one to contact when the post names nobody else.
     const contactId = contact ? await resolver.getContactId(contact) : publisherId;
+    const platform = await resolver.getPlatform(platformName, platformType);
+    // A job board publishes its jobs by itself, and they are applied for on the company's site.
+    const fromJobBoard = input.type === "job" && platform.type === "job_board";
     const publication = parsePublicationInput({
       ...fields,
-      platformId: await resolver.getPlatformId(platformName),
-      publishedBy: publisherName?.trim() ? publisherName : fromJobSpace ? JOB_SPACE_NAME : null,
+      platformId: platform.id,
+      publishedBy: publisherName?.trim() ? publisherName : fromJobBoard ? platform.name : null,
       publishedByContactId: publisherId,
       contactId,
     });
@@ -68,7 +63,7 @@ export async function savePublication(userId: number, input: AgentNewPublication
     const existingJobs = await findJobs(userId);
     for (const [index, job] of jobs.entries()) {
       const links = { ...jobCompanies[index], publicationId, contactId };
-      const onWebsite = fromJobSpace && !job.submitMethod;
+      const onWebsite = fromJobBoard && !job.submitMethod;
       const newJob = onWebsite ? { ...job, submitMethod: "website" as const } : job;
       await insertNewJob(db, userId, resolver, existingJobs, newJob, links);
     }

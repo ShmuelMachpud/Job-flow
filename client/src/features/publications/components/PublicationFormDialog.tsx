@@ -10,7 +10,6 @@ import { MoreFieldsButton } from '../../../shared/components/MoreFieldsButton.ts
 import { PickerField, type PickedItem } from '../../../shared/components/PickerField.tsx'
 import { SelectField } from '../../../shared/components/SelectField.tsx'
 import { getToday } from '../../../shared/utils/date.ts'
-import { isJobSpace, JOB_SPACE_NAME } from '../../../shared/utils/jobSpace.ts'
 import { CompanyFormDialog } from '../../companies/components/CompanyFormDialog.tsx'
 import { useCompanies } from '../../companies/hooks/useCompanies.ts'
 import { ContactFormDialog } from '../../contacts/components/ContactFormDialog.tsx'
@@ -29,6 +28,7 @@ import {
   toJobInput,
   type JobFormValues,
 } from '../../jobs/utils/jobForm.ts'
+import type { PlatformType } from '../../platforms/types/platforms.types.ts'
 import { usePlatforms } from '../../platforms/hooks/usePlatforms.ts'
 import { SubmissionFields } from '../../submissions/components/SubmissionFields.tsx'
 import { isValidSubmission } from '../../submissions/utils/submissionForm.ts'
@@ -51,7 +51,7 @@ interface PublicationFormDialogProps {
   publication: Publication | null
   // The type to start with
   initialType: PublicationType
-  platform: PickedItem & { url?: string | null }
+  platform: PickedItem & { type?: PlatformType }
   // Finds a saved publication with the same link or text, so that a new one is not added twice
   findSaved?: (url: string | null, text: string | null) => Publication | undefined
   onSave: (input: NewPublicationInput) => Promise<unknown>
@@ -86,11 +86,11 @@ export function PublicationFormDialog({
   const [url, setUrl] = useState(publication?.url ?? '')
   const [urlInvalid, setUrlInvalid] = useState(false)
   const [saved, setSaved] = useState<Publication | null>(null)
-  // A job on Job Space has no publisher or contact, and is applied for on the company's site
-  const fromJobSpace = isNew && initialType === 'job' && isJobSpace(platform)
+  // A job board publishes its jobs by itself, and they are applied for on the company's site
+  const fromJobBoard = isNew && initialType === 'job' && platform.type === 'job_board'
   const [publisher, setPublisher] = useState<Publisher | null>(() => {
     if (publication) return getPublisher(publication)
-    return fromJobSpace ? { id: null, name: JOB_SPACE_NAME } : null
+    return fromJobBoard ? { id: null, name: platform.name } : null
   })
   const [publishedDate, setPublishedDate] = useState(publication?.publishedDate ?? '')
   const [contact, setContact] = useState(() => getOwnContact(publication))
@@ -98,7 +98,7 @@ export function PublicationFormDialog({
   // The job of a new publication. Later, jobs are added from the publication's page.
   const withJob = isNew && type === 'job'
   const [job, setJob] = useState<JobFormValues>(() =>
-    fromJobSpace
+    fromJobBoard
       ? { ...EMPTY_JOB_FORM, submission: { submitMethod: 'website', submitTo: '' } }
       : EMPTY_JOB_FORM,
   )
@@ -196,7 +196,7 @@ export function PublicationFormDialog({
       onAdd={(name) => setNewItem({ field: 'contact', name })}
     />
   )
-  const textLabel = fromJobSpace
+  const textLabel = fromJobBoard
     ? 'תיאור ודרישות'
     : isNew && type !== 'job'
       ? 'הדבקת טקסט או קישור'
@@ -211,7 +211,7 @@ export function PublicationFormDialog({
   )
   const linkField = (
     <TextField
-      label={fromJobSpace ? 'קישור למשרה ב-Job Space' : 'קישור'}
+      label={fromJobBoard ? `קישור למשרה ב-${platform.name}` : 'קישור'}
       value={url}
       onChange={(event) => {
         setUrl(event.target.value)
@@ -251,7 +251,7 @@ export function PublicationFormDialog({
   return (
     <>
       <FormDialog
-        title={isNew ? NEW_TITLES[type] : 'עריכת פרסום'}
+        title={fromJobBoard ? `משרה מ-${platform.name}` : isNew ? NEW_TITLES[type] : 'עריכת פרסום'}
         canSave={canSave}
         getErrorText={getErrorText}
         onSubmit={handleSubmit}
@@ -274,14 +274,14 @@ export function PublicationFormDialog({
         {withJob && (
           <>
             <WorkplaceField {...companyFieldProps} />
-            {fromJobSpace ? submissionFields : <RecruiterField {...companyFieldProps} />}
+            {fromJobBoard ? submissionFields : <RecruiterField {...companyFieldProps} />}
           </>
         )}
         {type === 'contact' && contactField}
         {publisherField}
-        {((type === 'job' && !fromJobSpace) || (type === 'other' && !isNew)) && contactField}
+        {((type === 'job' && !fromJobBoard) || (type === 'other' && !isNew)) && contactField}
         {type !== 'job' && linkField}
-        {withJob && !fromJobSpace && submissionFields}
+        {withJob && !fromJobBoard && submissionFields}
         {!withJob && dateField}
         {!isNew && (
           <SelectField
@@ -303,7 +303,7 @@ export function PublicationFormDialog({
                 onDateChange={setStageDate}
                 onCvChange={setCv}
               />
-              {fromJobSpace && (
+              {fromJobBoard && (
                 <>
                   <RecruiterField {...companyFieldProps} />
                   {contactField}

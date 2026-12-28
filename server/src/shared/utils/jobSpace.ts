@@ -1,7 +1,5 @@
-// Job Space (jobs.ti-space.com) is a board of jobs collected from the companies' own sites. A job there has no
-// publisher, and is applied for on the company's site.
+// Job Space (jobs.ti-space.com) is a job board. Everything that is true for any job board is not here.
 
-export const JOB_SPACE_NAME = "Job Space";
 const JOB_SPACE_HOST = "jobs.ti-space.com";
 
 // The links to its jobs carry details that change with each visit. Without them, the same job always has the
@@ -12,8 +10,8 @@ export function cleanJobSpaceUrl(url: string): string {
   return path ? `https://${JOB_SPACE_HOST}${path}` : url;
 }
 
-export function isJobSpaceUrl(url: string | null): boolean {
-  return url !== null && URL.canParse(url) && new URL(url).hostname === JOB_SPACE_HOST;
+function isJobSpaceUrl(url: string): boolean {
+  return URL.canParse(url) && new URL(url).hostname === JOB_SPACE_HOST;
 }
 
 // However the name is written, such as "jobspace"

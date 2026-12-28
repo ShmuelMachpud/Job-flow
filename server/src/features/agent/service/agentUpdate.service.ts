@@ -46,7 +46,7 @@ export async function updatePublication(
   parsePublicationInput({ ...current, ...changes });
 
   const links = await resolve(userId, async (resolver) => ({
-    ...(platformName !== undefined && { platformId: await resolver.getPlatformId(platformName) }),
+    ...(platformName !== undefined && { platformId: (await resolver.getPlatform(platformName)).id }),
     ...(publisherName !== undefined && { publishedBy: publisherName, publishedByContactId: null }),
     ...(publisher !== undefined && {
       publishedByContactId: await getContactId(resolver, publisher),
