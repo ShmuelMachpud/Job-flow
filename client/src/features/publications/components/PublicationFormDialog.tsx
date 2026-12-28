@@ -10,7 +10,7 @@ import { MoreFieldsButton } from '../../../shared/components/MoreFieldsButton.ts
 import { PickerField, type PickedItem } from '../../../shared/components/PickerField.tsx'
 import { SelectField } from '../../../shared/components/SelectField.tsx'
 import { getToday } from '../../../shared/utils/date.ts'
-import { isJobPageUrl } from '../../../shared/utils/jobBoards.ts'
+import { getBoardApplyUrl, isJobPageUrl } from '../../../shared/utils/jobBoards.ts'
 import { CompanyFormDialog } from '../../companies/components/CompanyFormDialog.tsx'
 import { useCompanies } from '../../companies/hooks/useCompanies.ts'
 import { ContactFormDialog } from '../../contacts/components/ContactFormDialog.tsx'
@@ -90,7 +90,7 @@ export function PublicationFormDialog({
   const [url, setUrl] = useState(publication?.url ?? '')
   const [urlInvalid, setUrlInvalid] = useState(false)
   const [saved, setSaved] = useState<Publication | null>(null)
-  // A job board publishes its jobs by itself, and they are applied for on the company's site
+  // A job board publishes its jobs by itself, and they are applied for on a site: the company's or the board's own
   const fromJobBoard = isNew && initialType === 'job' && platform.type === 'job_board'
   const [publisher, setPublisher] = useState<Publisher | null>(() => {
     if (publication) return getPublisher(publication)
@@ -125,6 +125,20 @@ export function PublicationFormDialog({
     changeJob({ submission })
     const samePerson = contact !== null && contact.id === publisher?.id
     if (samePerson && !contactPicked && isBoardJob({ ...job, submission })) setContact(null)
+  }
+
+  // Some boards take the applications themselves, so the link to the job is also where to apply. It follows the
+  // link until the user types another one.
+  const changeSource = (nextText: string, nextUrl: string) => {
+    const getApplyUrl = (typedText: string, typedUrl: string) =>
+      getBoardApplyUrl(readSource(typedText, typedUrl)?.url ?? null) ?? ''
+    const { submitMethod, submitTo } = job.submission
+    if (fromJobBoard && submitMethod === 'website' && submitTo === getApplyUrl(text, url)) {
+      changeJob({ submission: { submitMethod, submitTo: getApplyUrl(nextText, nextUrl) } })
+    }
+    setText(nextText)
+    setUrl(nextUrl)
+    setSaved(null)
   }
 
   // The contact and the publisher are the same person until the user picks someone else for the second
@@ -234,9 +248,8 @@ export function PublicationFormDialog({
       label={fromJobBoard ? `קישור למשרה ב-${platform.name}` : 'קישור'}
       value={url}
       onChange={(event) => {
-        setUrl(event.target.value)
+        changeSource(text, event.target.value)
         setUrlInvalid(false)
-        setSaved(null)
       }}
       error={urlInvalid}
       helperText={urlInvalid ? 'הקישור לא תקין' : undefined}
@@ -247,10 +260,7 @@ export function PublicationFormDialog({
     <TextField
       label={textLabel}
       value={text}
-      onChange={(event) => {
-        setText(event.target.value)
-        setSaved(null)
-      }}
+      onChange={(event) => changeSource(event.target.value, url)}
       multiline
       minRows={3}
       maxRows={8}

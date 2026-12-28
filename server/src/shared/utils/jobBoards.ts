@@ -5,24 +5,39 @@ interface JobBoard {
   host: string;
   // How its name may be written, in lower case and without spaces or hyphens.
   names: string[];
-  // Finds the job's number in the path of a link to a job.
-  jobPath: RegExp;
+  // Finds the job's number in a link to a job.
+  findJobId: (url: URL) => string | undefined;
   jobUrl: string;
+  // Jobs are applied for on the board itself, and not on the company's site.
+  appliesOnBoard?: boolean;
 }
 
 const JOB_BOARDS: JobBoard[] = [
   {
     host: "jobs.ti-space.com",
     names: ["jobspace"],
-    jobPath: /^\/jobs\/(\d+)\/?$/,
+    findJobId: ({ pathname }) => /^\/jobs\/(\d+)\/?$/.exec(pathname)?.[1],
     jobUrl: "https://jobs.ti-space.com/jobs/",
   },
   {
     host: "hiremetech.com",
     names: ["hiremetech", "hireme"],
     // The site adds the language and the country, such as /he-il
-    jobPath: /^(?:\/[a-z]{2}-[a-z]{2})?\/job\/(\d+)\/?$/i,
+    findJobId: ({ pathname }) =>
+      /^(?:\/[a-z]{2}-[a-z]{2})?\/job\/(\d+)\/?$/i.exec(pathname)?.[1],
     jobUrl: "https://hiremetech.com/job/",
+  },
+  {
+    host: "alljobs.co.il",
+    names: ["alljobs", "alljobs.co.il", "אולג'ובס"],
+    // A phone gets another link to the same job, with the number in the path
+    findJobId: ({ pathname, search }) =>
+      /^\/m\/p\/jobs\/(\d+)\/?$/i.exec(pathname)?.[1] ??
+      (/^\/search\/uploadsingle\.aspx$/i.test(pathname)
+        ? /[?&]jobid=(\d+)(?:&|$)/i.exec(search)?.[1]
+        : undefined),
+    jobUrl: "https://www.alljobs.co.il/Search/UploadSingle.aspx?JobID=",
+    appliesOnBoard: true,
   },
 ];
 
@@ -37,12 +52,22 @@ export function isJobPageUrl(url: string | null): url is string {
   return url !== null && getJobPageUrl(url) !== null;
 }
 
+// The link to apply for the job of this link, when that is on the board itself. Null for any other link.
+export function getBoardApplyUrl(url: string | null): string | null {
+  const found = url === null ? null : findBoardJob(url);
+  return found?.board.appliesOnBoard ? found.url : null;
+}
+
 function getJobPageUrl(url: string): string | null {
+  return findBoardJob(url)?.url ?? null;
+}
+
+function findBoardJob(url: string): { board: JobBoard; url: string } | null {
   if (!URL.canParse(url)) return null;
-  const { hostname, pathname } = new URL(url);
-  const board = JOB_BOARDS.find(({ host }) => host === hostname.replace(/^www\./, ""));
-  const id = board?.jobPath.exec(pathname)?.[1];
-  return board && id ? board.jobUrl + id : null;
+  const parsed = new URL(url);
+  const board = JOB_BOARDS.find(({ host }) => host === parsed.hostname.replace(/^www\./, ""));
+  const id = board?.findJobId(parsed);
+  return board && id ? { board, url: board.jobUrl + id } : null;
 }
 
 // The site of the board with this name, or null when it is not a known one.

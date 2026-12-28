@@ -110,7 +110,7 @@ const jobFields = {
     "The agency, outsourcing or other company that recruits for the workplace, when it is not the workplace",
   ),
   submitMethod: z.enum(SUBMIT_METHODS).nullish().describe("How the post says to apply"),
-  submitTo: text.describe("The address, number or person to apply to. For website, a link. For a job from a job board, the apply link on the company's own site. For a post that leads to a job board, the link to the job there, not a shortened one"),
+  submitTo: text.describe("The address, number or person to apply to. For website, a link. For a job from a job board, the apply link on the company's own site, or nothing when the board takes the applications itself. For a post that leads to a job board, the link to the job there, not a shortened one"),
   location: text,
   workMode: z.enum(WORK_MODES).nullish(),
   employmentScope: z.enum(EMPLOYMENT_SCOPES).nullish(),
