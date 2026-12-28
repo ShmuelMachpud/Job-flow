@@ -109,7 +109,7 @@ const jobFields = {
     "The agency, outsourcing or other company that recruits for the workplace, when it is not the workplace",
   ),
   submitMethod: z.enum(SUBMIT_METHODS).nullish().describe("How the post says to apply"),
-  submitTo: text.describe("The address, number or person to apply to. For website, a link"),
+  submitTo: text.describe("The address, number or person to apply to. For website, a link. For a job from Job Space, the apply link on the company's own site"),
   location: text,
   workMode: z.enum(WORK_MODES).nullish(),
   employmentScope: z.enum(EMPLOYMENT_SCOPES).nullish(),
@@ -160,7 +160,7 @@ const publicationFields = {
   url: text.describe("Link to the post or the ad itself. Leave out when it is not known"),
   text: text.describe("The full text of the post, copied word for word"),
   publishedDate: date.nullish().describe("YYYY-MM-DD, counted back from today when it says '2 days ago'"),
-  publisherName: text.describe("The name of a page or a group that published it. For a person, use publisher"),
+  publisherName: text.describe("The name of a page or a group that published it. For a person, use publisher. Leave out for a job from Job Space, which has no publisher"),
 };
 
 export const newPublicationSchema = z.strictObject({

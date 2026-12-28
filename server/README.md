@@ -70,6 +70,10 @@ several jobs, or only to a contact. All of these need a signed-in user.
 The publisher is a contact, or a name for a page or a group. With `publishedByContactId`, `publishedBy` is ignored in the
 request and is the contact's name in the answer.
 
+Links to jobs on Job Space (`jobs.ti-space.com`) are saved without their query, which changes with each visit, so that the
+same job is recognized. A job saved from there without a publisher gets `Job Space` as its `publishedBy`, through
+`POST /api/jobs` and through an agent.
+
 The answer also has the publication's `jobs`, its `contacts` (the publisher, its own and those of its jobs) and a read-only `status`:
 `not_relevant` when the user marked it, `closed` when all its jobs are closed or the user closed one that has no jobs, `in_progress` after the user was in touch
 with someone about it, and otherwise `new`.

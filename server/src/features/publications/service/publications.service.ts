@@ -1,6 +1,7 @@
 import { withTransaction, type Queryable } from "../../../shared/db/db.js";
 import { isForeignKeyViolation } from "../../../shared/db/dbErrors.js";
 import { HttpError } from "../../../shared/errors/httpError.js";
+import { isJobSpaceUrl, JOB_SPACE_NAME } from "../../../shared/utils/jobSpace.js";
 import { isOwnContact } from "../../contacts/service/contacts.service.js";
 import { findJobs, insertJob } from "../../jobs/dal/jobs.dal.js";
 import { checkJobLinks } from "../../jobs/helpers/checkJobLinks.js";
@@ -75,6 +76,7 @@ export async function savePublicationSource(
       userId,
       {
         ...source,
+        publishedBy: source.publishedBy ?? (isJobSpaceUrl(source.url) ? JOB_SPACE_NAME : null),
         type: "job",
         publishedByContactId: null,
         contactId: null,

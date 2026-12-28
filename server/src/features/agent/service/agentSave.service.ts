@@ -22,6 +22,11 @@ import type {
 import { getLink } from "../utils/recordLinks.js";
 import { getContactReminder, getRequirementsReminder, toNote } from "../utils/reminders.js";
 import { isSameText } from "../utils/sameText.js";
+import {
+  isJobSpaceName,
+  isJobSpaceUrl,
+  JOB_SPACE_NAME,
+} from "../../../shared/utils/jobSpace.js";
 import { getToday } from "../../../shared/utils/today.js";
 
 // Everything that one call adds is saved together, or not at all.
@@ -38,6 +43,9 @@ export async function savePublication(userId: number, input: AgentNewPublication
     throw new HttpError(400, "A publication of type contact needs a publisher or a contact");
   }
 
+  const fromJobSpace =
+    input.type === "job" && (isJobSpaceName(platformName) || isJobSpaceUrl(input.url ?? null));
+
   const { id, added } = await withTransaction(async (db) => {
     const resolver = await createRecordResolver(userId, db);
     // First, so that a company that recruits is not added as a workplace because of a contact who works there.
@@ -50,7 +58,7 @@ export async function savePublication(userId: number, input: AgentNewPublication
     const publication = parsePublicationInput({
       ...fields,
       platformId: await resolver.getPlatformId(platformName),
-      publishedBy: publisherName,
+      publishedBy: publisherName?.trim() ? publisherName : fromJobSpace ? JOB_SPACE_NAME : null,
       publishedByContactId: publisherId,
       contactId,
     });
@@ -60,7 +68,9 @@ export async function savePublication(userId: number, input: AgentNewPublication
     const existingJobs = await findJobs(userId);
     for (const [index, job] of jobs.entries()) {
       const links = { ...jobCompanies[index], publicationId, contactId };
-      await insertNewJob(db, userId, resolver, existingJobs, job, links);
+      const onWebsite = fromJobSpace && !job.submitMethod;
+      const newJob = onWebsite ? { ...job, submitMethod: "website" as const } : job;
+      await insertNewJob(db, userId, resolver, existingJobs, newJob, links);
     }
     return { id: publicationId, added: resolver.added };
   });
