@@ -1,5 +1,5 @@
 import { HttpError } from "../errors/httpError.js";
-import { cleanJobSpaceUrl } from "./jobSpace.js";
+import { cleanJobUrl } from "./jobBoards.js";
 
 // Readers for the fields of a JSON request body. Each one throws a 400 when the value is not valid.
 // An optional field that is missing, null or blank becomes null.
@@ -42,7 +42,7 @@ export function readOptionalUrl(fields: InputFields, field: string): string | nu
   if (protocol !== "http:" && protocol !== "https:") {
     throw new HttpError(400, `${field} must be a valid http or https address`);
   }
-  return cleanJobSpaceUrl(url);
+  return cleanJobUrl(url);
 }
 
 export function readOptionalChoice<T extends string>(

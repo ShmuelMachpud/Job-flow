@@ -2,6 +2,7 @@ import { useState } from 'react'
 import TextField from '@mui/material/TextField'
 import { FormDialog } from '../../../shared/components/FormDialog.tsx'
 import { SelectField } from '../../../shared/components/SelectField.tsx'
+import { getJobBoardHost } from '../../../shared/utils/jobBoards.ts'
 import { normalizeUrl } from '../../../shared/utils/url.ts'
 import type { Platform, PlatformInput, PlatformType } from '../types/platforms.types.ts'
 import { getErrorText } from '../utils/platformErrors.ts'
@@ -24,7 +25,9 @@ export function PlatformFormDialog({
 }: PlatformFormDialogProps) {
   const [name, setName] = useState(platform?.name ?? initialName)
   const [url, setUrl] = useState(platform?.url ?? '')
-  const [type, setType] = useState<PlatformType>(platform?.type ?? 'network')
+  const [type, setType] = useState<PlatformType | null>(platform?.type ?? null)
+  // Until the user picks, a known job board is recognized by its name
+  const shownType = type ?? (getJobBoardHost(name) ? 'job_board' : 'network')
   const [urlInvalid, setUrlInvalid] = useState(false)
 
   const handleSubmit = async () => {
@@ -34,7 +37,7 @@ export function PlatformFormDialog({
       setUrlInvalid(true)
       return false
     }
-    await onSave({ name: name.trim(), url: normalizedUrl, type })
+    await onSave({ name: name.trim(), url: normalizedUrl, type: shownType })
     return true
   }
 
@@ -65,7 +68,12 @@ export function PlatformFormDialog({
         helperText={urlInvalid ? 'הקישור לא תקין' : 'לא חובה'}
         slotProps={{ htmlInput: { dir: 'ltr', inputMode: 'url', maxLength: 1900 } }}
       />
-      <SelectField label="סוג" value={type} labels={PLATFORM_TYPE_LABELS} onChange={setType} />
+      <SelectField
+        label="סוג"
+        value={shownType}
+        labels={PLATFORM_TYPE_LABELS}
+        onChange={setType}
+      />
     </FormDialog>
   )
 }

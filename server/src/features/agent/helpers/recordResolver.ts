@@ -11,7 +11,7 @@ import type { Platform, PlatformType } from "../../platforms/types/platforms.typ
 import { parsePlatformInput } from "../../platforms/utils/platformInput.js";
 import type { AgentContactRef, AgentNewContact } from "../types/agent.types.js";
 import { isSameText } from "../utils/sameText.js";
-import { isJobSpaceName } from "../../../shared/utils/jobSpace.js";
+import { getJobBoardHost } from "../../../shared/utils/jobBoards.js";
 
 interface AddedRecord {
   kind: "platform" | "company" | "contact";
@@ -35,13 +35,15 @@ export async function createRecordResolver(userId: number, db: Queryable) {
 
   // The type is only for a new platform.
   async function getPlatform(name: string, type?: PlatformType | null): Promise<Platform> {
-    const existing = platforms.find(
-      (platform) =>
-        isSameText(platform.name, name) || (isJobSpaceName(platform.name) && isJobSpaceName(name)),
-    );
+    const boardHost = getJobBoardHost(name);
+    const existing =
+      platforms.find((platform) => isSameText(platform.name, name)) ??
+      platforms.find(
+        (platform) => boardHost !== null && getJobBoardHost(platform.name) === boardHost,
+      );
     if (existing) return existing;
 
-    const newType = type ?? (isJobSpaceName(name) ? "job_board" : "network");
+    const newType = boardHost ? "job_board" : (type ?? "network");
     const platform = await insertPlatform(userId, parsePlatformInput({ name, type: newType }), db);
     platforms.push(platform);
     added.push({ kind: "platform", id: platform.id, name: platform.name });

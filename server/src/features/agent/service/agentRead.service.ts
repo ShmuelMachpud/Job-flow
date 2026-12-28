@@ -13,9 +13,10 @@ import { listTasks } from "../../tasks/service/tasks.service.js";
 import { listContactEvents, listJobEvents } from "../../timeline/service/timeline.service.js";
 import { CLOSED_JOB_STAGES } from "../../timeline/types/timeline.types.js";
 import type { AgentRecordRef } from "../types/agent.types.js";
+import { getJobLinks } from "../utils/jobLinks.js";
 import { getLink } from "../utils/recordLinks.js";
 import { getContactReminder, isWithoutProfile, toNote } from "../utils/reminders.js";
-import { cleanJobSpaceUrl } from "../../../shared/utils/jobSpace.js";
+import { cleanJobUrl } from "../../../shared/utils/jobBoards.js";
 import { getToday } from "../../../shared/utils/today.js";
 
 const MAX_RESULTS = 20;
@@ -51,7 +52,7 @@ export async function searchRecords(userId: number, terms: string[]) {
     listCompanies(userId),
   ]);
   const wanted = terms
-    .map((term) => cleanJobSpaceUrl(term.trim()).toLowerCase())
+    .map((term) => cleanJobUrl(term.trim()).toLowerCase())
     .filter((term) => term.length > 1);
   const matches = (...values: (string | null)[]) => {
     const content = values.join("\n").toLowerCase();
@@ -61,7 +62,7 @@ export async function searchRecords(userId: number, terms: string[]) {
   return {
     jobs: jobs
       .filter((job) =>
-        matches(job.role, job.companyName, job.viaCompanyName, job.contactName, job.url, job.submitTo),
+        matches(job.role, job.companyName, job.viaCompanyName, job.contactName, ...getJobLinks(job)),
       )
       .slice(0, MAX_RESULTS)
       .map(summarizeJob),
@@ -69,7 +70,7 @@ export async function searchRecords(userId: number, terms: string[]) {
       .filter((publication) =>
         matches(
           publication.publishedBy,
-          publication.url,
+          publication.url && cleanJobUrl(publication.url),
           publication.text,
           ...publication.contacts.map((contact) => contact.name),
         ),

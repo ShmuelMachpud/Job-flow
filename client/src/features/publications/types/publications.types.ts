@@ -36,6 +36,8 @@ export interface PublicationJob {
   role: string
   companyName: string | null
   stage: JobStage | null
+  // The link to apply through, or null when it is not on a website
+  applyUrl: string | null
 }
 
 export interface PublicationContact {

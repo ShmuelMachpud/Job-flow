@@ -37,6 +37,7 @@ import {
 } from '../../publications/utils/publicationLabels.ts'
 import { usePlatforms } from '../hooks/usePlatforms.ts'
 import { getDeleteErrorText, getErrorText } from '../utils/platformErrors.ts'
+import { getPlatformJobs, getPlatformPublications } from '../utils/platformPublications.ts'
 import { PlatformFormDialog } from './PlatformFormDialog.tsx'
 
 const STATUSES = Object.keys(STATUS_LABELS) as PublicationStatus[]
@@ -71,7 +72,7 @@ export function PlatformPage() {
       : undefined
   const all =
     publications.state.status === 'ready' && platform
-      ? publications.state.items.filter(({ platformId }) => platformId === platform.id)
+      ? getPlatformPublications(publications.state.items, platform)
       : []
   const types = PUBLICATION_TYPES.filter((item) => all.some((other) => other.type === item))
   const ofType = all.filter(
@@ -198,9 +199,14 @@ export function PlatformPage() {
             <EmptyState icon={<ArticleOutlinedIcon />} title={onlyJobs ? 'אין משרות כאלה' : 'אין פרסומים כאלה'} />
           )}
           {shown.map((publication) => {
-            const [job, ...otherJobs] = publication.jobs
+            const [job, ...otherJobs] = platform ? getPlatformJobs(publication, platform) : []
             return onlyJobs && job && otherJobs.length === 0 ? (
-              <JobBoardCard key={publication.id} publication={publication} job={job} />
+              <JobBoardCard
+                key={publication.id}
+                publication={publication}
+                job={job}
+                foundElsewhere={publication.platformId !== platform?.id}
+              />
             ) : (
               <PublicationCard
                 key={publication.id}

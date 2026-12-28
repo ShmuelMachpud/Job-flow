@@ -10,6 +10,7 @@ import { MoreFieldsButton } from '../../../shared/components/MoreFieldsButton.ts
 import { PickerField, type PickedItem } from '../../../shared/components/PickerField.tsx'
 import { SelectField } from '../../../shared/components/SelectField.tsx'
 import { getToday } from '../../../shared/utils/date.ts'
+import { isJobPageUrl } from '../../../shared/utils/jobBoards.ts'
 import { CompanyFormDialog } from '../../companies/components/CompanyFormDialog.tsx'
 import { useCompanies } from '../../companies/hooks/useCompanies.ts'
 import { ContactFormDialog } from '../../contacts/components/ContactFormDialog.tsx'
@@ -22,6 +23,8 @@ import {
 } from '../../jobs/components/JobCompanyFields.tsx'
 import { JobMoreFields } from '../../jobs/components/JobMoreFields.tsx'
 import { JobStageFields } from '../../jobs/components/JobStageFields.tsx'
+import { SavedJobAlert } from '../../jobs/components/SavedJobAlert.tsx'
+import { useSavedJobCheck } from '../../jobs/hooks/useSavedJobCheck.ts'
 import {
   EMPTY_JOB_FORM,
   toFirstEvent,
@@ -31,7 +34,8 @@ import {
 import type { PlatformType } from '../../platforms/types/platforms.types.ts'
 import { usePlatforms } from '../../platforms/hooks/usePlatforms.ts'
 import { SubmissionFields } from '../../submissions/components/SubmissionFields.tsx'
-import { isValidSubmission } from '../../submissions/utils/submissionForm.ts'
+import type { SubmissionValues } from '../../submissions/types/submissions.types.ts'
+import { isValidSubmission, toSubmission } from '../../submissions/utils/submissionForm.ts'
 import type { JobStage } from '../../timeline/types/timeline.types.ts'
 import type {
   NewPublicationInput,
@@ -111,9 +115,21 @@ export function PublicationFormDialog({
     setJob((current) => ({ ...current, ...changes }))
   }
 
+  const savedJob = useSavedJobCheck()
+
+  // Someone who shares a job of a job board only sends people to it, and is not the one to contact
+  const isBoardJob = ({ submission }: JobFormValues) =>
+    withJob && submission.submitMethod === 'website' && isJobPageUrl(toSubmission(submission).submitTo)
+  const [contactPicked, setContactPicked] = useState(false)
+  const changeSubmission = (submission: SubmissionValues) => {
+    changeJob({ submission })
+    const samePerson = contact !== null && contact.id === publisher?.id
+    if (samePerson && !contactPicked && isBoardJob({ ...job, submission })) setContact(null)
+  }
+
   // The contact and the publisher are the same person until the user picks someone else for the second
   const changePublisher = (next: Publisher | null) => {
-    if (type !== 'contact' && (contact === null || contact.id === publisher?.id)) {
+    if (type !== 'contact' && !isBoardJob(job) && (contact === null || contact.id === publisher?.id)) {
       setContact(next !== null && next.id !== null ? next : null)
     }
     setPublisher(next)
@@ -122,6 +138,7 @@ export function PublicationFormDialog({
     if (type === 'contact' && (publisher === null || publisher.id === contact?.id)) {
       setPublisher(next)
     }
+    setContactPicked(true)
     setContact(next)
   }
 
@@ -150,6 +167,9 @@ export function PublicationFormDialog({
       return false
     }
 
+    const jobInput = toJobInput({ ...job, contact })
+    if (withJob && !savedJob.canSaveJob({ ...jobInput, url: source.url })) return false
+
     await onSave({
       type,
       platformId: Number(platformId),
@@ -161,7 +181,7 @@ export function PublicationFormDialog({
       closed: publication?.closed ?? false,
       job: withJob
         ? {
-            ...toJobInput({ ...job, contact }),
+            ...jobInput,
             firstEvent: toFirstEvent(job, stage, stageDate, cv),
           }
         : null,
@@ -206,7 +226,7 @@ export function PublicationFormDialog({
       label="איך מגישים"
       values={job.submission}
       showInvalid={showInvalidSubmission}
-      onChange={(submission) => changeJob({ submission })}
+      onChange={changeSubmission}
     />
   )
   const linkField = (
@@ -314,6 +334,7 @@ export function PublicationFormDialog({
             </Stack>
           </Collapse>
         )}
+        {savedJob.match && <SavedJobAlert match={savedJob.match} />}
         {saved && (
           <Alert severity="info">
             הפרסום הזה{' '}

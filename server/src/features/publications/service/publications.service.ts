@@ -119,7 +119,13 @@ function toPublication(
   allJobs: Job[],
   contactsById: Map<number, PublicationContact>,
 ): Publication {
-  const jobs = allJobs.map(({ id, role, companyName, stage }) => ({ id, role, companyName, stage }));
+  const jobs = allJobs.map(({ id, role, companyName, stage, submitMethod, submitTo }) => ({
+    id,
+    role,
+    companyName,
+    stage,
+    applyUrl: submitMethod === "website" ? submitTo : null,
+  }));
   const contactIds = new Set([
     row.publishedByContactId,
     row.contactId,
