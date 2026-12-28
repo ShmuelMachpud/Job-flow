@@ -10,6 +10,7 @@ import { findPlatforms, insertPlatform } from "../../platforms/dal/platforms.dal
 import { parsePlatformInput } from "../../platforms/utils/platformInput.js";
 import type { AgentContactRef, AgentNewContact } from "../types/agent.types.js";
 import { isSameText } from "../utils/sameText.js";
+import { isJobSpaceName } from "../../../shared/utils/jobSpace.js";
 
 interface AddedRecord {
   kind: "platform" | "company" | "contact";
@@ -32,7 +33,10 @@ export async function createRecordResolver(userId: number, db: Queryable) {
   const added: AddedRecord[] = [];
 
   async function getPlatformId(name: string): Promise<number> {
-    const existing = platforms.find((platform) => isSameText(platform.name, name));
+    const existing = platforms.find(
+      (platform) =>
+        isSameText(platform.name, name) || (isJobSpaceName(platform.name) && isJobSpaceName(name)),
+    );
     if (existing) return existing.id;
 
     const platform = await insertPlatform(userId, parsePlatformInput({ name }), db);

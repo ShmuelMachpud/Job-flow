@@ -15,6 +15,7 @@ import { CLOSED_JOB_STAGES } from "../../timeline/types/timeline.types.js";
 import type { AgentRecordRef } from "../types/agent.types.js";
 import { getLink } from "../utils/recordLinks.js";
 import { getContactReminder, isWithoutProfile, toNote } from "../utils/reminders.js";
+import { cleanJobSpaceUrl } from "../../../shared/utils/jobSpace.js";
 import { getToday } from "../../../shared/utils/today.js";
 
 const MAX_RESULTS = 20;
@@ -49,7 +50,9 @@ export async function searchRecords(userId: number, terms: string[]) {
     listContacts(userId),
     listCompanies(userId),
   ]);
-  const wanted = terms.map((term) => term.trim().toLowerCase()).filter((term) => term.length > 1);
+  const wanted = terms
+    .map((term) => cleanJobSpaceUrl(term.trim()).toLowerCase())
+    .filter((term) => term.length > 1);
   const matches = (...values: (string | null)[]) => {
     const content = values.join("\n").toLowerCase();
     return wanted.some((term) => content.includes(term));

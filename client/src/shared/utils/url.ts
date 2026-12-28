@@ -1,3 +1,5 @@
+import { cleanJobSpaceUrl } from './jobSpace.ts'
+
 // Lets the user type "linkedin.com" without https://. Returns null when the text is not a web address.
 export function normalizeUrl(text: string): string | null {
   // Chrome accepts spaces in a host name, but the server does not
@@ -6,5 +8,5 @@ export function normalizeUrl(text: string): string | null {
   if (!URL.canParse(withScheme)) return null
   const { protocol, hostname } = new URL(withScheme)
   const isWebAddress = (protocol === 'http:' || protocol === 'https:') && hostname.includes('.')
-  return isWebAddress ? withScheme : null
+  return isWebAddress ? cleanJobSpaceUrl(withScheme) : null
 }
