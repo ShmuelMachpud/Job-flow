@@ -10,6 +10,7 @@ export const JOB_STAGE_LABELS: Record<JobStage, string> = {
   cv_ready: 'מוכן לשליחה',
   message_sent: 'נשלחה הודעה',
   cv_sent: 'נשלחו קו"ח',
+  cv_received: 'קו"ח התקבלו',
   recruiter_call: 'שיחה עם מגייס',
   interview: 'ראיון',
   home_assignment: 'מטלת בית',

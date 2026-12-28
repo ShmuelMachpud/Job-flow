@@ -73,9 +73,9 @@ const eventFields = {
 const eventType = z
   .enum(JOB_RECORD_TYPES)
   .describe(
-    "For a job, all of these. The first ten set the job's stage, and rejected, no_response and not_relevant " +
-      "close it. cv_ready: the CV is prepared and not sent yet. connection_requested and connection_accepted: a LinkedIn " +
-      "connection request, which also sets the contact's linkedinStatus. For a contact, only message_sent, cv_sent, " +
+    "For a job, all of these. The first eleven set the job's stage, and rejected, no_response and not_relevant " +
+      "close it. cv_ready: the CV is prepared and not sent yet. cv_received: they confirmed that they got the CV, also " +
+      "automatically, with no other answer yet. connection_requested and connection_accepted: a LinkedIn connection request, which also sets the contact's linkedinStatus. For a contact, only message_sent, cv_sent, " +
       "replied, call, note and the connection types",
   );
 

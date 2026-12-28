@@ -6,7 +6,8 @@ const AFTER_CLOSING: EventType[] = ['replied', 'recruiter_call', 'interview', 'n
 const NEXT_EVENTS: Record<JobStage, EventType[]> = {
   cv_ready: ['cv_sent', 'message_sent', 'not_relevant'],
   message_sent: ['replied', 'cv_sent', 'recruiter_call', 'follow_up_sent', 'no_response'],
-  cv_sent: ['recruiter_call', 'interview', 'follow_up_sent', 'rejected', 'no_response'],
+  cv_sent: ['cv_received', 'recruiter_call', 'interview', 'follow_up_sent', 'rejected', 'no_response'],
+  cv_received: ['recruiter_call', 'interview', 'follow_up_sent', 'rejected', 'no_response'],
   recruiter_call: ['interview', 'home_assignment', 'follow_up_sent', 'rejected', 'no_response'],
   interview: ['interview', 'home_assignment', 'offer', 'rejected', 'follow_up_sent'],
   home_assignment: ['interview', 'offer', 'rejected', 'follow_up_sent'],
