@@ -88,7 +88,7 @@ Dates are `YYYY-MM-DD`.
 
 | Endpoint | What it does |
 | --- | --- |
-| `GET`, `POST /api/companies` and `GET`, `PUT`, `DELETE /api/companies/:id` | Companies: `name` (unique per user) and `type` (`employer` or `recruiter`). Deleting a company keeps its contacts and jobs |
+| `GET`, `POST /api/companies` and `GET`, `PUT`, `DELETE /api/companies/:id` | Companies: `name` (unique per user), `type` (`employer` or `recruiter`), and optional `careersUrl` and `lastCheckedDate`: the page with its open jobs, and when the user last looked there. A company with a `careersUrl` is one that the user follows. Deleting a company keeps its contacts and jobs |
 | `GET`, `POST /api/contacts` and `GET`, `PUT`, `DELETE /api/contacts/:id` | Contacts. Only `name` is required. Optional: `companyId`, `jobTitle`, `type`, `phone`, `email`, `linkedinUrl`, `linkedinStatus`. Deleting a contact deletes its own history and tasks, and keeps its jobs |
 | `GET`, `POST /api/timeline/contacts/:contactId` | A contact's history, newest first: `type`, `date` and an optional `note`. The list also holds the events of the contact's jobs. `connection_requested` and `connection_accepted` set the contact's `linkedinStatus`, and moving `linkedinStatus` a step forward adds them |
 | `PUT`, `DELETE /api/timeline/:id` | Edits or deletes one event |

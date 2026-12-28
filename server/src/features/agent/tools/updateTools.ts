@@ -67,7 +67,10 @@ export function registerUpdateTools(server: McpServer, userId: number): void {
     "update_company",
     {
       title: "עדכון חברה",
-      description: "Changes a company's name or type everywhere it is used.",
+      description:
+        `Changes a company's details everywhere it is used. ${PARTIAL} After saving a job, add its workplace's ` +
+        "careersUrl here if it is missing and you know it for sure. The company's id is in the saved job and in " +
+        "search_records.",
       inputSchema: companyChangesSchema,
       annotations,
     },

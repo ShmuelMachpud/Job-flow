@@ -205,6 +205,16 @@ export const companyChangesSchema = z.strictObject({
   id,
   name: z.string().optional(),
   type: z.enum(COMPANY_TYPES).optional(),
+  careersUrl: text.describe(
+    "The page on the company's own site that lists its open jobs. Never the link of one job, or a page on a job board. " +
+      "A company that has it is in the user's list of companies to follow",
+  ),
+  lastCheckedDate: date
+    .nullish()
+    .describe(
+      "YYYY-MM-DD, never in the future. The last time that the user, or you for them, looked for jobs in that page. " +
+        "Saving a job from another place is not a check",
+    ),
 });
 export type AgentCompanyChanges = z.infer<typeof companyChangesSchema>;
 

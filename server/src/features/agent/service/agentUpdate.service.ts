@@ -81,7 +81,8 @@ export async function updateContact(
 export async function updateCompany(userId: number, { id, ...changes }: AgentCompanyChanges) {
   const current = (await listCompanies(userId)).find((company) => company.id === id);
   if (!current) throw new HttpError(404, "Company not found");
-  return { company: await editCompany(userId, id, parseCompanyInput({ ...current, ...changes })) };
+  const input = parseCompanyInput({ ...current, ...changes });
+  return { link: getLink("companies", id), company: await editCompany(userId, id, input) };
 }
 
 function resolve<T>(userId: number, run: (resolver: RecordResolver) => Promise<T>): Promise<T> {

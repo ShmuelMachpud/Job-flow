@@ -11,6 +11,7 @@ import { deleteCompany } from '../api/companies.api.ts'
 import { useCompany } from '../hooks/useCompany.ts'
 import { getErrorText } from '../utils/companyErrors.ts'
 import { COMPANY_TYPE_LABELS } from '../utils/companyLabels.ts'
+import { CompanyDetails } from './CompanyDetails.tsx'
 import { CompanyFormDialog } from './CompanyFormDialog.tsx'
 import { CompanyLinks } from './CompanyLinks.tsx'
 
@@ -60,6 +61,7 @@ export function CompanyPage() {
 
       {state.status === 'ready' && (
         <>
+          <CompanyDetails company={state.company} />
           {/* The key loads the jobs again after a new name, because they show it */}
           <CompanyLinks key={state.company.name} companyId={state.company.id} />
 
