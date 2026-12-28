@@ -13,11 +13,11 @@ import { RowActions } from '../../../shared/components/RowActions.tsx'
 import { formatDate } from '../../../shared/utils/date.ts'
 import { CvLink } from '../../cvs/components/CvLink.tsx'
 import { SubmissionText } from '../../submissions/components/SubmissionText.tsx'
-import type { PickedCv } from '../../cvs/types/cvs.types.ts'
 import type { Submission } from '../../submissions/types/submissions.types.ts'
 import { useTimeline } from '../hooks/useTimeline.ts'
 import type { EventType, TimelineEvent, TimelineOwner } from '../types/timeline.types.ts'
 import { EVENT_TYPE_LABELS } from '../utils/eventLabels.ts'
+import { getReadyCv } from '../utils/readyCv.ts'
 import { getErrorText } from '../utils/timelineErrors.ts'
 import { EventFormDialog } from './EventFormDialog.tsx'
 import { EventMarker } from './EventMarker.tsx'
@@ -47,13 +47,6 @@ interface TimelineProps {
   withConnection?: boolean
   // Runs after an event is added, edited or deleted
   onChange?: () => void
-}
-
-// The last CV that was prepared. The events come newest first
-function getReadyCv(events: TimelineEvent[]): PickedCv | null {
-  const event = events.find(({ type, cvId }) => type === 'cv_ready' && cvId !== null)
-  if (!event || event.cvId === null) return null
-  return { id: event.cvId, name: event.cvName ?? '', removed: event.cvRemoved }
 }
 
 export function Timeline({

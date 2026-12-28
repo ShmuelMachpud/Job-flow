@@ -10,7 +10,7 @@ import { Page } from '../../../shared/components/Page.tsx'
 import { GoalsSection } from '../../goals/components/GoalsSection.tsx'
 import { useGoals } from '../../goals/hooks/useGoals.ts'
 import { useFreshTasks } from '../hooks/useTasks.ts'
-import { groupOpenTasks } from '../utils/taskDates.ts'
+import { groupOpenTasks, isOfClosedJob } from '../utils/taskDates.ts'
 import { getErrorText } from '../utils/taskErrors.ts'
 import { TaskFormDialog } from './TaskFormDialog.tsx'
 import { TaskList } from './TaskList.tsx'
@@ -20,9 +20,12 @@ export function TasksPage() {
   const goals = useGoals()
   const [adding, setAdding] = useState(false)
   const [showDone, setShowDone] = useState(false)
+  const [showOfClosed, setShowOfClosed] = useState(false)
 
   const tasks = state.status === 'ready' ? state.items : []
-  const openGroups = groupOpenTasks(tasks)
+  const openGroups = groupOpenTasks(tasks.filter((task) => !isOfClosedJob(task)))
+  const closedJobTasks = tasks.filter((task) => task.doneDate === null && isOfClosedJob(task))
+  const closedJobGroup = { title: 'של משרות סגורות', tasks: closedJobTasks }
   // The last one done first
   const doneTasks = tasks
     .filter((task) => task.doneDate !== null)
@@ -64,11 +67,26 @@ export function TasksPage() {
           )}
           <Stack spacing={3}>
             <TaskList
-              groups={showDone && doneTasks.length > 0 ? [...openGroups, doneGroup] : openGroups}
+              groups={[
+                ...openGroups,
+                ...(showOfClosed && closedJobTasks.length > 0 ? [closedJobGroup] : []),
+                ...(showDone && doneTasks.length > 0 ? [doneGroup] : []),
+              ]}
               // A CV or a message that was just recorded moves the goals too
               onEventAdded={() => void goals.refresh()}
             />
           </Stack>
+          {closedJobTasks.length > 0 && (
+            <Button
+              onClick={() => setShowOfClosed(!showOfClosed)}
+              aria-expanded={showOfClosed}
+              sx={{ alignSelf: 'flex-start' }}
+            >
+              {showOfClosed
+                ? 'הסתרת המשימות של משרות סגורות'
+                : `משימות פתוחות של משרות סגורות (${closedJobTasks.length})`}
+            </Button>
+          )}
           {doneTasks.length > 0 && (
             <Button
               onClick={() => setShowDone(!showDone)}

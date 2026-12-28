@@ -1,4 +1,5 @@
 import { addDays, formatDate, getToday, getTomorrow } from '../../../shared/utils/date.ts'
+import { CLOSED_STAGES } from '../../timeline/types/timeline.types.ts'
 import type { Task } from '../types/tasks.types.ts'
 
 export interface TaskGroup {
@@ -15,9 +16,14 @@ export function formatDueDate(date: string): string {
   return date === getTomorrow() ? 'מחר' : formatDate(date)
 }
 
+// Whether the task's job is closed. The last event of a task with a job is the job's stage
+export function isOfClosedJob({ jobId, lastEventType }: Task): boolean {
+  return jobId !== null && CLOSED_STAGES.some((stage) => stage === lastEventType)
+}
+
 // Today's tasks and the late ones
-export function isDue({ doneDate, dueDate }: Task): boolean {
-  return doneDate === null && dueDate <= getToday()
+export function isDue(task: Task): boolean {
+  return task.doneDate === null && task.dueDate <= getToday() && !isOfClosedJob(task)
 }
 
 // The open tasks by when to do them, without the empty groups
