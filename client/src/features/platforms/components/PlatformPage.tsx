@@ -19,6 +19,8 @@ import { EmptyState } from '../../../shared/components/EmptyState.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
 import { useListParam } from '../../../shared/hooks/useListParam.ts'
+import { isJobSpace } from '../../../shared/utils/jobSpace.ts'
+import { JobBoardCard } from '../../publications/components/JobBoardCard.tsx'
 import { PublicationCard } from '../../publications/components/PublicationCard.tsx'
 import { PublicationFormDialog } from '../../publications/components/PublicationFormDialog.tsx'
 import { PublicationJobDialog } from '../../publications/components/PublicationJobDialog.tsx'
@@ -79,7 +81,14 @@ export function PlatformPage() {
   )
   const shown = ofType.filter((item) => status === 'all' || item.status === status)
 
-  const addButton = <AddButton label="הוספת פרסום" onClick={() => setDialog('type')} />
+  // Everything on Job Space is a job, so there is no type to ask for
+  const onlyJobs = platform !== undefined && isJobSpace(platform)
+  const addButton = (
+    <AddButton
+      label={onlyJobs ? 'הוספת משרה' : 'הוספת פרסום'}
+      onClick={() => (onlyJobs ? startAdding('job') : setDialog('type'))}
+    />
+  )
 
   return (
     <Page
@@ -116,7 +125,7 @@ export function PlatformPage() {
       headerFooter={
         all.length > 0 && (
           <Tabs
-            aria-label="אילו פרסומים להציג"
+            aria-label={onlyJobs ? 'אילו משרות להציג' : 'אילו פרסומים להציג'}
             value={status}
             onChange={(_event, value: PublicationStatus | 'all') =>
               setStatus(value === 'all' ? '' : value)
@@ -152,8 +161,12 @@ export function PlatformPage() {
       {loaded && platform && all.length === 0 && (
         <EmptyState
           icon={<ArticleOutlinedIcon />}
-          title="עוד אין כאן פרסומים"
-          text="שומרים כאן כל פוסט, מודעה או הודעה שמצאת, ומוסיפים להם משרות ואנשי קשר."
+          title={onlyJobs ? 'עוד אין כאן משרות' : 'עוד אין כאן פרסומים'}
+          text={
+            onlyJobs
+              ? 'מצאת משרה באתר? שומרים אותה כאן עם הקישור להגשה, והיא תופיע גם במסך המשרות.'
+              : 'שומרים כאן כל פוסט, מודעה או הודעה שמצאת, ומוסיפים להם משרות ואנשי קשר.'
+          }
           action={addButton}
         />
       )}
@@ -183,15 +196,20 @@ export function PlatformPage() {
             <Box sx={{ marginInlineStart: 'auto' }}>{addButton}</Box>
           </Stack>
           {shown.length === 0 && (
-            <EmptyState icon={<ArticleOutlinedIcon />} title="אין פרסומים כאלה" />
+            <EmptyState icon={<ArticleOutlinedIcon />} title={onlyJobs ? 'אין משרות כאלה' : 'אין פרסומים כאלה'} />
           )}
-          {shown.map((publication) => (
-            <PublicationCard
-              key={publication.id}
-              publication={publication}
-              onAddJob={() => setJobSource(publication)}
-            />
-          ))}
+          {shown.map((publication) => {
+            const [job, ...otherJobs] = publication.jobs
+            return onlyJobs && job && otherJobs.length === 0 ? (
+              <JobBoardCard key={publication.id} publication={publication} job={job} />
+            ) : (
+              <PublicationCard
+                key={publication.id}
+                publication={publication}
+                onAddJob={() => setJobSource(publication)}
+              />
+            )
+          })}
         </>
       )}
 

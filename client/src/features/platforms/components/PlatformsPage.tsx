@@ -12,6 +12,7 @@ import { EmptyState } from '../../../shared/components/EmptyState.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { Monogram } from '../../../shared/components/Monogram.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
+import { isJobSpace } from '../../../shared/utils/jobSpace.ts'
 import { usePublications } from '../../publications/hooks/usePublications.ts'
 import type { Publication } from '../../publications/types/publications.types.ts'
 import { getCountText } from '../../publications/utils/publicationLabels.ts'
@@ -109,7 +110,7 @@ function PlatformCard({ platform, publications }: PlatformCardProps) {
           <Typography variant="h2">
             <bdi>{platform.name}</bdi>
           </Typography>
-          <Typography sx={{ color: 'text.secondary' }}>{getCountText(own.length)}</Typography>
+          <Typography sx={{ color: 'text.secondary' }}>{getCountText(own.length, isJobSpace(platform))}</Typography>
           {newCount > 0 && (
             <Chip
               size="small"

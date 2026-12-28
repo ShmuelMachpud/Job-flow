@@ -251,7 +251,7 @@ export function PublicationFormDialog({
   return (
     <>
       <FormDialog
-        title={isNew ? NEW_TITLES[type] : 'עריכת פרסום'}
+        title={fromJobSpace ? 'משרה מ-Job Space' : isNew ? NEW_TITLES[type] : 'עריכת פרסום'}
         canSave={canSave}
         getErrorText={getErrorText}
         onSubmit={handleSubmit}

@@ -17,7 +17,11 @@ export const TYPE_LABELS: Record<PublicationType, string> = {
   other: 'אחר',
 }
 
-export function getCountText(count: number): string {
+export function getCountText(count: number, onlyJobs = false): string {
+  if (onlyJobs) {
+    if (count === 0) return 'אין משרות'
+    return count === 1 ? 'משרה אחת' : `${count} משרות`
+  }
   if (count === 0) return 'אין פרסומים'
   return count === 1 ? 'פרסום אחד' : `${count} פרסומים`
 }
