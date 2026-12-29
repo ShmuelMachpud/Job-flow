@@ -4,6 +4,9 @@ export const NOT_APPLIED_LABEL = 'עוד לא פניתי'
 
 export const UNKNOWN_WORKPLACE_LABEL = 'מקום עבודה לא ידוע'
 
+// A platform in the page's address that no job has any more
+export const UNKNOWN_PLATFORM_LABEL = 'לא נמצאה'
+
 export const FIT_LABELS: Record<JobFit, string> = {
   good: 'מתאים',
   borderline: 'גבולי',
