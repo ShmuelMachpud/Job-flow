@@ -1,8 +1,12 @@
 import { useState } from 'react'
 import ChecklistIcon from '@mui/icons-material/Checklist'
+import CheckCircleIcon from '@mui/icons-material/CheckCircle'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
+import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { AddButton } from '../../../shared/components/AddButton.tsx'
 import { EmptyState } from '../../../shared/components/EmptyState.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
@@ -24,6 +28,8 @@ export function TasksPage() {
 
   const tasks = state.status === 'ready' ? state.items : []
   const openGroups = groupOpenTasks(tasks.filter((task) => !isOfClosedJob(task)))
+  const dueGroups = openGroups.filter((group) => group.due)
+  const laterGroups = openGroups.filter((group) => !group.due)
   const closedJobTasks = tasks.filter((task) => task.doneDate === null && isOfClosedJob(task))
   const closedJobGroup = { title: 'של משרות סגורות', tasks: closedJobTasks }
   // The last one done first
@@ -31,6 +37,9 @@ export function TasksPage() {
     .filter((task) => task.doneDate !== null)
     .toSorted((a, b) => b.doneDate!.localeCompare(a.doneDate!) || b.id - a.id)
   const doneGroup = { title: 'בוצעו', tasks: doneTasks }
+
+  // A CV or a message that was just recorded moves the goals too
+  const refreshGoals = () => void goals.refresh()
 
   const addButton = <AddButton label="משימה חדשה" onClick={() => setAdding(true)} />
 
@@ -65,17 +74,43 @@ export function TasksPage() {
               action={addButton}
             />
           )}
-          <Stack spacing={3}>
-            <TaskList
-              groups={[
-                ...openGroups,
-                ...(showOfClosed && closedJobTasks.length > 0 ? [closedJobGroup] : []),
-                ...(showDone && doneTasks.length > 0 ? [doneGroup] : []),
-              ]}
-              // A CV or a message that was just recorded moves the goals too
-              onEventAdded={() => void goals.refresh()}
-            />
-          </Stack>
+          {/* What to do now beside what comes later. On a phone it is first */}
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: {
+                xs: 'minmax(0, 1fr)',
+                md: openGroups.length > 0 ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)',
+              },
+              alignItems: 'start',
+              gap: 3,
+            }}
+          >
+            <Stack component="section" spacing={2}>
+              {openGroups.length > 0 && <Typography variant="h2">לעשות עכשיו</Typography>}
+              {openGroups.length > 0 && dueGroups.length === 0 && (
+                <Paper
+                  variant="outlined"
+                  sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 2 }}
+                >
+                  <CheckCircleIcon color="primary" />
+                  <Typography>אין משימות להיום</Typography>
+                </Paper>
+              )}
+              <TaskList groups={dueGroups} onEventAdded={refreshGoals} />
+            </Stack>
+            <Stack component="section" spacing={2}>
+              {laterGroups.length > 0 && <Typography variant="h2">בהמשך</Typography>}
+              <TaskList groups={laterGroups} onEventAdded={refreshGoals} />
+            </Stack>
+          </Box>
+          <TaskList
+            groups={[
+              ...(showOfClosed && closedJobTasks.length > 0 ? [closedJobGroup] : []),
+              ...(showDone && doneTasks.length > 0 ? [doneGroup] : []),
+            ]}
+            onEventAdded={refreshGoals}
+          />
           {closedJobTasks.length > 0 && (
             <Button
               onClick={() => setShowOfClosed(!showOfClosed)}

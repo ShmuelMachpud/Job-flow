@@ -7,6 +7,8 @@ export interface TaskGroup {
   tasks: Task[]
   // The title already says the date of all of them
   sameDay?: boolean
+  // Something to do by now
+  due?: boolean
 }
 
 export function formatDueDate(date: string): string {
@@ -33,14 +35,19 @@ export function groupOpenTasks(tasks: Task[]): TaskGroup[] {
   const weekEnd = addDays(7)
   const open = tasks.filter((task) => task.doneDate === null)
   return [
-    { title: 'באיחור', tasks: open.filter((task) => task.dueDate < today) },
-    { title: 'היום', tasks: open.filter((task) => task.dueDate === today), sameDay: true },
+    { title: 'באיחור', tasks: open.filter((task) => task.dueDate < today), due: true },
+    {
+      title: 'היום',
+      tasks: open.filter((task) => task.dueDate === today),
+      sameDay: true,
+      due: true,
+    },
     { title: 'מחר', tasks: open.filter((task) => task.dueDate === tomorrow), sameDay: true },
     {
       title: 'ב-7 הימים הקרובים',
       tasks: open.filter((task) => task.dueDate > tomorrow && task.dueDate <= weekEnd),
     },
-    { title: 'בהמשך', tasks: open.filter((task) => task.dueDate > weekEnd) },
+    { title: 'אחרי זה', tasks: open.filter((task) => task.dueDate > weekEnd) },
   ].filter((group) => group.tasks.length > 0)
 }
 

@@ -11,9 +11,20 @@ export interface GoalInput {
   platformId: number | null
 }
 
+// A day or a week that is over
+export interface PastPeriod {
+  // The day, or the week's Sunday
+  startDate: string
+  // The target at the time
+  target: number
+  done: number
+}
+
 export interface Goal extends GoalInput {
   id: number
   platformName: string | null
   // How many times it was done in the current day or week
   done: number
+  // The last ones since the goal was added, the newest first
+  history: PastPeriod[]
 }

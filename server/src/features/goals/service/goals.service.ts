@@ -1,6 +1,15 @@
+import { withTransaction } from "../../../shared/db/db.js";
 import { HttpError } from "../../../shared/errors/httpError.js";
 import { isOwnPlatform } from "../../platforms/service/platforms.service.js";
-import { deleteGoal, findGoal, findGoals, insertGoal, updateGoal } from "../dal/goals.dal.js";
+import {
+  deleteGoal,
+  deleteGoalTargets,
+  findGoal,
+  findGoals,
+  insertGoal,
+  saveGoalTarget,
+  updateGoal,
+} from "../dal/goals.dal.js";
 import type { Goal, GoalInput } from "../types/goals.types.js";
 
 export function listGoals(userId: number): Promise<Goal[]> {
@@ -9,17 +18,32 @@ export function listGoals(userId: number): Promise<Goal[]> {
 
 export async function addGoal(userId: number, input: GoalInput): Promise<Goal> {
   await checkPlatform(userId, input.platformId);
-  return getGoal(userId, await insertGoal(userId, input));
+  const id = await withTransaction(async (client) => {
+    const goalId = await insertGoal(client, userId, input);
+    await saveGoalTarget(client, goalId, input.target);
+    return goalId;
+  });
+  return getGoal(userId, id);
 }
 
 export async function editGoal(userId: number, id: number, input: GoalInput): Promise<Goal> {
   await checkPlatform(userId, input.platformId);
-  await updateGoal(userId, id, input);
+  await withTransaction(async (client) => {
+    const old = await updateGoal(client, userId, id, input);
+    if (!old) return;
+    // The old targets were for something else to do
+    if (!isSameAction(old, input)) await deleteGoalTargets(client, id);
+    await saveGoalTarget(client, id, input.target);
+  });
   return getGoal(userId, id);
 }
 
 export async function removeGoal(userId: number, id: number): Promise<void> {
   if (!(await deleteGoal(userId, id))) throw new HttpError(404, "Goal not found");
+}
+
+function isSameAction(a: GoalInput, b: GoalInput): boolean {
+  return a.action === b.action && a.period === b.period && a.platformId === b.platformId;
 }
 
 async function getGoal(userId: number, id: number): Promise<Goal> {

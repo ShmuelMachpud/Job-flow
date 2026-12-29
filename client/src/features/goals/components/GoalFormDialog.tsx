@@ -33,8 +33,14 @@ export function GoalFormDialog({ goal, onSave, onClose }: GoalFormDialogProps) {
   }
 
   const targetNumber = Number(target)
-  const targetOk =
-    Number.isInteger(targetNumber) && targetNumber >= 1 && targetNumber <= MAX_TARGET
+  const targetOk = Number.isInteger(targetNumber) && targetNumber >= 1 && targetNumber <= MAX_TARGET
+
+  // A new target counts from now on. A goal for something else has no history yet
+  const restarts =
+    goal !== null &&
+    (action !== goal.action ||
+      period !== goal.period ||
+      platformId !== String(goal.platformId ?? ''))
 
   const handleSubmit = async () => {
     await onSave({
@@ -86,6 +92,11 @@ export function GoalFormDialog({ goal, onSave, onClose }: GoalFormDialogProps) {
       />
       {platforms.status === 'error' && (
         <Alert severity="error">לא הצלחנו לטעון את הפלטפורמות</Alert>
+      )}
+      {restarts && (
+        <Alert severity="warning">
+          זה יעד למשהו אחר, אז ההיסטוריה שלו תתחיל מחדש. כדי לשמור אותה אפשר להוסיף יעד חדש.
+        </Alert>
       )}
       <Alert severity="info">
         היעד מתקדם לבד לפי מה שרושמים בציר הזמן של המשרות ואנשי הקשר, ומתחיל מאפס בכל יום או שבוע.
