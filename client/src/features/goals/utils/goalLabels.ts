@@ -12,6 +12,11 @@ export const GOAL_PERIOD_LABELS: Record<GoalPeriod, string> = {
   week: 'כל שבוע, מיום ראשון',
 }
 
+export const PREVIOUS_PERIOD_LABELS: Record<GoalPeriod, string> = {
+  day: 'אתמול',
+  week: 'שבוע שעבר',
+}
+
 export const CURRENT_PERIOD_LABELS: Record<GoalPeriod, string> = {
   day: 'היום',
   week: 'השבוע',

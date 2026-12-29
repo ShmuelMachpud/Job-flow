@@ -1,20 +1,16 @@
 import { useState } from 'react'
 import ChecklistIcon from '@mui/icons-material/Checklist'
-import CheckCircleIcon from '@mui/icons-material/CheckCircle'
-import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
-import Paper from '@mui/material/Paper'
-import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
 import { AddButton } from '../../../shared/components/AddButton.tsx'
 import { EmptyState } from '../../../shared/components/EmptyState.tsx'
 import { LoadError } from '../../../shared/components/LoadError.tsx'
 import { Page } from '../../../shared/components/Page.tsx'
+import { formatDayAndMonth, formatDayName, getToday } from '../../../shared/utils/date.ts'
 import { GoalsSection } from '../../goals/components/GoalsSection.tsx'
 import { useGoals } from '../../goals/hooks/useGoals.ts'
 import { useFreshTasks } from '../hooks/useTasks.ts'
-import { groupOpenTasks, isOfClosedJob } from '../utils/taskDates.ts'
+import { groupTasksByDay, isOfClosedJob } from '../utils/taskDates.ts'
 import { getErrorText } from '../utils/taskErrors.ts'
 import { TaskFormDialog } from './TaskFormDialog.tsx'
 import { TaskList } from './TaskList.tsx'
@@ -27,11 +23,10 @@ export function TasksPage() {
   const [showOfClosed, setShowOfClosed] = useState(false)
 
   const tasks = state.status === 'ready' ? state.items : []
-  const openGroups = groupOpenTasks(tasks.filter((task) => !isOfClosedJob(task)))
-  const dueGroups = openGroups.filter((group) => group.due)
-  const laterGroups = openGroups.filter((group) => !group.due)
+  const shownTasks = tasks.filter((task) => !isOfClosedJob(task))
+  const hasOpenTasks = shownTasks.some((task) => task.doneDate === null)
   const closedJobTasks = tasks.filter((task) => task.doneDate === null && isOfClosedJob(task))
-  const closedJobGroup = { title: 'של משרות סגורות', tasks: closedJobTasks }
+  const closedJobGroup = { title: 'משרות סגורות', tasks: closedJobTasks }
   // The last one done first
   const doneTasks = tasks
     .filter((task) => task.doneDate !== null)
@@ -47,9 +42,9 @@ export function TasksPage() {
     <Page
       kind="task"
       title="משימות"
-      subtitle="היעדים שלך, ומה לעשות היום ובהמשך"
+      subtitle={`${formatDayName(getToday())}, ${formatDayAndMonth(getToday())}`}
       subtitleOnPhone={false}
-      actions={openGroups.length > 0 && addButton}
+      actions={hasOpenTasks && addButton}
     >
       <GoalsSection goals={goals} />
 
@@ -66,7 +61,7 @@ export function TasksPage() {
 
       {state.status === 'ready' && (
         <>
-          {openGroups.length === 0 && (
+          {!hasOpenTasks && (
             <EmptyState
               icon={<ChecklistIcon />}
               title="אין משימות פתוחות"
@@ -74,38 +69,10 @@ export function TasksPage() {
               action={addButton}
             />
           )}
-          {/* What to do now beside what comes later. On a phone it is first */}
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: {
-                xs: 'minmax(0, 1fr)',
-                md: openGroups.length > 0 ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)',
-              },
-              alignItems: 'start',
-              gap: 3,
-            }}
-          >
-            <Stack component="section" spacing={2}>
-              {openGroups.length > 0 && <Typography variant="h2">לעשות עכשיו</Typography>}
-              {openGroups.length > 0 && dueGroups.length === 0 && (
-                <Paper
-                  variant="outlined"
-                  sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 2 }}
-                >
-                  <CheckCircleIcon color="primary" />
-                  <Typography>אין משימות להיום</Typography>
-                </Paper>
-              )}
-              <TaskList groups={dueGroups} onEventAdded={refreshGoals} />
-            </Stack>
-            <Stack component="section" spacing={2}>
-              {laterGroups.length > 0 && <Typography variant="h2">בהמשך</Typography>}
-              <TaskList groups={laterGroups} onEventAdded={refreshGoals} />
-            </Stack>
-          </Box>
           <TaskList
+            diary
             groups={[
+              ...(hasOpenTasks ? groupTasksByDay(shownTasks) : []),
               ...(showOfClosed && closedJobTasks.length > 0 ? [closedJobGroup] : []),
               ...(showDone && doneTasks.length > 0 ? [doneGroup] : []),
             ]}

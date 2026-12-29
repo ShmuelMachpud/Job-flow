@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import Alert from '@mui/material/Alert'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import List from '@mui/material/List'
 import Paper from '@mui/material/Paper'
 import Snackbar from '@mui/material/Snackbar'
-import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
 import { EventFormDialog } from '../../timeline/components/EventFormDialog.tsx'
@@ -19,6 +19,8 @@ import { TaskItem } from './TaskItem.tsx'
 
 interface TaskListProps {
   groups: TaskGroup[]
+  // Each group is a day
+  diary?: boolean
   // The job or the contact whose page this is
   owner?: TaskLink
   // Runs after a task that was done is recorded in a timeline
@@ -26,7 +28,7 @@ interface TaskListProps {
 }
 
 // Stays on the page also without tasks, because it says what happened to the last one
-export function TaskList({ groups, owner, onEventAdded }: TaskListProps) {
+export function TaskList({ groups, diary = false, owner, onEventAdded }: TaskListProps) {
   const { edit, remove, complete, reopen } = useTasks()
   const [dialog, setDialog] = useState<{ type: 'edit' | 'delete' | 'done'; task: Task } | null>(
     null,
@@ -76,34 +78,73 @@ export function TaskList({ groups, owner, onEventAdded }: TaskListProps) {
   return (
     <>
       {error && <Alert severity="error">{error}</Alert>}
-      {groups.map(({ title, tasks, sameDay = false }) => (
-        <Stack key={title} component="section" spacing={1}>
-          <Typography
-            variant="body2"
-            component="h3"
-            sx={{ fontWeight: 700, color: 'text.secondary' }}
+      {groups.map(({ title, note, tasks, sameDay = false, late = false, emptyText }) => (
+        <Box
+          key={title + (note ?? '')}
+          component="section"
+          sx={{
+            display: 'grid',
+            // As a diary, the day stands beside its tasks. On a phone it is above them
+            gridTemplateColumns: {
+              xs: 'minmax(0, 1fr)',
+              md: diary ? '128px minmax(0, 1fr)' : null,
+            },
+            columnGap: 2,
+            rowGap: 1,
+          }}
+        >
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: { xs: 'row', md: diary ? 'column' : 'row' },
+              alignItems: { xs: 'baseline', md: diary ? 'flex-start' : 'baseline' },
+              columnGap: 1,
+              pt: { md: diary ? 1.75 : 0 },
+            }}
           >
-            {title} ({tasks.length})
-          </Typography>
-          <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
-            <List disablePadding>
-              {tasks.map((task, index) => (
-                <TaskItem
-                  key={task.id}
-                  task={task}
-                  owner={owner}
-                  sameDay={sameDay}
-                  divider={index < tasks.length - 1}
-                  disabled={savingId === task.id}
-                  onToggle={() => toggle(task)}
-                  onMove={(date) => move(task, date)}
-                  onEdit={() => setDialog({ type: 'edit', task })}
-                  onDelete={() => setDialog({ type: 'delete', task })}
-                />
-              ))}
-            </List>
-          </Paper>
-        </Stack>
+            <Typography
+              component="h3"
+              sx={{
+                fontWeight: 700,
+                ...(diary ? { fontSize: '1.125rem', lineHeight: 1.3 } : { typography: 'body2' }),
+                ...(late && { color: 'error.main' }),
+              }}
+            >
+              {title}
+              {!diary && ` (${tasks.length})`}
+            </Typography>
+            {note && (
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                {note}
+              </Typography>
+            )}
+          </Box>
+          {tasks.length === 0 && (
+            <Typography sx={{ color: 'text.secondary', py: { xs: 0, md: 1.75 } }}>
+              {emptyText}
+            </Typography>
+          )}
+          {tasks.length > 0 && (
+            <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
+              <List disablePadding>
+                {tasks.map((task, index) => (
+                  <TaskItem
+                    key={task.id}
+                    task={task}
+                    owner={owner}
+                    sameDay={sameDay}
+                    divider={index < tasks.length - 1}
+                    disabled={savingId === task.id}
+                    onToggle={() => toggle(task)}
+                    onMove={(date) => move(task, date)}
+                    onEdit={() => setDialog({ type: 'edit', task })}
+                    onDelete={() => setDialog({ type: 'delete', task })}
+                  />
+                ))}
+              </List>
+            </Paper>
+          )}
+        </Box>
       ))}
 
       {dialog?.type === 'edit' && (
