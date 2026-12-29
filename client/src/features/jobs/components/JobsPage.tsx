@@ -5,6 +5,7 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Snackbar from '@mui/material/Snackbar'
+import Stack from '@mui/material/Stack'
 import { useNavigate } from 'react-router'
 import { AddButton } from '../../../shared/components/AddButton.tsx'
 import { EmptyState } from '../../../shared/components/EmptyState.tsx'
@@ -19,6 +20,7 @@ import { getErrorText } from '../utils/jobErrors.ts'
 import { EMPTY_JOB_FORM } from '../utils/jobForm.ts'
 import type { Job } from '../types/jobs.types.ts'
 import { isClosed } from '../utils/jobStatus.ts'
+import { ActiveJobFilters } from './ActiveJobFilters.tsx'
 import { JobEventDialog } from './JobEventDialog.tsx'
 import { JobFilters } from './JobFilters.tsx'
 import { JobFormDialog } from './JobFormDialog.tsx'
@@ -96,19 +98,42 @@ export function JobsPage() {
         />
       )}
 
-      {(allJobs.length >= MIN_ITEMS_TO_SEARCH || search !== '') && (
-        <SearchField label="חיפוש לפי תפקיד, חברה או איש קשר" value={search} onChange={setSearch} />
-      )}
-
-      {allJobs.length > 0 && <JobFilters jobs={listJobs} allJobs={allJobs} filters={filters} />}
-
-      {listJobs.length > 0 && (
-        <StageFilterChips
-          jobs={filters.applyAllButStage(listJobs)}
-          labels={filters.getStageLabels(listJobs)}
-          value={filters.stage}
-          onChange={filters.setStage}
-        />
+      {allJobs.length > 0 && (
+        <Stack spacing={1.5}>
+          {/* One line on wide screens: the stages, and then the search and the other filters */}
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: { xs: 'column-reverse', md: 'row' },
+              alignItems: { md: 'flex-start' },
+              gap: 1.5,
+            }}
+          >
+            <Box sx={{ flex: 1, minWidth: 0, maxWidth: '100%', pt: { md: 0.5 } }}>
+              {listJobs.length > 0 && (
+                <StageFilterChips
+                  jobs={filters.applyAllButStage(listJobs)}
+                  labels={filters.getStageLabels(listJobs)}
+                  value={filters.stage}
+                  onChange={filters.setStage}
+                />
+              )}
+            </Box>
+            <Box sx={{ display: 'flex', gap: 1, flexShrink: 0 }}>
+              {(allJobs.length >= MIN_ITEMS_TO_SEARCH || search !== '') && (
+                <Box sx={{ width: { xs: 'auto', md: 260 }, flex: { xs: 1, md: 'none' } }}>
+                  <SearchField
+                    label="תפקיד, חברה או איש קשר"
+                    value={search}
+                    onChange={setSearch}
+                  />
+                </Box>
+              )}
+              <JobFilters jobs={listJobs} allJobs={allJobs} filters={filters} />
+            </Box>
+          </Box>
+          <ActiveJobFilters allJobs={allJobs} filters={filters} />
+        </Stack>
       )}
 
       {allJobs.length > 0 && shownJobs.length === 0 && (
@@ -122,6 +147,18 @@ export function JobsPage() {
                 : showClosed
                   ? 'אין משרות סגורות'
                   : 'אין משרות פעילות'
+          }
+          action={
+            (listJobs.length > 0 || search !== '') && (
+              <Button
+                onClick={() => {
+                  setSearch('')
+                  filters.clear()
+                }}
+              >
+                הצגת כל המשרות
+              </Button>
+            )
           }
         />
       )}

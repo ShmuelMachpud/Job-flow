@@ -28,7 +28,7 @@ export function JobsTable({ jobs, sort, onSort, onUpdate }: JobsTableProps) {
     {
       key: 'role',
       title: 'משרה',
-      width: '23%',
+      width: '22%',
       render: (job) => (
         <>
           <Link
@@ -42,13 +42,14 @@ export function JobsTable({ jobs, sort, onSort, onUpdate }: JobsTableProps) {
           <CellNote>
             <JobSummary job={job} />
           </CellNote>
+          {job.fit && <CellNote>התאמה: {FIT_LABELS[job.fit]}</CellNote>}
         </>
       ),
     },
     {
       key: 'stage',
       title: 'סטטוס',
-      width: '13%',
+      width: '16%',
       render: (job) => (
         <>
           <StageChip job={job} />
@@ -56,11 +57,10 @@ export function JobsTable({ jobs, sort, onSort, onUpdate }: JobsTableProps) {
           {job.stageDate && job.stageDate !== job.sent?.date && (
             <CellNote>{formatDate(job.stageDate)}</CellNote>
           )}
-          {job.fit && <CellNote>התאמה: {FIT_LABELS[job.fit]}</CellNote>}
         </>
       ),
     },
-    { key: 'sent', title: 'נשלח', width: '14%', render: renderSent },
+    { key: 'sent', title: 'נשלח', width: '13%', render: renderSent },
     { key: 'through', title: 'דרך מי', width: '13%', render: renderThrough },
     {
       key: 'platform',

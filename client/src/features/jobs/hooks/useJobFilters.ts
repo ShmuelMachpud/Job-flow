@@ -59,6 +59,12 @@ export function useJobFilters() {
 
   const sortText = toSortText(sort)
 
+  const clearFolded = () => {
+    setSent('all')
+    setFit('all')
+    setPlatform('all')
+  }
+
   // For counting the jobs of each stage
   const applyAllButStage = (jobs: Job[]) =>
     jobs.filter(
@@ -88,15 +94,13 @@ export function useJobFilters() {
       ? sortText
       : toSortText(DEFAULT_JOB_SORT)) as keyof typeof JOB_SORT_LABELS,
     setSortText: setSortParam,
-    // Without the stage, which is always in view
+    // Behind the filter button. The stage is always in view
     foldedCount: [sent, fit, platform].filter((value) => value !== 'all').length,
-    isFiltered: sent !== 'all' || stage !== 'all' || fit !== 'all' || platform !== 'all',
     clear: () => {
-      setSent('all')
       setStage('all')
-      setFit('all')
-      setPlatform('all')
+      clearFolded()
     },
+    clearFolded,
     // Only the stages that the jobs are in, and the chosen one
     getStageLabels: (jobs: Job[]) =>
       Object.fromEntries(
