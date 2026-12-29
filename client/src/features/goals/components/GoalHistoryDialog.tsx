@@ -10,66 +10,66 @@ import DialogTitle from '@mui/material/DialogTitle'
 import LinearProgress from '@mui/material/LinearProgress'
 import Typography from '@mui/material/Typography'
 import { useCloseOnBack } from '../../../shared/hooks/useCloseOnBack.ts'
-import type { Goal } from '../types/goals.types.ts'
-import { describeHistory, formatPeriod, getPercent, isReached } from '../utils/goalHistory.ts'
+import type { GoalGroup } from '../utils/goalGroups.ts'
+import { describeHistory, formatPeriod } from '../utils/goalHistory.ts'
 import { GOAL_ACTION_LABELS } from '../utils/goalLabels.ts'
 
 interface GoalHistoryDialogProps {
-  goals: Goal[]
+  groups: GoalGroup[]
   // The one to show first
-  goalId: number
+  groupKey: string
   onClose: () => void
 }
 
 // What the target was in each past day or week, and how much was done
-export function GoalHistoryDialog({ goals, goalId, onClose }: GoalHistoryDialogProps) {
-  const [shownId, setShownId] = useState(goalId)
-  const goal = goals.find(({ id }) => id === shownId)
+export function GoalHistoryDialog({ groups, groupKey, onClose }: GoalHistoryDialogProps) {
+  const [shownKey, setShownKey] = useState(groupKey)
+  const group = groups.find(({ key }) => key === shownKey)
   useCloseOnBack(onClose)
 
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="sm">
       <DialogTitle>יעדים קודמים</DialogTitle>
       <DialogContent>
-        {goals.length > 1 && (
+        {groups.length > 1 && (
           <Box
             role="group"
             aria-label="איזה יעד להציג"
             sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}
           >
-            {goals.map(({ id, action, period, platformName }) => (
+            {groups.map(({ key, action, period, goals }) => (
               <Chip
-                key={id}
+                key={key}
                 label={[
                   `${GOAL_ACTION_LABELS[action]} ${period === 'day' ? 'ביום' : 'בשבוע'}`,
-                  platformName,
+                  goals.length === 1 && goals[0].platformName,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
-                color={id === shownId ? 'primary' : 'default'}
-                variant={id === shownId ? 'filled' : 'outlined'}
-                aria-pressed={id === shownId}
-                onClick={() => setShownId(id)}
+                color={key === shownKey ? 'primary' : 'default'}
+                variant={key === shownKey ? 'filled' : 'outlined'}
+                aria-pressed={key === shownKey}
+                onClick={() => setShownKey(key)}
               />
             ))}
           </Box>
         )}
 
-        {goal && goal.history.length === 0 && (
+        {group && group.history.length === 0 && (
           <Typography sx={{ color: 'text.secondary' }}>
-            {goal.period === 'day'
+            {group.period === 'day'
               ? 'היעד התחיל היום. ממחר יופיעו כאן הימים הקודמים.'
               : 'היעד התחיל השבוע. משבוע הבא יופיעו כאן השבועות הקודמים.'}
           </Typography>
         )}
 
-        {goal && goal.history.length > 0 && (
+        {group && group.history.length > 0 && (
           <>
             <Typography sx={{ fontWeight: 600 }}>
-              {describeHistory(goal.period, goal.history)}
+              {describeHistory(group.period, group.history)}
             </Typography>
             <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
-              {goal.history.map((past) => (
+              {group.history.map((past) => (
                 <Box
                   key={past.startDate}
                   component="li"
@@ -77,9 +77,9 @@ export function GoalHistoryDialog({ goals, goalId, onClose }: GoalHistoryDialogP
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.75 }}>
                     <Typography variant="body2" sx={{ flexGrow: 1 }}>
-                      {formatPeriod(goal.period, past.startDate)}
+                      {formatPeriod(group.period, past.startDate)}
                     </Typography>
-                    {isReached(past) && (
+                    {past.percent >= 100 && (
                       <CheckCircleIcon color="primary" fontSize="small" titleAccess="היעד הושג" />
                     )}
                     <Typography variant="body2" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
@@ -89,9 +89,27 @@ export function GoalHistoryDialog({ goals, goalId, onClose }: GoalHistoryDialogP
                   <LinearProgress
                     aria-hidden
                     variant="determinate"
-                    value={getPercent(past)}
+                    value={past.percent}
                     sx={{ height: 6, borderRadius: 3, bgcolor: 'divider' }}
                   />
+                  {past.parts.length > 1 && (
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        columnGap: 2,
+                        mt: 0.75,
+                        typography: 'body2',
+                        color: 'text.secondary',
+                      }}
+                    >
+                      {past.parts.map(({ id, platformName, done, target }) => (
+                        <span key={id}>
+                          <bdi>{platformName}</bdi>: {done} מתוך {target}
+                        </span>
+                      ))}
+                    </Box>
+                  )}
                 </Box>
               ))}
             </Box>

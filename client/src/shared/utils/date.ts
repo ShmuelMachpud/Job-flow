@@ -19,6 +19,29 @@ export function formatDate(date: string): string {
   return date.split('-').map(Number).reverse().join('.')
 }
 
+// These dates have no time, so they are read and written as UTC
+const dayName = new Intl.DateTimeFormat('he', { weekday: 'long', timeZone: 'UTC' })
+const dayLetter = new Intl.DateTimeFormat('he', { weekday: 'narrow', timeZone: 'UTC' })
+const dayAndMonth = new Intl.DateTimeFormat('he', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+})
+
+// יום ראשון
+export function formatDayName(date: string): string {
+  return dayName.format(Date.parse(date))
+}
+
+export function formatDayLetter(date: string): string {
+  return dayLetter.format(Date.parse(date))
+}
+
+// 5 בינואר
+export function formatDayAndMonth(date: string): string {
+  return dayAndMonth.format(Date.parse(date))
+}
+
 // The date that many days from today
 export function addDays(days: number): string {
   const now = new Date()

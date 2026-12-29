@@ -1,4 +1,12 @@
-import { addDays, formatDate, getToday, getTomorrow } from '../../../shared/utils/date.ts'
+import { groupBy } from '../../../shared/utils/groupBy.ts'
+import {
+  addDays,
+  formatDate,
+  formatDayAndMonth,
+  formatDayName,
+  getToday,
+  getTomorrow,
+} from '../../../shared/utils/date.ts'
 import { CLOSED_STAGES } from '../../timeline/types/timeline.types.ts'
 import type { Task } from '../types/tasks.types.ts'
 
@@ -7,8 +15,11 @@ export interface TaskGroup {
   tasks: Task[]
   // The title already says the date of all of them
   sameDay?: boolean
-  // Something to do by now
-  due?: boolean
+  // Something small beside the title
+  note?: string
+  late?: boolean
+  // What to say when there are no tasks
+  emptyText?: string
 }
 
 export function formatDueDate(date: string): string {
@@ -35,20 +46,48 @@ export function groupOpenTasks(tasks: Task[]): TaskGroup[] {
   const weekEnd = addDays(7)
   const open = tasks.filter((task) => task.doneDate === null)
   return [
-    { title: 'באיחור', tasks: open.filter((task) => task.dueDate < today), due: true },
+    { title: 'באיחור', tasks: open.filter((task) => task.dueDate < today) },
     {
       title: 'היום',
       tasks: open.filter((task) => task.dueDate === today),
       sameDay: true,
-      due: true,
     },
     { title: 'מחר', tasks: open.filter((task) => task.dueDate === tomorrow), sameDay: true },
     {
       title: 'ב-7 הימים הקרובים',
       tasks: open.filter((task) => task.dueDate > tomorrow && task.dueDate <= weekEnd),
     },
-    { title: 'אחרי זה', tasks: open.filter((task) => task.dueDate > weekEnd) },
+    { title: 'בהמשך', tasks: open.filter((task) => task.dueDate > weekEnd) },
   ].filter((group) => group.tasks.length > 0)
+}
+
+// The open tasks as a diary: the late ones, today also without tasks, and every other day that has tasks
+export function groupTasksByDay(tasks: Task[]): TaskGroup[] {
+  const today = getToday()
+  const open = tasks.filter((task) => task.doneDate === null)
+  const late = open.filter((task) => task.dueDate < today)
+  const days = groupBy(
+    open.filter((task) => task.dueDate > today),
+    (task) => task.dueDate,
+  )
+  return [
+    ...(late.length > 0 ? [{ title: 'באיחור', tasks: late, late: true }] : []),
+    {
+      title: 'היום',
+      note: formatDayAndMonth(today),
+      tasks: open.filter((task) => task.dueDate === today),
+      sameDay: true,
+      emptyText: late.length > 0 ? 'אין עוד משימות להיום' : 'אין משימות להיום',
+    },
+    ...[...days]
+      .toSorted(([a], [b]) => a.localeCompare(b))
+      .map(([date, dayTasks]) => ({
+        title: date === getTomorrow() ? 'מחר' : formatDayName(date),
+        note: formatDayAndMonth(date),
+        tasks: dayTasks,
+        sameDay: true,
+      })),
+  ]
 }
 
 // The days that an open task can be moved to in one press
