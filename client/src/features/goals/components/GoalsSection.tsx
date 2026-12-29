@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import AddIcon from '@mui/icons-material/Add'
+import HistoryIcon from '@mui/icons-material/History'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Paper from '@mui/material/Paper'
+import Skeleton from '@mui/material/Skeleton'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { DeleteDialog } from '../../../shared/components/DeleteDialog.tsx'
@@ -13,26 +14,37 @@ import { getErrorText } from '../utils/goalErrors.ts'
 import { GOAL_ACTION_LABELS } from '../utils/goalLabels.ts'
 import { GoalCard } from './GoalCard.tsx'
 import { GoalFormDialog } from './GoalFormDialog.tsx'
+import { GoalHistoryDialog } from './GoalHistoryDialog.tsx'
 
-type OpenDialog = { type: 'add' } | { type: 'edit' | 'delete'; goal: Goal }
+type OpenDialog = { type: 'add' } | { type: 'edit' | 'delete' | 'history'; goal: Goal }
 
 export function GoalsSection({ goals }: { goals: ReturnType<typeof useGoals> }) {
   const { state, retry, add, edit, remove } = goals
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const closeDialog = () => setDialog(null)
 
-  if (state.status === 'loading') return null
+  // As high as the goals, so that the tasks below stay in place
+  if (state.status === 'loading') return <Skeleton variant="rounded" height={260} />
 
   return (
-    <Paper variant="outlined" component="section" sx={{ px: 2, py: 1.5 }}>
+    <Stack component="section" spacing={1.5}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-        <Typography variant="h2" sx={{ fontSize: '1rem' }}>
-          יעדים
-        </Typography>
+        <Typography variant="h2">יעדים</Typography>
         {state.status === 'ready' && (
-          <Button size="small" startIcon={<AddIcon />} onClick={() => setDialog({ type: 'add' })}>
-            יעד חדש
-          </Button>
+          <Stack direction="row" spacing={1}>
+            {state.items.length > 0 && (
+              <Button
+                size="small"
+                startIcon={<HistoryIcon />}
+                onClick={() => setDialog({ type: 'history', goal: state.items[0] })}
+              >
+                יעדים קודמים
+              </Button>
+            )}
+            <Button size="small" startIcon={<AddIcon />} onClick={() => setDialog({ type: 'add' })}>
+              יעד חדש
+            </Button>
+          </Stack>
         )}
       </Stack>
 
@@ -51,11 +63,16 @@ export function GoalsSection({ goals }: { goals: ReturnType<typeof useGoals> }) 
           component="ul"
           sx={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))',
-            columnGap: 4,
-            rowGap: 1,
+            gridTemplateColumns: { sm: 'repeat(auto-fit, minmax(280px, 1fr))' },
+            // One line that scrolls sideways on a phone, so that the tasks are in view too
+            gridAutoFlow: { xs: 'column', sm: 'row' },
+            gridAutoColumns: { xs: state.items.length > 1 ? '82%' : '100%', sm: 'auto' },
+            overflowX: { xs: 'auto', sm: 'visible' },
+            scrollSnapType: { xs: 'x mandatory', sm: 'none' },
+            scrollbarWidth: 'none',
+            '& > li': { scrollSnapAlign: 'start' },
+            gap: 2,
             m: 0,
-            mt: 0.5,
             p: 0,
             listStyle: 'none',
           }}
@@ -64,6 +81,7 @@ export function GoalsSection({ goals }: { goals: ReturnType<typeof useGoals> }) 
             <GoalCard
               key={goal.id}
               goal={goal}
+              onShowHistory={() => setDialog({ type: 'history', goal })}
               onEdit={() => setDialog({ type: 'edit', goal })}
               onDelete={() => setDialog({ type: 'delete', goal })}
             />
@@ -79,6 +97,9 @@ export function GoalsSection({ goals }: { goals: ReturnType<typeof useGoals> }) 
           onClose={closeDialog}
         />
       )}
+      {dialog?.type === 'history' && state.status === 'ready' && (
+        <GoalHistoryDialog goals={state.items} goalId={dialog.goal.id} onClose={closeDialog} />
+      )}
       {dialog?.type === 'delete' && (
         <DeleteDialog
           title="מחיקת יעד"
@@ -86,9 +107,10 @@ export function GoalsSection({ goals }: { goals: ReturnType<typeof useGoals> }) 
           onDelete={() => remove(dialog.goal.id)}
           onClose={closeDialog}
         >
-          למחוק את היעד "{GOAL_ACTION_LABELS[dialog.goal.action]}"? מה שנרשם בציר הזמן יישאר.
+          למחוק את היעד "{GOAL_ACTION_LABELS[dialog.goal.action]}"? גם ההיסטוריה שלו תימחק. מה שנרשם
+          בציר הזמן יישאר.
         </DeleteDialog>
       )}
-    </Paper>
+    </Stack>
   )
 }

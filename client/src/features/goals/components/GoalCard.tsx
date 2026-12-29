@@ -1,64 +1,74 @@
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import Box from '@mui/material/Box'
 import LinearProgress from '@mui/material/LinearProgress'
+import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
 import { RowMenu } from '../../../shared/components/RowMenu.tsx'
 import type { Goal } from '../types/goals.types.ts'
+import { getPercent, isReached } from '../utils/goalHistory.ts'
 import { CURRENT_PERIOD_LABELS, GOAL_ACTION_LABELS } from '../utils/goalLabels.ts'
+import { GoalHistoryBars } from './GoalHistoryBars.tsx'
 
 interface GoalCardProps {
   goal: Goal
+  onShowHistory: () => void
   onEdit: () => void
   onDelete: () => void
 }
 
-// Low, so that the tasks below the goals are in view too
-export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
+// How much is done now, and how it went in the last days or weeks
+export function GoalCard({ goal, onShowHistory, onEdit, onDelete }: GoalCardProps) {
   const label = GOAL_ACTION_LABELS[goal.action]
   const period = CURRENT_PERIOD_LABELS[goal.period]
-  const reached = goal.done >= goal.target
 
   return (
-    <Box component="li" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-        <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mb: 0.5 }}>
-          <Typography component="span" sx={{ fontWeight: 600 }}>
+    <Paper
+      variant="outlined"
+      component="li"
+      sx={{ display: 'flex', flexDirection: 'column', p: 2, pt: 1.5 }}
+    >
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+        <Box sx={{ flexGrow: 1, minWidth: 0, pt: 0.75 }}>
+          <Typography component="h3" sx={{ fontWeight: 600, lineHeight: 1.3 }}>
             {label} {period}
           </Typography>
           {goal.platformName && (
-            <Typography component="span" variant="body2" noWrap sx={{ color: 'text.secondary' }}>
+            <Typography variant="body2" noWrap sx={{ color: 'text.secondary' }}>
               <bdi>{goal.platformName}</bdi>
             </Typography>
           )}
-          <Typography
-            component="span"
-            sx={{ marginInlineStart: 'auto', fontWeight: 700, whiteSpace: 'nowrap' }}
-          >
-            {goal.done} מתוך {goal.target}
-          </Typography>
-          {reached && (
-            <CheckCircleIcon
-              color="primary"
-              fontSize="small"
-              titleAccess="היעד הושג"
-              sx={{ alignSelf: 'center' }}
-            />
-          )}
         </Box>
-        <LinearProgress
-          variant="determinate"
-          value={Math.min(100, (goal.done / goal.target) * 100)}
-          aria-label={`${label}: ${goal.done} מתוך ${goal.target} ${period}`}
-          sx={{ height: 6, borderRadius: 3, bgcolor: 'divider' }}
+        <RowMenu
+          name={`היעד ${label}`}
+          actions={[
+            { label: 'יעדים קודמים', run: onShowHistory },
+            { label: 'עריכת היעד', run: onEdit },
+            { label: 'מחיקת היעד', run: onDelete },
+          ]}
         />
       </Box>
-      <RowMenu
-        name={`היעד ${label}`}
-        actions={[
-          { label: 'עריכת היעד', run: onEdit },
-          { label: 'מחיקת היעד', run: onDelete },
-        ]}
+      <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75, mt: 'auto' }}>
+        <Typography component="span" sx={{ fontSize: '2rem', fontWeight: 700, lineHeight: 1.3 }}>
+          {goal.done}
+        </Typography>
+        <Typography component="span" sx={{ color: 'text.secondary' }}>
+          מתוך {goal.target}
+        </Typography>
+        {isReached(goal) && (
+          <CheckCircleIcon
+            color="primary"
+            titleAccess="היעד הושג"
+            sx={{ alignSelf: 'center', marginInlineStart: 'auto' }}
+          />
+        )}
+      </Box>
+      <LinearProgress
+        variant="determinate"
+        value={getPercent(goal)}
+        aria-label={`${label}: ${goal.done} מתוך ${goal.target} ${period}`}
+        sx={{ height: 8, borderRadius: 4, bgcolor: 'divider', mt: 0.5, mb: 2 }}
       />
-    </Box>
+      <GoalHistoryBars goal={goal} onOpen={onShowHistory} />
+    </Paper>
   )
 }
